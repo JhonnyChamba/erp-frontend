@@ -592,6 +592,322 @@ export function generateRideTicketHtml(inv: any, companyData: any, cashInfo?: { 
 }
 
 /**
+ * Genera el RIDE oficial (A4) para Comprobante de Retención Electrónico (codDoc = '07')
+ */
+export function generateRetentionRideA4Html(ret: any, companyData: any): string {
+  const company = normalizeRideIssuer(companyData)
+  const environment = environmentLabel(resolveEnvironment(ret, company))
+  const barcodeSvg = ret?.access_key ? generateBarcode128Svg(ret.access_key, { height: 40, showText: false }) : ''
+  const printLogoUrl = ret?.logo_url || ret?.branch_logo_url || company.branch_logo_url || company.logo_url || null
+  const taxName = (code: string) => (code === '1' ? 'RENTA' : code === '2' ? 'IVA' : code === '6' ? 'ISD' : code)
+  const supportDocLabel = (code: string) => (code === '01' ? 'FACTURA' : code === '03' ? 'LIQ. COMPRA' : code === '04' ? 'NOTA CRÉDITO' : `DOC ${code}`)
+
+  const detailsRows = (ret.details || [])
+    .map(
+      (d: any) => `<tr>
+        <td style="text-align:center">${esc(supportDocLabel(ret.support_doc_type || '01'))}</td>
+        <td style="text-align:center;font-family:monospace">${esc(ret.support_doc_number)}</td>
+        <td style="text-align:center">${esc(ret.support_doc_date)}</td>
+        <td style="text-align:center">${esc(ret.fiscal_period)}</td>
+        <td style="text-align:right">${formatNum(d.tax_base)}</td>
+        <td style="text-align:center">${esc(taxName(String(d.tax_code)))}</td>
+        <td style="text-align:center;font-family:monospace">${esc(d.retention_code)}</td>
+        <td style="text-align:right">${Number(d.retention_percentage || 0).toFixed(2)}%</td>
+        <td style="text-align:right;font-weight:bold">${formatNum(d.retained_value)}</td>
+      </tr>`
+    )
+    .join('')
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>COMPROBANTE DE RETENCIÓN ${esc(ret.retention_number)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: #111; margin: 0; padding: 0; background: #fff; }
+    .header-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+    .box { border: 1.5px solid #222; border-radius: 8px; padding: 10px; background: #fff; }
+    .company-title { font-size: 15px; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; }
+    .company-trade { font-size: 12px; font-weight: 600; color: #444; margin-bottom: 8px; }
+    .ruc-box-title { font-size: 14px; font-weight: bold; letter-spacing: 0.5px; }
+    .doc-type-title { font-size: 15px; font-weight: 800; margin: 4px 0; color: #000; }
+    .doc-number { font-size: 15px; font-weight: bold; font-family: monospace; margin-bottom: 6px; }
+    .access-key { font-family: monospace; font-size: 10.5px; word-break: break-all; text-align: center; margin: 4px 0 8px 0; letter-spacing: 0.5px; }
+    .client-box { border: 1.5px solid #222; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+    .client-grid { display: grid; grid-template-columns: 2fr 1fr; row-gap: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 10px; }
+    th { background: #f0f0f0; border: 1px solid #333; padding: 5px; font-weight: bold; text-align: center; }
+    td { border: 1px solid #444; padding: 4px 6px; }
+    .barcode-container { margin: 6px 0; background: #fff; padding: 4px; }
+    @media print { body { margin: 0; } .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="header-grid">
+    <div class="box" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        ${printLogoUrl ? `
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+          <img id="ride-logo-img" src="${esc(printLogoUrl)}" alt="Logo" crossorigin="anonymous" referrerpolicy="no-referrer" style="max-height: 55px; max-width: 125px; object-fit: contain; border-radius: 4px;" />
+          <div style="flex: 1; min-width: 0;">
+            <div class="company-title">${esc(company.business_name)}</div>
+            <div class="company-trade">${esc(company.trade_name)}</div>
+          </div>
+        </div>
+        ` : `
+        <div class="company-title">${esc(company.business_name)}</div>
+        <div class="company-trade">${esc(company.trade_name)}</div>
+        `}
+        <div style="margin-top: 6px; line-height: 1.4;">
+          <b>Dirección Matriz:</b> ${esc(company.address_matriz)}<br>
+          <b>Dirección Sucursal:</b> ${esc(ret.branch_address || company.address_matriz)}<br>
+          ${company.special_taxpayer ? `<b>Contribuyente Especial Nro:</b> ${esc(company.special_taxpayer)}<br>` : ''}
+          ${company.obligated_accounting === undefined ? '' : `<b>OBLIGADO A LLEVAR CONTABILIDAD:</b> ${company.obligated_accounting ? 'SI' : 'NO'}<br>`}
+          ${company.tax_regime === 'RIMPE_EMPRENDEDOR' ? '<b>CONTRIBUYENTE RÉGIMEN RIMPE</b><br>' : ''}
+          ${company.tax_regime === 'RIMPE_NEGOCIO_POPULAR' ? '<b>CONTRIBUYENTE NEGOCIO POPULAR - RÉGIMEN RIMPE</b><br>' : ''}
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="ruc-box-title">R.U.C.: ${esc(company.ruc)}</div>
+      <div class="doc-type-title">COMPROBANTE DE RETENCIÓN</div>
+      <div class="doc-number">No. ${esc(ret.retention_number || '')}</div>
+      <div style="line-height: 1.35; margin-bottom: 4px;">
+        <b>NÚMERO DE AUTORIZACIÓN:</b><br>
+        <span style="font-family: monospace; font-size: 10.5px;">${esc(ret.sri_authorization_number || ret.access_key || 'PENDIENTE')}</span><br>
+        <b>FECHA Y HORA DE AUTORIZACIÓN:</b> ${esc(ret.sri_authorization_date ? new Date(ret.sri_authorization_date).toLocaleString('es-EC') : 'NO AUTORIZADO')}<br>
+        <b>AMBIENTE:</b> ${esc(environment)} &nbsp;&nbsp;|&nbsp;&nbsp; <b>EMISIÓN:</b> NORMAL
+      </div>
+      <div class="barcode-container" style="text-align:center;">
+        ${barcodeSvg}
+        <div class="access-key">${esc(ret.access_key || '')}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="client-box">
+    <div class="client-grid">
+      <div><b>Razón Social / Nombres y Apellidos:</b> ${esc(ret.subject_name)}</div>
+      <div><b>Identificación:</b> ${esc(ret.subject_id_number)}</div>
+      <div><b>Fecha Emisión:</b> ${esc(ret.issue_date)}</div>
+      <div><b>Ejercicio Fiscal:</b> ${esc(ret.fiscal_period)}</div>
+      <div><b>Dirección:</b> ${esc(ret.subject_address || 'S/N')}</div>
+      <div><b>Correo:</b> ${esc(ret.subject_email || '—')}</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Comprobante</th>
+        <th>Número</th>
+        <th>Fecha Emisión</th>
+        <th>Ej. Fiscal</th>
+        <th>Base Imponible</th>
+        <th>Impuesto</th>
+        <th>Cód. Retención</th>
+        <th>% Retención</th>
+        <th>Valor Retenido</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${detailsRows}
+    </tbody>
+  </table>
+
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-top:10px;">
+    <div class="box" style="flex:1.4;">
+      <b>Información Adicional</b>
+      <div style="margin-top:4px; line-height:1.4;">
+        ${ret.subject_email ? `<b>Email:</b> ${esc(ret.subject_email)}<br>` : ''}
+        ${ret.subject_phone ? `<b>Teléfono:</b> ${esc(ret.subject_phone)}<br>` : ''}
+        ${ret.notes ? `<b>Observaciones:</b> ${esc(ret.notes)}<br>` : ''}
+      </div>
+    </div>
+    <div class="box" style="flex:0.6; text-align:right;">
+      <div style="font-size:12px; font-weight:bold;">TOTAL RETENIDO</div>
+      <div style="font-size:18px; font-weight:800; font-family:monospace; margin-top:4px;">$${formatNum(ret.total_retained)}</div>
+    </div>
+  </div>
+</body>
+</html>`
+}
+
+export function printRetentionRide(ret: any, company: any) {
+  printHtmlViaIframe(generateRetentionRideA4Html(ret, company))
+}
+
+/**
+ * Genera el RIDE oficial (A4) para Liquidación de Compra (codDoc = '03')
+ */
+export function generatePurchaseLiquidationRideA4Html(liq: any, companyData: any): string {
+  const company = normalizeRideIssuer(companyData)
+  const environment = environmentLabel(resolveEnvironment(liq, company))
+  const barcodeSvg = liq?.access_key ? generateBarcode128Svg(liq.access_key, { height: 40, showText: false }) : ''
+  const printLogoUrl = liq?.logo_url || liq?.branch_logo_url || company.branch_logo_url || company.logo_url || null
+  const taxes = taxBreakdown(liq)
+
+  const subtotalTaxedRows = taxes.known
+    ? taxes.taxed
+        .map(
+          (t) => `<tr><td>SUBTOTAL ${rateLabel(t.rate)}%</td><td>${formatNum(t.base)}</td></tr>`
+        )
+        .join('')
+    : `<tr><td>SUBTOTAL GRAVADO</td><td>${formatNum(liq.subtotal_taxable)}</td></tr>`
+
+  const ivaRows = taxes.known
+    ? taxes.taxed
+        .map(
+          (t) => `<tr><td>IVA ${rateLabel(t.rate)}%</td><td>${formatNum(t.tax)}</td></tr>`
+        )
+        .join('')
+    : `<tr><td>IVA</td><td>${formatNum(liq.tax_total)}</td></tr>`
+
+  const detailsRows = (liq.details || [])
+    .map(
+      (d: any, idx: number) => `<tr>
+        <td style="text-align:center">${esc(d.code || `ITEM-${idx + 1}`)}</td>
+        <td style="text-align:center">${esc(d.quantity)}</td>
+        <td>${esc(d.description)}</td>
+        <td style="text-align:right">${formatNum(d.unit_price)}</td>
+        <td style="text-align:right">${formatNum(d.discount)}</td>
+        <td style="text-align:right">${formatNum(d.total)}</td>
+      </tr>`
+    )
+    .join('')
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>LIQUIDACIÓN DE COMPRA ${esc(liq.liquidation_number)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: #111; margin: 0; padding: 0; background: #fff; }
+    .header-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+    .box { border: 1.5px solid #222; border-radius: 8px; padding: 10px; background: #fff; }
+    .company-title { font-size: 15px; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; }
+    .company-trade { font-size: 12px; font-weight: 600; color: #444; margin-bottom: 8px; }
+    .ruc-box-title { font-size: 14px; font-weight: bold; letter-spacing: 0.5px; }
+    .doc-type-title { font-size: 14px; font-weight: 800; margin: 4px 0; color: #000; }
+    .doc-number { font-size: 15px; font-weight: bold; font-family: monospace; margin-bottom: 6px; }
+    .access-key { font-family: monospace; font-size: 10.5px; word-break: break-all; text-align: center; margin: 4px 0 8px 0; letter-spacing: 0.5px; }
+    .client-box { border: 1.5px solid #222; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+    .client-grid { display: grid; grid-template-columns: 2fr 1fr; row-gap: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 10.5px; }
+    th { background: #f0f0f0; border: 1px solid #333; padding: 5px; font-weight: bold; text-align: center; }
+    td { border: 1px solid #444; padding: 4px 6px; }
+    .bottom-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 12px; margin-top: 10px; }
+    .totals-table { width: 100%; font-size: 11px; }
+    .totals-table td { padding: 4px 6px; }
+    .totals-table tr td:last-child { text-align: right; font-family: monospace; font-size: 11.5px; font-weight: 600; }
+    .grand-total { font-size: 13px !important; font-weight: bold !important; background: #eee; }
+    .barcode-container { margin: 6px 0; background: #fff; padding: 4px; }
+    @media print { body { margin: 0; } .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="header-grid">
+    <div class="box" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        ${printLogoUrl ? `
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+          <img id="ride-logo-img" src="${esc(printLogoUrl)}" alt="Logo" crossorigin="anonymous" referrerpolicy="no-referrer" style="max-height: 55px; max-width: 125px; object-fit: contain; border-radius: 4px;" />
+          <div style="flex: 1; min-width: 0;">
+            <div class="company-title">${esc(company.business_name)}</div>
+            <div class="company-trade">${esc(company.trade_name)}</div>
+          </div>
+        </div>
+        ` : `
+        <div class="company-title">${esc(company.business_name)}</div>
+        <div class="company-trade">${esc(company.trade_name)}</div>
+        `}
+        <div style="margin-top: 6px; line-height: 1.4;">
+          <b>Dirección Matriz:</b> ${esc(company.address_matriz)}<br>
+          <b>Dirección Sucursal:</b> ${esc(liq.branch_address || company.address_matriz)}<br>
+          ${company.special_taxpayer ? `<b>Contribuyente Especial Nro:</b> ${esc(company.special_taxpayer)}<br>` : ''}
+          ${company.obligated_accounting === undefined ? '' : `<b>OBLIGADO A LLEVAR CONTABILIDAD:</b> ${company.obligated_accounting ? 'SI' : 'NO'}<br>`}
+          ${company.tax_regime === 'RIMPE_EMPRENDEDOR' ? '<b>CONTRIBUYENTE RÉGIMEN RIMPE</b><br>' : ''}
+          ${company.tax_regime === 'RIMPE_NEGOCIO_POPULAR' ? '<b>CONTRIBUYENTE NEGOCIO POPULAR - RÉGIMEN RIMPE</b><br>' : ''}
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="ruc-box-title">R.U.C.: ${esc(company.ruc)}</div>
+      <div class="doc-type-title">LIQUIDACIÓN DE COMPRA DE BIENES Y PRESTACIÓN DE SERVICIOS</div>
+      <div class="doc-number">No. ${esc(liq.liquidation_number || '')}</div>
+      <div style="line-height: 1.35; margin-bottom: 4px;">
+        <b>NÚMERO DE AUTORIZACIÓN:</b><br>
+        <span style="font-family: monospace; font-size: 10.5px;">${esc(liq.sri_authorization_number || liq.access_key || 'PENDIENTE')}</span><br>
+        <b>FECHA Y HORA DE AUTORIZACIÓN:</b> ${esc(liq.sri_authorization_date ? new Date(liq.sri_authorization_date).toLocaleString('es-EC') : 'NO AUTORIZADO')}<br>
+        <b>AMBIENTE:</b> ${esc(environment)} &nbsp;&nbsp;|&nbsp;&nbsp; <b>EMISIÓN:</b> NORMAL
+      </div>
+      <div class="barcode-container" style="text-align:center;">
+        ${barcodeSvg}
+        <div class="access-key">${esc(liq.access_key || '')}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="client-box">
+    <div class="client-grid">
+      <div><b>Razón Social / Nombres Proveedor:</b> ${esc(liq.provider_name)}</div>
+      <div><b>Identificación:</b> ${esc(liq.provider_id_number)}</div>
+      <div><b>Fecha Emisión:</b> ${esc(liq.issue_date)}</div>
+      <div><b>Dirección:</b> ${esc(liq.provider_address || 'S/N')}</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Cód. Principal</th>
+        <th>Cant.</th>
+        <th>Descripción</th>
+        <th>Precio Unitario</th>
+        <th>Descuento</th>
+        <th>Precio Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${detailsRows}
+    </tbody>
+  </table>
+
+  <div class="bottom-grid">
+    <div class="box">
+      <b>Información Adicional</b>
+      <div style="margin-top:4px; line-height:1.4;">
+        ${liq.provider_email ? `<b>Email:</b> ${esc(liq.provider_email)}<br>` : ''}
+        ${liq.provider_phone ? `<b>Teléfono:</b> ${esc(liq.provider_phone)}<br>` : ''}
+        ${liq.notes ? `<b>Observaciones:</b> ${esc(liq.notes)}<br>` : ''}
+      </div>
+    </div>
+    <div>
+      <table class="totals-table">
+        ${subtotalTaxedRows}
+        <tr><td>SUBTOTAL 0%</td><td>${formatNum(taxes.zeroBase)}</td></tr>
+        <tr><td>SUBTOTAL SIN IMPUESTOS</td><td>${formatNum(liq.subtotal)}</td></tr>
+        <tr><td>TOTAL DESCUENTO</td><td>${formatNum(liq.discount_total)}</td></tr>
+        ${ivaRows}
+        <tr class="grand-total"><td>VALOR TOTAL</td><td>$${formatNum(liq.total)}</td></tr>
+      </table>
+    </div>
+  </div>
+</body>
+</html>`
+}
+
+export function printPurchaseLiquidationRide(liq: any, company: any) {
+  printHtmlViaIframe(generatePurchaseLiquidationRideA4Html(liq, company))
+}
+
+/**
  * Dispara la impresión del RIDE oficial (A4 o Ticket 80mm) en la misma pestaña
  * mediante un iframe invisible, sin abrir ventanas emergentes ni URLs 'about:blank'.
  */
@@ -602,6 +918,10 @@ export function printRideDoc(
   cashInfo?: { received?: number; change?: number }
 ) {
   const html = format === 'ticket' ? generateRideTicketHtml(inv, company, cashInfo) : generateRideA4Html(inv, company)
+  printHtmlViaIframe(html)
+}
+
+function printHtmlViaIframe(html: string) {
 
   // Remover iframe previo si existe para asegurar estado limpio
   const oldIframe = document.getElementById('print-ride-iframe')

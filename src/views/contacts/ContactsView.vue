@@ -15,12 +15,12 @@ import {
   createSeller,
   updateSeller,
   toggleSellerStatus,
+  consultaDocumentoContacto,
   type CustomerItem,
   type ProviderItem,
   type SellerItem,
 } from '@/services/contacts.service'
 import { getDocumentTypes, type DocumentTypeItem } from '@/services/document-types.service'
-import { CampeonatoApi } from '@/services/campeonato.service'
 
 const route = useRoute()
 const router = useRouter()
@@ -171,7 +171,7 @@ const applyCustomerFilters = async () => {
           return
         }
 
-        const res = await CampeonatoApi.players.consultaRegistroCivil(docClean)
+        const res = await consultaDocumentoContacto(docClean)
         const data = res.data
         if (data?.exists && data?.player) {
           const p = data.player
@@ -207,7 +207,7 @@ const applyCustomerFilters = async () => {
           return
         }
 
-        const res = await CampeonatoApi.players.consultaRegistroCivil(docClean)
+        const res = await consultaDocumentoContacto(docClean)
         const data = res.data
         if (data?.exists && data?.player) {
           const p = data.player
@@ -389,7 +389,7 @@ const applyProviderFilters = async () => {
           return
         }
 
-        const res = await CampeonatoApi.players.consultaRegistroCivil(docClean)
+        const res = await consultaDocumentoContacto(docClean)
         const data = res.data
         if (data?.exists && data?.player) {
           const p = data.player
@@ -425,7 +425,7 @@ const applyProviderFilters = async () => {
           return
         }
 
-        const res = await CampeonatoApi.players.consultaRegistroCivil(docClean)
+        const res = await consultaDocumentoContacto(docClean)
         const data = res.data
         if (data?.exists && data?.player) {
           const p = data.player
@@ -605,7 +605,7 @@ const applySellerFilters = async () => {
           return
         }
 
-        const res = await CampeonatoApi.players.consultaRegistroCivil(docClean)
+        const res = await consultaDocumentoContacto(docClean)
         const data = res.data
         if (data?.exists && data?.player) {
           const p = data.player
@@ -656,7 +656,7 @@ const applySellerFilters = async () => {
           return
         }
 
-        const res = await CampeonatoApi.players.consultaRegistroCivil(docClean)
+        const res = await consultaDocumentoContacto(docClean)
         const data = res.data
         if (data?.exists && data?.player) {
           const p = data.player
@@ -1140,7 +1140,7 @@ const consultarDocumentoCliente = async () => {
 
     try {
       consultandoDocumentoCliente.value = true
-      const res = await CampeonatoApi.players.consultaRegistroCivil(doc)
+      const res = await consultaDocumentoContacto(doc)
       const data = res.data
       if (data?.exists && data?.player) {
         const p = data.player
@@ -1183,7 +1183,7 @@ const consultarDocumentoCliente = async () => {
 
     try {
       consultandoDocumentoCliente.value = true
-      const res = await CampeonatoApi.players.consultaRegistroCivil(doc)
+      const res = await consultaDocumentoContacto(doc)
       const data = res.data
       if (data?.exists && data?.player) {
         const p = data.player
@@ -1252,14 +1252,16 @@ const consultarDocumentoProveedor = async () => {
 
     try {
       consultandoDocumentoProveedor.value = true
-      const res = await CampeonatoApi.players.consultaRegistroCivil(doc)
+      const res = await consultaDocumentoContacto(doc)
       const data = res.data
       if (data?.exists && data?.player) {
         const p = data.player
-        const nombreCompleto = `${p.name || ''} ${p.lastName || ''}`.trim()
+        const nombreCompleto = (p.razonSocial || `${p.name || ''} ${p.lastName || ''}`).trim()
         if (nombreCompleto) {
           formProvider.value.razon_social = nombreCompleto
-          if (!formProvider.value.nombre_comercial) formProvider.value.nombre_comercial = nombreCompleto
+          if (!formProvider.value.nombre_comercial) {
+            formProvider.value.nombre_comercial = (p.nombreComercial || nombreCompleto).trim()
+          }
         }
         if (p.phone && !formProvider.value.telefono) formProvider.value.telefono = p.phone
         if (p.email && !formProvider.value.email) formProvider.value.email = p.email
@@ -1286,14 +1288,16 @@ const consultarDocumentoProveedor = async () => {
 
     try {
       consultandoDocumentoProveedor.value = true
-      const res = await CampeonatoApi.players.consultaRegistroCivil(doc)
+      const res = await consultaDocumentoContacto(doc)
       const data = res.data
       if (data?.exists && data?.player) {
         const p = data.player
-        const nombreCompleto = `${p.name || ''} ${p.lastName || ''}`.trim()
+        const nombreCompleto = (p.razonSocial || `${p.name || ''} ${p.lastName || ''}`).trim()
         if (nombreCompleto) {
           formProvider.value.razon_social = nombreCompleto
-          if (!formProvider.value.nombre_comercial) formProvider.value.nombre_comercial = nombreCompleto
+          if (!formProvider.value.nombre_comercial) {
+            formProvider.value.nombre_comercial = (p.nombreComercial || nombreCompleto).trim()
+          }
         }
         if (p.phone && !formProvider.value.telefono) formProvider.value.telefono = p.phone
         if (p.email && !formProvider.value.email) formProvider.value.email = p.email
@@ -1355,7 +1359,7 @@ const consultarDocumentoSeller = async () => {
 
     try {
       consultandoDocumentoSeller.value = true
-      const res = await CampeonatoApi.players.consultaRegistroCivil(doc)
+      const res = await consultaDocumentoContacto(doc)
       const data = res.data
       if (data?.exists && data?.player) {
         const p = data.player
@@ -1401,7 +1405,7 @@ const consultarDocumentoSeller = async () => {
 
     try {
       consultandoDocumentoSeller.value = true
-      const res = await CampeonatoApi.players.consultaRegistroCivil(doc)
+      const res = await consultaDocumentoContacto(doc)
       const data = res.data
       if (data?.exists && data?.player) {
         const p = data.player
@@ -1626,6 +1630,12 @@ const openViewProvider = (p: ProviderItem) => {
   viewingProvider.value = p
   showViewProviderModal.value = true
 }
+
+const isProviderEmailInvalid = computed(() => {
+  const mail = formProvider.value.email?.trim() || ''
+  if (!mail) return false
+  return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)
+})
 
 const saveProvider = async () => {
   const doc = String(formProvider.value.num_document || '').trim()
@@ -1933,37 +1943,6 @@ const paymentLabel = (p: string) => {
       </div>
 
 
-    </div>
-
-    <!-- Indicadores KPIs de Contactos -->
-    <div v-show="!isFormOpen" class="crud-kpi-grid">
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon primary">
-          <iconify-icon icon="solar:users-group-two-rounded-line-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Clientes Registrados</span>
-          <h4 class="crud-kpi-val">{{ customers.length }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon warning">
-          <iconify-icon icon="solar:box-minimalistic-line-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Proveedores</span>
-          <h4 class="crud-kpi-val">{{ providers.length }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon success">
-          <iconify-icon icon="solar:user-id-line-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Vendedores</span>
-          <h4 class="crud-kpi-val">{{ sellers.length }}</h4>
-        </div>
-      </div>
     </div>
 
     <!-- ============================================================= -->
@@ -3129,8 +3108,12 @@ const paymentLabel = (p: string) => {
                 v-model="formProvider.email"
                 type="email"
                 class="form-control bg-dark-subtle border-secondary-subtle text-white"
+                :class="{ 'is-invalid border-danger': isProviderEmailInvalid }"
                 placeholder="pagos@proveedor.com"
               />
+              <div v-if="isProviderEmailInvalid" class="invalid-feedback d-block">
+                Ingrese un correo electrónico válido (ej: pagos@proveedor.com).
+              </div>
             </div>
 
             <div class="col-12">

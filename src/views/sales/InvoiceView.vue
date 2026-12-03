@@ -113,6 +113,7 @@ watch(() => modalAlert.value.text, (text) => {
 
 const invoices = ref<InvoiceItem[]>([])
 const searchInvoice = ref('')
+const filterCustomerDoc = ref<string>('')
 const statusFilter = ref<string>('TODOS')
 const selectedCustomerId = ref<number | null>(null)
 const isRegisteredCustomer = computed(() => Boolean(selectedCustomerId.value !== null))
@@ -314,12 +315,34 @@ const loadData = async () => {
   }
 }
 
+const customerFilterOptions = computed(() => [
+  { value: '', label: 'Todos los clientes' },
+  ...customersList.value.map((c) => ({
+    value: c.num_document,
+    label: `${c.razon_social} (${c.num_document})`,
+  })),
+])
+
+const statusFilterOptions = [
+  { value: 'TODOS', label: 'Todos' },
+  { value: 'AUTHORIZED', label: 'Autorizadas SRI' },
+  { value: 'ISSUED', label: 'Emitidas / Válidas' },
+  { value: 'RETURNED', label: 'Devueltas / Rechazadas SRI' },
+  { value: 'NOT_SENT', label: 'Pendientes de envío SRI' },
+  { value: 'CANCELED', label: 'Anuladas' },
+]
+
 // Filtrar facturas
 const filteredInvoices = computed(() => {
   const q = searchInvoice.value.trim().toLowerCase()
   return invoices.value.filter((inv) => {
     // Filtro por Sucursal
     if (branchFilter.value !== 'TODAS' && inv.branch_id && Number(inv.branch_id) !== Number(branchFilter.value)) {
+      return false
+    }
+
+    // Filtro por Cliente
+    if (filterCustomerDoc.value && String(inv.customer_id_number || '') !== String(filterCustomerDoc.value)) {
       return false
     }
 
@@ -342,8 +365,7 @@ const filteredInvoices = computed(() => {
     if (!q) return true
     return (
       inv.invoice_number?.toLowerCase().includes(q) ||
-      inv.customer_name?.toLowerCase().includes(q) ||
-      inv.customer_id_number?.toLowerCase().includes(q)
+      inv.access_key?.toLowerCase().includes(q)
     )
   })
 })
@@ -709,6 +731,11 @@ const fetchArticleOptions = async (query: string) => {
 const onSelectCustomerSelect2 = (custId: number | null) => {
   if (!custId) {
     selectedCustomerId.value = null
+    form.value.customer_id_number = ''
+    form.value.customer_name = ''
+    form.value.customer_address = ''
+    form.value.customer_email = ''
+    form.value.customer_phone = ''
     return
   }
   selectedCustomerId.value = Number(custId)
@@ -1340,59 +1367,15 @@ watch(() => [route.path, route.query], () => {
         </p>
       </div>
 
-      <div class="crud-header-actions">
+      <div v-if="!isFormOpen" class="crud-header-actions">
         <button class="btn btn-outline-info d-flex align-items-center gap-2" @click="showDailyCashModal = true" title="Cuadre y Cierre de Caja del Día">
           <iconify-icon icon="solar:calculator-minimalistic-bold-duotone" class="fs-5"></iconify-icon>
           <span>Cuadre de Caja</span>
-        </button>
-        <button class="btn btn-secondary d-flex align-items-center gap-2" @click="loadData" :disabled="loading">
-          <iconify-icon icon="solar:refresh-line-duotone" :class="{ 'spin-anim': loading }"></iconify-icon>
-          <span>Actualizar</span>
         </button>
         <button class="btn btn-primary d-flex align-items-center gap-2" @click="openCreateModal">
           <iconify-icon icon="solar:add-circle-bold" class="fs-5"></iconify-icon>
           <span>+ Nueva Factura</span>
         </button>
-      </div>
-    </div>
-
-    <!-- Indicadores KPIs de Facturación -->
-    <div v-if="isInvoiceSubmodule && !isFormOpen" class="crud-kpi-grid">
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon primary">
-          <iconify-icon icon="solar:document-text-line-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Total Facturas</span>
-          <h4 class="crud-kpi-val">{{ totalInvoicesCount }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon success">
-          <iconify-icon icon="solar:wallet-money-line-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Monto Facturado</span>
-          <h4 class="crud-kpi-val">{{ formatCurrency(totalInvoicedAmount) }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon info">
-          <iconify-icon icon="solar:check-circle-line-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Emitidas / Válidas</span>
-          <h4 class="crud-kpi-val">{{ issuedInvoicesCount }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon warning">
-          <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Anuladas</span>
-          <h4 class="crud-kpi-val">{{ canceledInvoicesCount }}</h4>
-        </div>
       </div>
     </div>
 
@@ -1407,39 +1390,54 @@ watch(() => [route.path, route.query], () => {
     <template v-else>
       <!-- Barra de Filtros y Búsqueda -->
       <div v-show="!isFormOpen" class="crud-filters-card">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-          <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 400px;">
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-4">
+            <label class="form-label">Cliente</label>
+            <AppSelect2
+              v-model="filterCustomerDoc"
+              :options="customerFilterOptions"
+              placeholder="Todos los clientes"
+              search-placeholder="Buscar por nombre o RUC/CI..."
+            />
+          </div>
+
+          <div class="col-12 col-md-3">
+            <label class="form-label">N° de Factura</label>
             <div class="input-group">
               <span class="input-group-text">
-                <iconify-icon icon="solar:magnifer-line-duotone"></iconify-icon>
+                <iconify-icon icon="solar:document-text-line-duotone"></iconify-icon>
               </span>
               <input
                 v-model="searchInvoice"
                 type="text"
-                class="form-control"
-                placeholder="Buscar por # factura, cliente o RUC..."
+                class="form-control font-monospace"
+                placeholder="Ej: 001-001-000000001"
+                @keyup.enter="loadData"
               />
             </div>
           </div>
 
-          <div class="d-flex align-items-center gap-2">
-            <label class="small fw-semibold text-muted">Sucursal:</label>
-            <select v-model="branchFilter" class="form-select w-auto">
-              <option value="TODAS">Todas las sucursales</option>
-              <option v-for="b in branchesList" :key="b.id" :value="b.id">
-                {{ b.code }} - {{ b.name }}
-              </option>
-            </select>
+          <div class="col-12 col-md-3">
+            <label class="form-label">Estado</label>
+            <AppSelect2
+              v-model="statusFilter"
+              :options="statusFilterOptions"
+              placeholder="Todos"
+              search-placeholder="Buscar estado..."
+            />
+          </div>
 
-            <label class="small fw-semibold ms-2 text-muted">Estado:</label>
-            <select v-model="statusFilter" class="form-select w-auto">
-              <option value="TODOS">Todos</option>
-              <option value="AUTHORIZED">Autorizadas SRI</option>
-              <option value="ISSUED">Emitidas / Válidas</option>
-              <option value="RETURNED">Devueltas / Rechazadas SRI</option>
-              <option value="NOT_SENT">Pendientes de envío SRI</option>
-              <option value="CANCELED">Anuladas</option>
-            </select>
+          <div class="col-12 col-md-2">
+            <button
+              type="button"
+              class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2"
+              :disabled="loading"
+              @click="loadData"
+            >
+              <span v-if="loading" class="spinner-grow spinner-grow-sm" role="status" aria-hidden="true"></span>
+              <iconify-icon v-else icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+              <span>Buscar</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1787,19 +1785,80 @@ watch(() => [route.path, route.query], () => {
         </div>
 
         <form @submit.prevent="submitInvoice" class="p-3">
+          <!-- Datos del Cliente / Comprador -->
+          <div class="mb-3 pb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-info small fw-bold text-uppercase">Datos del Cliente (Comprador)</span>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label text-secondary small fw-semibold">
+                Cliente <span class="text-danger">*</span>
+              </label>
+              <div class="d-flex align-items-stretch gap-2">
+                <div class="flex-grow-1">
+                  <AppSelect2
+                    :model-value="selectedCustomerId"
+                    :options="customerSelectOptions"
+                    :fetch-options="fetchCustomerOptions"
+                    placeholder="Seleccione cliente"
+                    search-placeholder="Buscar cliente por nombre o RUC..."
+                    allow-clear
+                    @change="onSelectCustomerSelect2"
+                  />
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-outline-primary px-3 fw-semibold"
+                  @click="openQuickCustomerModal"
+                  title="Registrar nuevo cliente al instante"
+                >
+                  Nuevo
+                </button>
+              </div>
+            </div>
+
+            <div v-if="isRegisteredCustomer" class="row g-2">
+              <div class="col-md-4">
+                <label class="form-label text-secondary small">RUC / Cédula *</label>
+                <input
+                  v-model="form.customer_id_number"
+                  type="text"
+                  class="form-control form-control-sm bg-dark border-secondary text-white font-mono opacity-75"
+                  readonly
+                  disabled
+                  required
+                />
+              </div>
+              <div class="col-md-8">
+                <label class="form-label text-secondary small">Razón Social / Nombre Completo *</label>
+                <input
+                  v-model="form.customer_name"
+                  type="text"
+                  class="form-control form-control-sm bg-dark border-secondary text-white opacity-75"
+                  readonly
+                  disabled
+                  required
+                />
+                <small class="text-info d-block fs-1 mt-1">Dato protegido cargado del cliente seleccionado</small>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label text-secondary small">Dirección</label>
+                <input v-model="form.customer_address" type="text" class="form-control form-control-sm bg-dark border-secondary text-white opacity-75" readonly disabled />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label text-secondary small">Correo Electrónico</label>
+                <input v-model="form.customer_email" type="email" class="form-control form-control-sm bg-dark border-secondary text-white opacity-75" readonly disabled />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label text-secondary small">Teléfono</label>
+                <input v-model="form.customer_phone" type="text" class="form-control form-control-sm bg-dark border-secondary text-white opacity-75" readonly disabled />
+              </div>
+            </div>
+          </div>
+
           <!-- Datos de Cabecera SRI -->
           <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label text-secondary small fw-semibold">Sucursal / Establecimiento emisor *</label>
-              <AppSelect2
-                :model-value="form.branchId"
-                :options="branchSelectOptions"
-                placeholder="Seleccionar Sucursal..."
-                search-placeholder="Buscar sucursal por código o nombre..."
-                @update:model-value="applyBranch(Number($event) || undefined)"
-                required
-              />
-            </div>
             <div class="col-md-6">
               <label class="form-label text-secondary small fw-semibold">Bodega de Despacho (Inventario)</label>
               <AppSelect2
@@ -1861,98 +1920,6 @@ watch(() => [route.path, route.query], () => {
                 <option value="16">16 - Tarjeta de Débito</option>
                 <option value="19">19 - Tarjeta de Crédito</option>
               </select>
-            </div>
-          </div>
-
-          <!-- Datos del Cliente / Comprador -->
-          <div class="card rounded-3 border-secondary p-3 bg-dark-subtle mt-3">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-              <span class="text-info small fw-bold text-uppercase">Datos del Cliente (Comprador)</span>
-              <div class="d-flex flex-wrap align-items-center gap-2">
-                <button
-                  type="button"
-                  class="btn btn-xs rounded-pill d-inline-flex align-items-center gap-1"
-                  :class="form.customer_id_type === '07' ? 'btn-info text-dark fw-bold' : 'btn-outline-info'"
-                  @click="setFinalConsumer"
-                  title="Facturar a Consumidor Final (9999999999999)"
-                >
-                  <iconify-icon icon="solar:user-bold"></iconify-icon>
-                  <span>Consumidor Final</span>
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-xs btn-outline-success rounded-pill d-inline-flex align-items-center gap-1"
-                  @click="openQuickCustomerModal"
-                  title="Registrar nuevo cliente al instante"
-                >
-                  <iconify-icon icon="solar:user-plus-bold"></iconify-icon>
-                  <span>+ Nuevo Cliente</span>
-                </button>
-                <div style="min-width: 260px;">
-                  <AppSelect2
-                    :options="customerSelectOptions"
-                    :fetch-options="fetchCustomerOptions"
-                    placeholder="Seleccionar de Contactos..."
-                    search-placeholder="Buscar cliente por nombre o RUC..."
-                    allow-clear
-                    @change="onSelectCustomerSelect2"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div class="row g-2">
-              <div class="col-md-3">
-                <label class="form-label text-secondary small">Tipo Identificación *</label>
-                <select
-                  v-model="form.customer_id_type"
-                  :disabled="isRegisteredCustomer"
-                  class="form-select form-select-sm bg-dark border-secondary text-white"
-                  :class="{ 'opacity-75': isRegisteredCustomer }"
-                >
-                  <option value="04">04 - RUC</option>
-                  <option value="05">05 - Cédula</option>
-                  <option value="06">06 - Pasaporte</option>
-                  <option value="07">07 - Consumidor Final</option>
-                </select>
-              </div>
-              <div class="col-md-3">
-                <label class="form-label text-secondary small">RUC / Cédula *</label>
-                <input
-                  v-model="form.customer_id_number"
-                  type="text"
-                  class="form-control form-control-sm bg-dark border-secondary text-white font-mono"
-                  :readonly="isRegisteredCustomer"
-                  :class="{ 'opacity-75': isRegisteredCustomer }"
-                  placeholder="Ej: 1718293847"
-                  required
-                />
-              </div>
-              <div class="col-md-6">
-                <label class="form-label text-secondary small">Razón Social / Nombre Completo *</label>
-                <input
-                  v-model="form.customer_name"
-                  type="text"
-                  class="form-control form-control-sm bg-dark border-secondary text-white"
-                  :readonly="isRegisteredCustomer"
-                  :class="{ 'opacity-75': isRegisteredCustomer }"
-                  placeholder="Ej: Juan Pérez"
-                  required
-                />
-                <small v-if="isRegisteredCustomer" class="text-info d-block fs-1 mt-1">Dato protegido cargado del cliente seleccionado</small>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label text-secondary small">Dirección</label>
-                <input v-model="form.customer_address" type="text" class="form-control form-control-sm bg-dark border-secondary text-white" placeholder="Av. Principal y Secundaria" />
-              </div>
-              <div class="col-md-3">
-                <label class="form-label text-secondary small">Correo Electrónico</label>
-                <input v-model="form.customer_email" type="email" class="form-control form-control-sm bg-dark border-secondary text-white" placeholder="cliente@correo.com" />
-              </div>
-              <div class="col-md-3">
-                <label class="form-label text-secondary small">Teléfono</label>
-                <input v-model="form.customer_phone" type="text" class="form-control form-control-sm bg-dark border-secondary text-white" placeholder="0991234567" />
-              </div>
             </div>
           </div>
 

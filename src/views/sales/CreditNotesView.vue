@@ -25,66 +25,12 @@
         <div class="crud-header-actions">
           <button
             type="button"
-            class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3"
-            :disabled="loading"
-            @click="loadData"
-          >
-            <span v-if="loading" class="spinner-grow spinner-grow-sm text-secondary" role="status" aria-hidden="true"></span>
-            <iconify-icon v-else icon="solar:refresh-line-duotone" class="fs-4"></iconify-icon>
-            <span>Actualizar</span>
-          </button>
-
-          <button
-            type="button"
             class="btn btn-primary d-flex align-items-center gap-1 rounded-pill px-3 fw-semibold shadow-sm"
             @click="openCreateForm"
           >
             <iconify-icon icon="solar:add-circle-line-duotone" class="fs-4"></iconify-icon>
             <span>Nueva Nota de Crédito</span>
           </button>
-        </div>
-      </div>
-
-      <!-- TARJETAS DE INDICADORES (KPIs) -->
-      <div class="crud-kpi-grid">
-        <div class="crud-kpi-card">
-          <div class="crud-kpi-icon primary">
-            <iconify-icon icon="solar:document-medicine-bold-duotone" class="fs-7"></iconify-icon>
-          </div>
-          <div>
-            <span class="crud-kpi-label">Total Emitidas</span>
-            <h4 class="crud-kpi-val">{{ creditNotesList.length }}</h4>
-          </div>
-        </div>
-
-        <div class="crud-kpi-card">
-          <div class="crud-kpi-icon success">
-            <iconify-icon icon="solar:check-circle-bold-duotone" class="fs-7"></iconify-icon>
-          </div>
-          <div>
-            <span class="crud-kpi-label">Autorizadas SRI</span>
-            <h4 class="crud-kpi-val">{{ authorizedCount }}</h4>
-          </div>
-        </div>
-
-        <div class="crud-kpi-card">
-          <div class="crud-kpi-icon warning">
-            <iconify-icon icon="solar:box-minimalistic-bold-duotone" class="fs-7"></iconify-icon>
-          </div>
-          <div>
-            <span class="crud-kpi-label">Con Devolución Kardex</span>
-            <h4 class="crud-kpi-val">{{ returnsCount }}</h4>
-          </div>
-        </div>
-
-        <div class="crud-kpi-card">
-          <div class="crud-kpi-icon info">
-            <iconify-icon icon="solar:dollar-minimalistic-bold-duotone" class="fs-7"></iconify-icon>
-          </div>
-          <div>
-            <span class="crud-kpi-label">Total Acreditado ($)</span>
-            <h4 class="crud-kpi-val">${{ formatMoney(totalCreditedAmount) }}</h4>
-          </div>
         </div>
       </div>
 

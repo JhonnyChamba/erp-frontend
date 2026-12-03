@@ -345,56 +345,12 @@ onMounted(() => {
         <div class="crud-header-actions">
           <button
             type="button"
-            class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3"
-            :disabled="loading"
-            @click="loadData"
-          >
-            <span v-if="loading" class="spinner-grow spinner-grow-sm text-secondary" role="status" aria-hidden="true"></span>
-            <iconify-icon v-else icon="solar:refresh-line-duotone" class="fs-4"></iconify-icon>
-            <span>Actualizar</span>
-          </button>
-
-          <button
-            type="button"
             class="btn btn-primary d-flex align-items-center gap-1 rounded-pill px-3 fw-semibold shadow-sm"
             @click="openCreateForm"
           >
             <iconify-icon icon="solar:add-circle-line-duotone" class="fs-4"></iconify-icon>
             <span>Nuevo Punto de Emisión</span>
           </button>
-        </div>
-      </div>
-
-      <!-- TARJETAS DE INDICADORES (KPIs) -->
-      <div class="crud-kpi-grid">
-        <div class="crud-kpi-card">
-          <div class="crud-kpi-icon primary">
-            <iconify-icon icon="solar:printer-bold-duotone" class="fs-7"></iconify-icon>
-          </div>
-          <div>
-            <span class="crud-kpi-label">Total Puntos de Emisión</span>
-            <h4 class="crud-kpi-val">{{ totalPointsCount }}</h4>
-          </div>
-        </div>
-
-        <div class="crud-kpi-card">
-          <div class="crud-kpi-icon success">
-            <iconify-icon icon="solar:check-circle-bold-duotone" class="fs-7"></iconify-icon>
-          </div>
-          <div>
-            <span class="crud-kpi-label">Puntos Activos</span>
-            <h4 class="crud-kpi-val">{{ activePointsCount }}</h4>
-          </div>
-        </div>
-
-        <div class="crud-kpi-card">
-          <div class="crud-kpi-icon info">
-            <iconify-icon icon="solar:shop-2-bold-duotone" class="fs-7"></iconify-icon>
-          </div>
-          <div>
-            <span class="crud-kpi-label">Sucursales con Emisión</span>
-            <h4 class="crud-kpi-val">{{ branchesWithPointsCount }}</h4>
-          </div>
         </div>
       </div>
 

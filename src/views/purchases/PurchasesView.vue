@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
 import {
   getPurchases,
@@ -24,7 +24,12 @@ import { todayLocalISO } from '@/utils/local-date'
 import AppSelect2 from '@/components/common/AppSelect2.vue'
 
 const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
+
+const goToCreateRetention = (pur: PurchaseItem) => {
+  router.push({ path: '/compras/retenciones', query: { purchaseId: String(pur.id) } })
+}
 
 const getActiveCompanyId = (): number => {
   try {
@@ -69,6 +74,12 @@ const activeArticles = computed(() => articlesList.value.filter((a) => a.status 
 const searchTerm = ref('')
 const filterWarehouseId = ref<number | null>(null)
 const filterStatus = ref<string>('TODOS')
+
+const filterStatusOptions = [
+  { value: 'TODOS', label: 'Todos los estados' },
+  { value: 'COMPLETED', label: 'Completadas (Ingresadas)' },
+  { value: 'CANCELED', label: 'Anuladas (Revertidas)' },
+]
 
 const filteredPurchases = computed(() => {
   let list = purchasesList.value
@@ -582,10 +593,6 @@ watch(() => [route.path, route.query], () => {
         </p>
       </div>
       <div class="crud-header-actions">
-        <button class="btn btn-secondary d-flex align-items-center gap-2" @click="loadPurchasesData" :disabled="loading">
-          <iconify-icon icon="solar:refresh-line-duotone" :class="{ 'spin-anim': loading }"></iconify-icon>
-          <span>Actualizar</span>
-        </button>
         <button class="btn btn-primary d-flex align-items-center gap-2" @click="openCreatePurchase">
           <iconify-icon icon="solar:add-circle-bold" class="fs-5"></iconify-icon>
           <span>Nueva Compra</span>
@@ -593,53 +600,14 @@ watch(() => [route.path, route.query], () => {
       </div>
     </div>
 
-    <!-- KPIs -->
-    <div class="crud-kpi-grid">
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon primary">
-          <iconify-icon icon="solar:cart-large-minimalistic-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Total Compras</span>
-          <h4 class="crud-kpi-val">{{ totalPurchasesCount }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon success">
-          <iconify-icon icon="solar:wallet-money-line-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Total Comprado</span>
-          <h4 class="crud-kpi-val">${{ formatNumber(totalPurchasesAmount) }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon info">
-          <iconify-icon icon="solar:box-minimalistic-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Ingresos Confirmados</span>
-          <h4 class="crud-kpi-val">{{ completedPurchasesCount }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon warning">
-          <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Compras Anuladas</span>
-          <h4 class="crud-kpi-val">{{ canceledPurchasesCount }}</h4>
-        </div>
-      </div>
-    </div>
-
     <!-- Filters Row -->
     <div class="crud-filters-card">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 420px;">
+      <div class="row g-2 align-items-center">
+        <div class="col-12 col-md-5">
+          <label class="form-label">Buscar Compra</label>
           <div class="input-group">
             <span class="input-group-text">
-              <iconify-icon icon="solar:magnifer-line-duotone"></iconify-icon>
+              <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
             </span>
             <input
               v-model="searchTerm"
@@ -650,22 +618,24 @@ watch(() => [route.path, route.query], () => {
           </div>
         </div>
 
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-          <div style="min-width: 260px;">
-            <AppSelect2
-              v-model="filterWarehouseId"
-              :options="filterWarehouseOptions"
-              placeholder="Todas las bodegas de destino"
-              search-placeholder="Buscar bodega..."
-            />
-          </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label">Bodega de Destino</label>
+          <AppSelect2
+            v-model="filterWarehouseId"
+            :options="filterWarehouseOptions"
+            placeholder="Todas las bodegas de destino"
+            search-placeholder="Buscar bodega..."
+          />
+        </div>
 
-          <label class="small fw-semibold text-muted ms-2">Estado:</label>
-          <select v-model="filterStatus" class="form-select w-auto">
-            <option value="TODOS">Todos los estados</option>
-            <option value="COMPLETED">Completadas (Ingresadas)</option>
-            <option value="CANCELED">Anuladas (Revertidas)</option>
-          </select>
+        <div class="col-12 col-md-3">
+          <label class="form-label">Estado</label>
+          <AppSelect2
+            v-model="filterStatus"
+            :options="filterStatusOptions"
+            placeholder="Todos los estados"
+            search-placeholder="Buscar estado..."
+          />
         </div>
       </div>
     </div>
@@ -750,6 +720,12 @@ watch(() => [route.path, route.query], () => {
                       <a class="dropdown-item py-2" href="javascript:void(0)" @click="openViewDetail(pur)">
                         <iconify-icon icon="solar:eye-line-duotone" class="fs-5 text-info"></iconify-icon>
                         <span>Ver Detalle de Compra</span>
+                      </a>
+                    </li>
+                    <li v-if="pur.status === 'COMPLETED'">
+                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="goToCreateRetention(pur)">
+                        <iconify-icon icon="solar:document-add-line-duotone" class="fs-5 text-primary"></iconify-icon>
+                        <span>Generar Retención (07)</span>
                       </a>
                     </li>
                     <li v-if="pur.status === 'COMPLETED'">

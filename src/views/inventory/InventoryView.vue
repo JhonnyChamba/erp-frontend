@@ -31,7 +31,7 @@
         </p>
       </div>
       <div class="crud-header-actions">
-        <button class="btn btn-secondary d-flex align-items-center gap-2" @click="loadAllInventory" :disabled="loading">
+        <button v-if="activeTab !== 'categorias' && activeTab !== 'articulos' && activeTab !== 'bodegas' && activeTab !== 'servicios' && activeTab !== 'subcontratacion'" class="btn btn-secondary d-flex align-items-center gap-2" @click="loadAllInventory" :disabled="loading">
           <iconify-icon icon="solar:refresh-line-duotone" :class="{ 'spin-anim': loading }"></iconify-icon>
           <span>Actualizar</span>
         </button>
@@ -53,7 +53,40 @@
     </div>
 
     <!-- Search & Filters -->
-    <div class="crud-filters-card">
+    <div v-if="activeTab === 'categorias' || activeTab === 'articulos' || activeTab === 'bodegas' || activeTab === 'servicios'" class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
+      <select
+        v-model="statusFilter"
+        class="form-select bg-dark border-secondary-subtle text-white"
+        style="height: 40px; width: 160px;"
+      >
+        <option value="ALL">Estado: Todos</option>
+        <option value="ACTIVE">Activo</option>
+        <option value="INACTIVE">Inactivo</option>
+        <option v-if="activeTab === 'articulos'" value="LOW_STOCK">Stock Bajo</option>
+      </select>
+
+      <input
+        v-model="searchQuery"
+        type="text"
+        class="form-control bg-dark border-secondary-subtle text-white"
+        style="height: 40px; width: 320px;"
+        :placeholder="searchPlaceholder"
+        @keyup.enter="loadAllInventory"
+      />
+
+      <button
+        type="button"
+        class="btn btn-outline-primary bg-dark d-flex align-items-center gap-1 px-3 ms-auto"
+        style="height: 40px;"
+        :disabled="loading"
+        @click="loadAllInventory"
+      >
+        <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+        <span>Buscar</span>
+      </button>
+    </div>
+
+    <div v-else class="crud-filters-card">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 420px;">
           <div class="input-group">
@@ -88,168 +121,7 @@
             <option value="ALL">Todos los estados</option>
             <option value="ACTIVE">Solo Activos</option>
             <option value="INACTIVE">Inactivos</option>
-            <option v-if="activeTab === 'articulos'" value="LOW_STOCK">Stock Bajo</option>
           </select>
-        </div>
-      </div>
-    </div>
-
-    <!-- KPI Cards per Active Section -->
-    <div class="crud-kpi-grid" v-if="activeTab === 'articulos'">
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon primary">
-          <iconify-icon icon="solar:box-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Total Artículos</span>
-          <h4 class="crud-kpi-val">{{ itemsList.length }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon success">
-          <iconify-icon icon="solar:wallet-money-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Valorizado en Bodega (Costo)</span>
-          <h4 class="crud-kpi-val">${{ formatNumber(totalInventoryCostValue) }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon info">
-          <iconify-icon icon="solar:tag-price-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Valor Potencial de Venta</span>
-          <h4 class="crud-kpi-val">${{ formatNumber(totalInventorySaleValue) }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon warning">
-          <iconify-icon icon="solar:danger-triangle-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Alertas Stock Mínimo</span>
-          <h4 class="crud-kpi-val">{{ lowStockCount }}</h4>
-        </div>
-      </div>
-    </div>
-
-    <div class="crud-kpi-grid" v-else-if="activeTab === 'servicios'">
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon primary">
-          <iconify-icon icon="solar:settings-minimalistic-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Total Servicios Propios</span>
-          <h4 class="crud-kpi-val">{{ servicesList.length }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon success">
-          <iconify-icon icon="solar:check-circle-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Servicios Activos</span>
-          <h4 class="crud-kpi-val">{{ servicesList.filter(s => s.status).length }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon info">
-          <iconify-icon icon="solar:dollar-minimalistic-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Tarifa Promedio Venta</span>
-          <h4 class="crud-kpi-val">${{ formatNumber(averageServicePrice) }}</h4>
-        </div>
-      </div>
-    </div>
-
-    <div class="crud-kpi-grid" v-else-if="activeTab === 'subcontratacion'">
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon primary">
-          <iconify-icon icon="solar:users-group-rounded-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Rubros Mano de Obra / Subcontratos</span>
-          <h4 class="crud-kpi-val">{{ subcontractsList.length }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon success">
-          <iconify-icon icon="solar:shield-user-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Con Materiales Incluidos</span>
-          <h4 class="crud-kpi-val">{{ subcontractsList.filter(s => s.includesMaterials).length }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon warning">
-          <iconify-icon icon="solar:calculator-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Costo Promedio Rubro</span>
-          <h4 class="crud-kpi-val">${{ formatNumber(averageSubcontractCost) }}</h4>
-        </div>
-      </div>
-    </div>
-
-    <div class="crud-kpi-grid" v-else-if="activeTab === 'categorias'">
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon primary">
-          <iconify-icon icon="solar:tag-price-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Total Categorías</span>
-          <h4 class="crud-kpi-val">{{ categoriesList.length }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon success">
-          <iconify-icon icon="solar:check-circle-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Categorías Activas</span>
-          <h4 class="crud-kpi-val">{{ categoriesList.filter(c => c.status).length }}</h4>
-        </div>
-      </div>
-      <div class="crud-kpi-card">
-        <div class="crud-kpi-icon info">
-          <iconify-icon icon="solar:box-minimalistic-bold-duotone" class="fs-5"></iconify-icon>
-        </div>
-        <div>
-          <span class="crud-kpi-label">Artículos Categorizados</span>
-          <h4 class="crud-kpi-val">{{ itemsList.filter(i => i.categoryId || i.category).length }}</h4>
-        </div>
-      </div>
-    </div>
-
-    <div class="kpi-grid" v-else>
-      <div class="kpi-card">
-        <div class="kpi-icon blue">
-          <iconify-icon icon="solar:home-smile-bold-duotone" width="24"></iconify-icon>
-        </div>
-        <div>
-          <span class="kpi-label">Total Bodegas</span>
-          <h4 class="kpi-val">{{ warehousesList.length }}</h4>
-        </div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-icon green">
-          <iconify-icon icon="solar:star-circle-bold-duotone" width="24"></iconify-icon>
-        </div>
-        <div>
-          <span class="kpi-label">Bodega Principal</span>
-          <h4 class="kpi-val fs-3">{{ defaultWarehouseName }}</h4>
-        </div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-icon amber">
-          <iconify-icon icon="solar:buildings-3-bold-duotone" width="24"></iconify-icon>
-        </div>
-        <div>
-          <span class="kpi-label">Bodegas Habilitadas</span>
-          <h4 class="kpi-val">{{ warehousesList.filter(w => w.status).length }}</h4>
         </div>
       </div>
     </div>
@@ -1229,17 +1101,9 @@
 
         <form class="modal-body app-modal-body" @submit.prevent="saveCategoryForm">
           <div class="form-grid">
-            <div class="form-group">
-              <label>Código de Categoría (Autogenerado si se deja vacío)</label>
-              <input v-model="categoryForm.code" type="text" placeholder="Ej: CAT-001" :disabled="Boolean(editingCategoryId)" />
-            </div>
-
-            <div class="form-group">
-              <label>Estado</label>
-              <select v-model="categoryForm.status">
-                <option :value="true">Activa (Disponible para productos)</option>
-                <option :value="false">Inactiva</option>
-              </select>
+            <div v-if="editingCategoryId" class="form-group span-2">
+              <label>Código de Categoría</label>
+              <input v-model="categoryForm.code" type="text" disabled />
             </div>
 
             <div class="form-group span-2">
@@ -2388,14 +2252,14 @@ const saveCategoryForm = async () => {
   saving.value = true
   const companyId = getActiveCompanyId()
   try {
-    const payload = {
-      code: categoryForm.value.code?.trim() || undefined,
+    const isActive = editingCategoryId.value ? Boolean(categoryForm.value.status) : true
+    const payload: any = {
       name: categoryForm.value.name.trim(),
       description: categoryForm.value.description?.trim() || '',
       category_type: categoryForm.value.category_type || 'PRODUCT',
-      enabled: Boolean(categoryForm.value.status),
-      status: Boolean(categoryForm.value.status),
-      ind_active: Boolean(categoryForm.value.status),
+      enabled: isActive,
+      status: isActive,
+      ind_active: isActive,
       companyId
     }
     if (editingCategoryId.value) {

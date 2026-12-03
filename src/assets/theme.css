@@ -511,9 +511,11 @@ html[data-card="shadow"] .bg-navy-card {
    6. Barra Superior Flotante (Topbar estilo Spike)
    -------------------------------------------------------------------------- */
 .topbar {
+  position: sticky;
+  top: 0.75rem;
   width: 100%;
   background: var(--bs-topbar-bg);
-  z-index: 99;
+  z-index: 1030;
   padding: 0.35rem 1rem;
   margin-bottom: 0.5rem;
   box-shadow: var(--bs-card-shadow);

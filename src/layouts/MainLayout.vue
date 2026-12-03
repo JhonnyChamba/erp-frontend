@@ -348,11 +348,31 @@ const getInventorySubItems = (mod: any) => {
 const getPurchasesSubItems = (mod: any) => {
   const children = (mod.children || []).map((s: any) => {
     const item = { ...s }
-    if (!item.url || item.url === '#' || item.url === '/compras') {
+    if (item.url?.toLowerCase().includes('retencion') || item.description?.toLowerCase().includes('retenci')) {
+      item.url = '/compras/retenciones'
+    } else if (item.url?.toLowerCase().includes('liquidacion') || item.description?.toLowerCase().includes('liquidaci')) {
+      item.url = '/compras/liquidaciones'
+    } else if (!item.url || item.url === '#' || item.url === '/compras') {
       item.url = '/compras'
     }
     return item
   })
+  if (!children.some((c: any) => String(c.url || '').includes('retenciones'))) {
+    children.push({
+      id: 'compras-retenciones',
+      description: 'Retenciones',
+      url: '/compras/retenciones',
+      icon: 'solar:document-add-line-duotone',
+    })
+  }
+  if (!children.some((c: any) => String(c.url || '').includes('liquidaciones'))) {
+    children.push({
+      id: 'compras-liquidaciones',
+      description: 'Liquidaciones de Compra',
+      url: '/compras/liquidaciones',
+      icon: 'solar:document-text-line-duotone',
+    })
+  }
   return children
 }
 

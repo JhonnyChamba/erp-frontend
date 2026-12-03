@@ -83,6 +83,16 @@ const routes = [
         component: () => import('@/views/purchases/PurchasesView.vue')
       },
       {
+        path: 'compras/retenciones',
+        name: 'compras-retenciones',
+        component: () => import('@/views/purchases/RetentionsView.vue')
+      },
+      {
+        path: 'compras/liquidaciones',
+        name: 'compras-liquidaciones',
+        component: () => import('@/views/purchases/PurchaseLiquidationsView.vue')
+      },
+      {
         path: 'compras/:sub',
         name: 'compras-submodule',
         component: () => import('@/views/purchases/PurchasesView.vue')

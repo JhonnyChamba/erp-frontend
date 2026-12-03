@@ -1529,7 +1529,7 @@
    -------------------------------------------------------------------------- */
 html,
 body {
-  overflow-x: hidden;
+  overflow-x: clip; /* "hidden" en html y body crea un contenedor de scroll y rompe el sticky del .topbar */
   max-width: 100%;
 }
 

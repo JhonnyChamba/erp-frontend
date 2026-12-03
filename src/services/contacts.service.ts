@@ -134,3 +134,16 @@ export const deleteSeller = async (id: number, companyId?: number): Promise<bool
   await request(() => api.delete(`/sellers/${id}`, withCompany(companyId)))
   return true
 }
+
+export const consultaDocumentoContacto = (identification: string, companyId?: number) =>
+  api.get<{
+    exists: boolean
+    source?: 'SRI' | 'REGISTRO_CIVIL' | 'SRI / REGISTRO_CIVIL' | null
+    isValidCedula: boolean
+    isValidRuc?: boolean
+    player?: any
+    message?: string
+  }>(
+    `/providers/consulta-documento/${encodeURIComponent(identification.trim())}`,
+    withCompany(companyId),
+  )
