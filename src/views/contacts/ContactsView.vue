@@ -783,10 +783,10 @@ const customerDocTypeOptions = computed(() => {
   const filtered = docTypes.value.filter((dt) => isContactDocType(dt) && (dt.type === 'TODOS' || dt.type === 'CLIENTE'))
   if (filtered.length === 0) {
     return [
-      { value: '05', label: 'Cédula (05)' },
-      { value: '04', label: 'RUC (04)' },
-      { value: '06', label: 'Pasaporte (06)' },
-      { value: '07', label: 'Consumidor Final (07)' },
+      { value: '05', label: 'Cédula' },
+      { value: '04', label: 'RUC' },
+      { value: '06', label: 'Pasaporte' },
+      { value: '07', label: 'Consumidor Final' },
     ]
   }
   return filtered.map((dt) => ({
@@ -1988,10 +1988,10 @@ const paymentLabel = (p: string) => {
           @keyup.enter="applyCustomerFilters"
         >
           <option value="todos">Tipo: Todos</option>
-          <option value="05">Cédula (05) - Reg. Civil</option>
-          <option value="04">RUC (04) - SRI</option>
-          <option value="06">Pasaporte (06)</option>
-          <option value="07">Consumidor Final (07)</option>
+          <option value="05">Cédula - Reg. Civil</option>
+          <option value="04">RUC - SRI</option>
+          <option value="06">Pasaporte</option>
+          <option value="07">Consumidor Final</option>
         </select>
 
         <input

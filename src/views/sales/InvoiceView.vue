@@ -1147,11 +1147,11 @@ const quickCustomerDocTypeOptions = computed(() => {
   const filtered = docTypes.value.filter((dt) => dt.status === 'ACTIVO' && (dt.type === 'TODOS' || dt.type === 'CLIENTE'))
   if (filtered.length === 0) {
     return [
-      { value: '05', label: 'Cédula (05)' },
-      { value: '04', label: 'RUC (04)' },
-      { value: '06', label: 'Pasaporte (06)' },
-      { value: '07', label: 'Consumidor Final (07)' },
-      { value: '08', label: 'Identificación del Exterior (08)' },
+      { value: '05', label: 'Cédula' },
+      { value: '04', label: 'RUC' },
+      { value: '06', label: 'Pasaporte' },
+      { value: '07', label: 'Consumidor Final' },
+      { value: '08', label: 'Identificación del Exterior' },
     ]
   }
   return filtered.map((dt) => ({

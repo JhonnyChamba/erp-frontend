@@ -725,7 +725,7 @@ watch(() => [route.path, route.query], () => {
                     <li v-if="pur.status === 'COMPLETED'">
                       <a class="dropdown-item py-2" href="javascript:void(0)" @click="goToCreateRetention(pur)">
                         <iconify-icon icon="solar:document-add-line-duotone" class="fs-5 text-primary"></iconify-icon>
-                        <span>Generar Retención (07)</span>
+                        <span>Generar Retención</span>
                       </a>
                     </li>
                     <li v-if="pur.status === 'COMPLETED'">

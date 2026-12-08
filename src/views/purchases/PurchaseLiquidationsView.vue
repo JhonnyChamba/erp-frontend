@@ -16,7 +16,7 @@
           </div>
           <h3 class="crud-title">Liquidaciones de Compra</h3>
           <p class="crud-subtitle">
-            Emisión, firma electrónica y autorización en el SRI de Liquidaciones de Compra de Bienes y Prestación de Servicios (03).
+            Emisión, firma electrónica y autorización en el SRI de Liquidaciones de Compra de Bienes y Prestación de Servicios.
           </p>
         </div>
 
@@ -27,7 +27,7 @@
             @click="openCreateForm"
           >
             <iconify-icon icon="solar:add-circle-line-duotone" class="fs-4"></iconify-icon>
-            <span>Nueva Liquidación (03)</span>
+            <span>Nueva Liquidación</span>
           </button>
         </div>
       </div>
@@ -90,7 +90,7 @@
                 <td colspan="8" class="text-center py-5 text-muted">
                   <iconify-icon icon="solar:document-text-line-duotone" class="fs-8 text-secondary mb-2 d-block"></iconify-icon>
                   <p class="mb-1 fw-semibold text-body-emphasis">No hay liquidaciones de compra registradas</p>
-                  <p class="mb-0 fs-2 text-muted">Haz clic en "Nueva Liquidación (03)" para emitir un comprobante electrónico.</p>
+                  <p class="mb-0 fs-2 text-muted">Haz clic en "Nueva Liquidación" para emitir un comprobante electrónico.</p>
                 </td>
               </tr>
               <tr v-for="liq in filteredList" :key="liq.id">

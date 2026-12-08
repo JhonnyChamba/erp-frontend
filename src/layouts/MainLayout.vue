@@ -32,11 +32,6 @@
 
               <!-- MÓDULOS OPERATIVOS DINÁMICOS -->
               <template v-if="operationalModules.length > 0">
-                <li class="nav-small-cap mt-2">
-                  <iconify-icon icon="solar:menu-dots-bold-duotone" class="nav-small-cap-icon fs-5"></iconify-icon>
-                  <span class="hide-menu">Módulos ERP</span>
-                </li>
-
                 <li
                   v-for="mod in operationalModules"
                   :key="mod.code"
@@ -100,11 +95,6 @@
 
               <!-- MÓDULOS DE SISTEMA / CONFIGURACIÓN DINÁMICOS -->
               <template v-if="systemModules.length > 0">
-                <li class="nav-small-cap mt-3">
-                  <iconify-icon icon="solar:menu-dots-bold-duotone" class="nav-small-cap-icon fs-5"></iconify-icon>
-                  <span class="hide-menu">Sistema</span>
-                </li>
-
                 <li
                   v-for="mod in systemModules"
                   :key="mod.code"

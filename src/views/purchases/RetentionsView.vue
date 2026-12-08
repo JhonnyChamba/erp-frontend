@@ -27,7 +27,7 @@
             @click="openCreateForm()"
           >
             <iconify-icon icon="solar:add-circle-line-duotone" class="fs-4"></iconify-icon>
-            <span>Nueva Retención (07)</span>
+            <span>Nueva Retención</span>
           </button>
         </div>
       </div>
@@ -89,7 +89,7 @@
                 <td colspan="7" class="text-center py-5 text-muted">
                   <iconify-icon icon="solar:document-text-line-duotone" class="fs-8 text-secondary mb-2 d-block"></iconify-icon>
                   <p class="mb-1 fw-semibold text-body-emphasis">No hay comprobantes de retención registrados</p>
-                  <p class="mb-0 fs-2 text-muted">Haz clic en "Nueva Retención (07)" para emitir un comprobante electrónico.</p>
+                  <p class="mb-0 fs-2 text-muted">Haz clic en "Nueva Retención" para emitir un comprobante electrónico.</p>
                 </td>
               </tr>
               <tr v-for="ret in filteredList" :key="ret.id">
