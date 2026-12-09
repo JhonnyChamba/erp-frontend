@@ -1925,19 +1925,19 @@ onMounted(() => {
 
 <style scoped>
 .bg-navy-card {
-  background: var(--bs-card-bg, #111c2d);
+  background: var(--bg-surface);
   color: var(--bs-body-color);
 }
 
 [data-bs-theme="dark"] .bg-navy-card {
-  background-color: #111c2d !important;
+  background-color: var(--bg-surface) !important;
 }
 
 [data-bs-theme="light"] .bg-navy-card {
-  background-color: #ffffff !important;
-  border: 1px solid #e6ecf1 !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
-  color: #2a3547 !important;
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: 0 4px 20px var(--bg-surface-hover) !important;
+  color: var(--text-secondary) !important;
 }
 
 .cursor-pointer {

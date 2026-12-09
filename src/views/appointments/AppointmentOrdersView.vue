@@ -1,32 +1,23 @@
 <template>
-  <div class="appointment-orders-page">
-    <!-- HEADER DE PÁGINA (ESTILO SPIKE ADMIN ESTÁNDAR) -->
-    <div class="card bg-info-subtle shadow-none position-relative overflow-hidden mb-4 border-0">
-      <div class="card-body px-4 py-3">
-        <div class="row align-items-center">
-          <div class="col-9">
-            <h4 class="fw-semibold mb-8 text-dark">Órdenes de Cita & Recepción</h4>
-            <nav aria-label="breadcrumb">
-              <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><router-link to="/" class="text-muted text-decoration-none">Inicio</router-link></li>
-                <li class="breadcrumb-item text-muted">Agenda & Citas</li>
-                <li class="breadcrumb-item active text-primary" aria-current="page">Órdenes de Cita</li>
-              </ol>
-            </nav>
-          </div>
-          <div class="col-3 text-end">
-            <router-link to="/citas/calendario" class="btn btn-primary d-inline-flex align-items-center gap-2">
-              <iconify-icon icon="solar:calendar-bold" class="fs-5"></iconify-icon>
-              <span>Ver Calendario</span>
-            </router-link>
-          </div>
+  <div class="crud-page appointment-orders-page">
+    <div class="crud-card">
+      <div class="crud-card-header">
+        <div>
+          <h5 class="crud-card-title">
+            <iconify-icon icon="solar:clipboard-list-line-duotone" class="fs-5"></iconify-icon>
+            <span>Órdenes de Cita & Recepción</span>
+          </h5>
+          <small class="crud-card-subtitle">Seguimiento de citas programadas, atención y facturación</small>
         </div>
+        <router-link to="/citas/calendario" class="btn crud-btn-new">
+          <iconify-icon icon="solar:calendar-bold" class="fs-5"></iconify-icon>
+          <span>Ver Calendario</span>
+        </router-link>
       </div>
-    </div>
 
-    <!-- FILTROS Y BÚSQUEDA -->
-    <div class="crud-filters-card">
-      <div class="row g-3 align-items-center">
+      <!-- FILTROS Y BÚSQUEDA -->
+      <div class="crud-card-filters">
+        <div class="row g-3 align-items-center w-100">
           
           <!-- BÚSQUEDA TEXTUAL -->
           <div class="col-md-3">
@@ -79,21 +70,18 @@
     </div>
 
     <!-- TABLA DE ÓRDENES DE CITA -->
-    <div class="crud-table-card">
-      <div class="table-responsive">
+    <div class="table-responsive">
         <div v-if="loading" class="text-center py-5">
           <div class="spinner-border text-primary" role="status"></div>
           <p class="text-muted mt-2 mb-0">Cargando órdenes de cita...</p>
         </div>
 
-        <div v-else-if="orders.length === 0" class="text-center py-5">
-          <iconify-icon icon="solar:clipboard-list-line-duotone" class="fs-1 text-muted mb-2"></iconify-icon>
-          <h5 class="text-dark">No se encontraron órdenes de cita</h5>
-          <p class="text-muted">No hay registros con los filtros seleccionados.</p>
-          <router-link to="/citas/calendario" class="btn btn-sm btn-primary">
-            Agendar en Calendario
-          </router-link>
-        </div>
+        <EmptyState
+          v-else-if="orders.length === 0"
+          icon="solar:clipboard-list-line-duotone"
+          title="No se encontraron órdenes de cita"
+          subtitle="No hay registros con los filtros seleccionados. Agenda nuevas citas desde Ver Calendario."
+        />
 
         <table v-else class="crud-table app-table">
           <thead>
@@ -320,6 +308,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
+import EmptyState from '@/components/EmptyState.vue';
 import { appointmentsService, type Appointment } from '@/services/appointments.service';
 import { getEmployees, type EmployeeItem } from '@/services/hr.service';
 import { toast } from '@/utils/toastr';

@@ -4,39 +4,28 @@
     <!-- VISTA 1: LISTADO PRINCIPAL                                     -->
     <!-- ============================================================== -->
     <template v-if="currentView === 'list'">
-      <div class="crud-page-header">
-        <div>
-          <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-              MOD-002 COMPRAS
-            </span>
-            <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-              SRI ECUADOR · COMPROBANTE 03
-            </span>
+      <div class="crud-card">
+        <div class="crud-card-header">
+          <div>
+            <h5 class="crud-card-title">
+              <iconify-icon icon="solar:document-text-line-duotone" class="fs-5"></iconify-icon>
+              <span>Liquidaciones de Compra</span>
+            </h5>
+            <small class="crud-card-subtitle">Liquidaciones de bienes y servicios emitidas al SRI (03)</small>
           </div>
-          <h3 class="crud-title">Liquidaciones de Compra</h3>
-          <p class="crud-subtitle">
-            Emisión, firma electrónica y autorización en el SRI de Liquidaciones de Compra de Bienes y Prestación de Servicios.
-          </p>
-        </div>
-
-        <div class="crud-header-actions">
           <button
             type="button"
-            class="btn btn-primary d-flex align-items-center gap-1 rounded-pill px-3 fw-semibold shadow-sm"
+            class="btn crud-btn-new"
             @click="openCreateForm"
           >
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-4"></iconify-icon>
+            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
             <span>Nueva Liquidación</span>
           </button>
         </div>
-      </div>
 
-      <!-- BARRA DE BÚSQUEDA Y FILTRO -->
-      <div class="crud-filters-card">
-        <div class="row g-2 align-items-center">
-          <div class="col-12 col-md-4">
-            <label class="form-label">Estado SRI</label>
+        <!-- BARRA DE BÚSQUEDA Y FILTRO -->
+        <div class="crud-filters">
+          <div>
             <AppSelect2
               v-model="statusFilter"
               :options="statusFilterOptions"
@@ -45,26 +34,38 @@
             />
           </div>
 
-          <div class="col-12 col-md-8">
-            <label class="form-label">Buscar Liquidación de Compra</label>
-            <div class="input-group">
-              <span class="input-group-text">
-                <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
-              </span>
-              <input
-                v-model="searchQuery"
-                type="text"
-                class="form-control"
-                placeholder="Buscar por número, cédula/pasaporte o nombre del proveedor..."
-                @keyup.enter="loadData"
-              />
-            </div>
+          <input
+            v-model="searchQuery"
+            type="text"
+            class="form-control"
+            placeholder="Buscar por número, cédula/pasaporte o proveedor..."
+            @keyup.enter="loadData"
+          />
+
+          <div class="crud-filters-actions">
+            <button
+              v-if="statusFilter || searchQuery"
+              type="button"
+              class="btn crud-btn-clear"
+              @click="statusFilter = ''; searchQuery = ''; loadData()"
+            >
+              <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
+              <span>Limpiar</span>
+            </button>
+            <button
+              type="button"
+              class="btn crud-btn-search"
+              :disabled="loading"
+              @click="loadData"
+            >
+              <span v-if="loading" class="spinner-border spinner-border-sm"></span>
+              <iconify-icon v-else icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+              <span>Buscar</span>
+            </button>
           </div>
         </div>
-      </div>
 
-      <!-- TABLA PRINCIPAL -->
-      <div class="crud-table-card">
+        <!-- TABLA PRINCIPAL -->
         <div class="table-responsive">
           <table class="crud-table app-table">
             <thead>
@@ -87,10 +88,12 @@
                 </td>
               </tr>
               <tr v-else-if="filteredList.length === 0">
-                <td colspan="8" class="text-center py-5 text-muted">
-                  <iconify-icon icon="solar:document-text-line-duotone" class="fs-8 text-secondary mb-2 d-block"></iconify-icon>
-                  <p class="mb-1 fw-semibold text-body-emphasis">No hay liquidaciones de compra registradas</p>
-                  <p class="mb-0 fs-2 text-muted">Haz clic en "Nueva Liquidación" para emitir un comprobante electrónico.</p>
+                <td colspan="8" class="p-0 border-0">
+                  <EmptyState
+                    icon="solar:document-text-line-duotone"
+                    title="No hay liquidaciones de compra registradas"
+                    subtitle="Haz clic en + Nueva Liquidación en la parte superior para emitir la primera."
+                  />
                 </td>
               </tr>
               <tr v-for="liq in filteredList" :key="liq.id">
@@ -477,6 +480,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import AppSelect2 from '@/components/common/AppSelect2.vue'
+import EmptyState from '@/components/EmptyState.vue'
 import { toast } from '@/utils/toastr'
 import { todayLocalISO } from '@/utils/local-date'
 import { useAuthStore } from '@/stores/auth.store'

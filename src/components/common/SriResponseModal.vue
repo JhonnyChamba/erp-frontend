@@ -288,17 +288,17 @@ const getResolution = (msg: SriDetailMessage): SriErrorInfo | null => {
   margin: auto;
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
-  background-color: var(--bs-card-bg, #111c2d);
-  border: 1px solid var(--bs-border-color, rgba(189, 200, 240, 0.15));
+  box-shadow: var(--shadow-md);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
 }
 
 .modal-header-custom {
   flex-shrink: 0;
   padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--bs-border-color, rgba(189, 200, 240, 0.15));
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .modal-body-custom {
@@ -311,8 +311,8 @@ const getResolution = (msg: SriDetailMessage): SriErrorInfo | null => {
 .modal-footer-custom {
   flex-shrink: 0;
   padding: 0.85rem 1.25rem;
-  border-top: 1px solid var(--bs-border-color, rgba(189, 200, 240, 0.15));
-  background-color: var(--bs-card-bg, #111c2d);
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
 }
 
 @media (max-width: 576px) {

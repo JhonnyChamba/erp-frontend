@@ -753,14 +753,24 @@ watch(isFormOpen, async (open) => {
   }
 })
 
-// Modales de Ver Detalle
-const showViewCustomerModal = ref(false)
-const showViewProviderModal = ref(false)
-const showViewSellerModal = ref(false)
+const isViewMode = ref(false)
+const isReadOnly = computed(() => isViewMode.value || route.query.mode === 'view' || Boolean(route.name?.toString().includes('view')))
 
-const viewingCustomer = ref<CustomerItem | null>(null)
-const viewingProvider = ref<ProviderItem | null>(null)
-const viewingSeller = ref<SellerItem | null>(null)
+const clearViewQueryMode = () => {
+  if (route.query.mode) {
+    const nextQuery = { ...route.query }
+    delete nextQuery.mode
+    router.replace({ query: nextQuery })
+  }
+}
+
+const closeContactForms = () => {
+  showCustomerModal.value = false
+  showProviderModal.value = false
+  showSellerModal.value = false
+  isViewMode.value = false
+  clearViewQueryMode()
+}
 
 // Formularios
 const docTypes = ref<DocumentTypeItem[]>([])
@@ -888,12 +898,7 @@ const switchTab = (tab: 'clientes' | 'proveedores' | 'vendedores') => {
 }
 
 const closeAllContactModals = () => {
-  showCustomerModal.value = false
-  showProviderModal.value = false
-  showSellerModal.value = false
-  showViewCustomerModal.value = false
-  showViewProviderModal.value = false
-  showViewSellerModal.value = false
+  closeContactForms()
 }
 
 // Sincronizar pestaña activa con ruta
@@ -1446,6 +1451,8 @@ const consultarDocumentoSeller = async () => {
 // OPERACIONES: CLIENTE
 // ==========================================
 const openCreateCustomer = () => {
+  isViewMode.value = false
+  clearViewQueryMode()
   isEditMode.value = false
   editingId.value = null
   formCustomer.value = {
@@ -1463,6 +1470,8 @@ const openCreateCustomer = () => {
 }
 
 const openEditCustomer = (c: CustomerItem) => {
+  isViewMode.value = false
+  clearViewQueryMode()
   isEditMode.value = true
   editingId.value = c.id
   formCustomer.value = {
@@ -1480,8 +1489,9 @@ const openEditCustomer = (c: CustomerItem) => {
 }
 
 const openViewCustomer = (c: CustomerItem) => {
-  viewingCustomer.value = c
-  showViewCustomerModal.value = true
+  openEditCustomer(c)
+  isViewMode.value = true
+  router.replace({ query: { ...route.query, mode: 'view' } })
 }
 
 const saveCustomer = async () => {
@@ -1589,6 +1599,8 @@ const handleToggleCustomerStatus = async (c: CustomerItem) => {
 // OPERACIONES: PROVEEDOR
 // ==========================================
 const openCreateProvider = () => {
+  isViewMode.value = false
+  clearViewQueryMode()
   isEditMode.value = false
   editingId.value = null
   formProvider.value = {
@@ -1608,6 +1620,8 @@ const openCreateProvider = () => {
 }
 
 const openEditProvider = (p: ProviderItem) => {
+  isViewMode.value = false
+  clearViewQueryMode()
   isEditMode.value = true
   editingId.value = p.id
   formProvider.value = {
@@ -1627,8 +1641,9 @@ const openEditProvider = (p: ProviderItem) => {
 }
 
 const openViewProvider = (p: ProviderItem) => {
-  viewingProvider.value = p
-  showViewProviderModal.value = true
+  openEditProvider(p)
+  isViewMode.value = true
+  router.replace({ query: { ...route.query, mode: 'view' } })
 }
 
 const isProviderEmailInvalid = computed(() => {
@@ -1742,6 +1757,8 @@ const handleToggleProviderStatus = async (p: ProviderItem) => {
 // OPERACIONES: VENDEDOR
 // ==========================================
 const openCreateSeller = () => {
+  isViewMode.value = false
+  clearViewQueryMode()
   isEditMode.value = false
   editingId.value = null
   formSeller.value = {
@@ -1759,6 +1776,8 @@ const openCreateSeller = () => {
 }
 
 const openEditSeller = (s: SellerItem) => {
+  isViewMode.value = false
+  clearViewQueryMode()
   isEditMode.value = true
   editingId.value = s.id
   formSeller.value = {
@@ -1776,8 +1795,9 @@ const openEditSeller = (s: SellerItem) => {
 }
 
 const openViewSeller = (s: SellerItem) => {
-  viewingSeller.value = s
-  showViewSellerModal.value = true
+  openEditSeller(s)
+  isViewMode.value = true
+  router.replace({ query: { ...route.query, mode: 'view' } })
 }
 
 const saveSeller = async () => {
@@ -1927,38 +1947,20 @@ const paymentLabel = (p: string) => {
 
 <template>
   <div class="crud-page contacts-page" :class="{ 'form-open': isFormOpen }">
-    <!-- ENCABEZADO DE MÓDULO GENERAL -->
-    <div class="crud-page-header keep-in-form">
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">MOD-004 · CONTACTOS</span>
-          <span class="text-muted small">Terceros & Relaciones Comerciales</span>
-        </div>
-        <h2 class="crud-title">
-          {{ activeTab === 'clientes' ? 'Directorio de Clientes' : activeTab === 'proveedores' ? 'Directorio de Proveedores' : 'Equipo de Vendedores' }}
-        </h2>
-        <p class="crud-subtitle">
-          Administración de {{ activeTab }} registrados en la empresa.
-        </p>
-      </div>
-
-
-    </div>
-
     <!-- ============================================================= -->
     <!-- SUB-MÓDULO: CLIENTES -->
     <!-- ============================================================= -->
-    <div v-if="activeTab === 'clientes'" class="card rounded-4 border-0 shadow-sm p-4 bg-navy-card">
-      <div class="d-flex justify-content-between align-items-center mb-4">
+    <div v-if="activeTab === 'clientes'" class="crud-card">
+      <div class="crud-card-header">
         <div>
-          <h5 class="fw-bold text-white mb-1 d-flex align-items-center gap-2">
-            <iconify-icon icon="solar:users-group-two-rounded-line-duotone" class="text-primary fs-5"></iconify-icon>
+          <h5 class="crud-card-title">
+            <iconify-icon icon="solar:users-group-two-rounded-line-duotone" class="fs-5"></iconify-icon>
             <span>Directorio de Clientes</span>
           </h5>
-          <small class="text-secondary">Gestión de cartera de clientes, personas naturales y jurídicas</small>
+          <small class="crud-card-subtitle">Gestión de cartera de clientes, personas naturales y jurídicas</small>
         </div>
         <button
-          class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2"
+          class="btn crud-btn-new"
           @click="openCreateCustomer"
         >
           <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
@@ -1967,11 +1969,10 @@ const paymentLabel = (p: string) => {
       </div>
 
       <!-- Barra de Filtros Dedicada -->
-      <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+      <div class="crud-filters">
         <select
           v-model="filterCustomerStatus"
-          class="form-select bg-dark border-secondary-subtle text-white"
-          style="height: 40px; width: 160px;"
+          class="form-select"
           @change="applyCustomerFilters"
           @keyup.enter="applyCustomerFilters"
         >
@@ -1982,8 +1983,7 @@ const paymentLabel = (p: string) => {
 
         <select
           v-model="filterCustomerDocType"
-          class="form-select bg-dark border-secondary-subtle text-white"
-          style="height: 40px; width: 190px;"
+          class="form-select"
           @change="onFilterDocTypeChange"
           @keyup.enter="applyCustomerFilters"
         >
@@ -1997,18 +1997,16 @@ const paymentLabel = (p: string) => {
         <input
           v-model="filterCustomerName"
           type="text"
-          class="form-control bg-dark border-secondary-subtle text-white"
-          style="height: 40px; width: 260px;"
+          class="form-control"
           placeholder="Razón Social / Nombre"
           @keyup.enter="applyCustomerFilters"
         />
 
-        <div class="position-relative" style="width: 220px;">
+        <div class="position-relative">
           <input
             v-model="filterCustomerDoc"
             type="text"
-            class="form-control bg-dark border-secondary-subtle text-white font-monospace pe-5"
-            style="height: 40px;"
+            class="form-control font-monospace pe-5"
             :placeholder="filterCustomerDocType === '05' ? 'Cédula (Reg. Civil)' : filterCustomerDocType === '04' ? 'RUC (SRI)' : 'N° Identificación'"
             @input="onFilterCustomerDocInput"
             @keyup.enter="applyCustomerFilters"
@@ -2039,28 +2037,29 @@ const paymentLabel = (p: string) => {
           </span>
         </div>
 
-        <button
-          type="button"
-          class="btn btn-outline-primary bg-dark d-flex align-items-center gap-1 px-3 ms-auto"
-          style="height: 40px;"
-          :disabled="buscandoDocumentoExterno"
-          @click="applyCustomerFilters"
-        >
-          <span v-if="buscandoDocumentoExterno" class="spinner-border spinner-border-sm"></span>
-          <iconify-icon v-else icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
-          <span>Buscar</span>
-        </button>
+        <div class="crud-filters-actions">
+          <button
+            v-if="appliedCustomerFilters.doc || appliedCustomerFilters.name || appliedCustomerFilters.status !== 'todos' || appliedCustomerFilters.docType !== 'todos' || externalFoundCustomer"
+            type="button"
+            class="btn crud-btn-clear"
+            title="Limpiar filtros"
+            @click="clearCustomerFilters"
+          >
+            <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
+            <span>Limpiar</span>
+          </button>
 
-        <button
-          v-if="appliedCustomerFilters.doc || appliedCustomerFilters.name || appliedCustomerFilters.status !== 'todos' || appliedCustomerFilters.docType !== 'todos' || externalFoundCustomer"
-          type="button"
-          class="btn btn-outline-secondary bg-dark d-flex align-items-center gap-1 px-2"
-          style="height: 40px;"
-          title="Limpiar filtros"
-          @click="clearCustomerFilters"
-        >
-          <iconify-icon icon="solar:refresh-line-duotone" class="fs-5"></iconify-icon>
-        </button>
+          <button
+            type="button"
+            class="btn crud-btn-search"
+            :disabled="buscandoDocumentoExterno"
+            @click="applyCustomerFilters"
+          >
+            <span v-if="buscandoDocumentoExterno" class="spinner-border spinner-border-sm"></span>
+            <iconify-icon v-else icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+            <span>Buscar</span>
+          </button>
+        </div>
       </div>
 
       <!-- Banner de Cliente Encontrado en Registro Civil / SRI (no registrado aún en la empresa) -->
@@ -2107,9 +2106,9 @@ const paymentLabel = (p: string) => {
       </div>
 
       <!-- Tabla de Clientes -->
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0 crud-table app-table">
-          <thead class="table-primary">
+      <div class="table-responsive crud-table-wrapper">
+        <table class="crud-table app-table">
+          <thead>
             <tr>
               <th width="5%">#</th>
               <th width="18%">Documento</th>
@@ -2205,36 +2204,35 @@ const paymentLabel = (p: string) => {
               </td>
 
               <!-- Acciones -->
-              <td class="text-end">
+              <td class="cell-actions">
                 <div class="dropdown">
                   <button
                     class="btn btn-action-kebab"
                     type="button"
                     data-bs-toggle="dropdown"
-                    data-bs-display="static"
                     aria-expanded="false"
                     title="Acciones"
                   >
                     <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
                   </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
+                  <ul class="dropdown-menu dropdown-menu-end action-dropdown-menu">
                     <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openViewCustomer(c)">
+                      <a class="dropdown-item action-dropdown-item" href="javascript:void(0)" @click="openViewCustomer(c)">
                         <iconify-icon icon="solar:eye-line-duotone" class="fs-5 text-info"></iconify-icon>
                         <span>Ver Detalle</span>
                       </a>
                     </li>
                     <li>
-                      <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditCustomer(c)">
+                      <a class="dropdown-item action-dropdown-item" href="javascript:void(0)" @click="openEditCustomer(c)">
                         <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
                         <span>Editar</span>
                       </a>
                     </li>
                     <li>
-                      <hr class="dropdown-divider">
+                      <hr class="dropdown-divider my-1">
                       <a
-                        class="dropdown-item py-2"
-                        :class="[c.estado === 'activo' ? 'text-danger' : 'text-success', { disabled: actionProcessingId === c.id }]"
+                        class="dropdown-item action-dropdown-item"
+                        :class="[c.estado === 'activo' ? 'is-danger' : 'text-success', { disabled: actionProcessingId === c.id }]"
                         href="javascript:void(0)"
                         @click="handleToggleCustomerStatus(c)"
                       >
@@ -2865,24 +2863,26 @@ const paymentLabel = (p: string) => {
     <!-- ============================================================= -->
     <!-- MODAL CREAR / EDITAR CLIENTE -->
     <!-- ============================================================= -->
-    <div v-if="showCustomerModal" id="form-page" class="form-page">
+    <div v-if="showCustomerModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card card bg-navy-card border border-secondary-subtle rounded-4 p-4 shadow-sm">
         <div class="d-flex justify-content-between align-items-center pb-3 border-bottom border-dark-subtle mb-3">
           <div class="d-flex align-items-center gap-2">
             <span class="p-2 bg-primary-subtle text-primary rounded-3">
-              <iconify-icon :icon="isEditMode ? 'solar:pen-new-square-line-duotone' : 'solar:user-plus-line-duotone'" class="fs-5"></iconify-icon>
+              <iconify-icon :icon="isReadOnly ? 'solar:eye-line-duotone' : isEditMode ? 'solar:pen-new-square-line-duotone' : 'solar:user-plus-line-duotone'" class="fs-5"></iconify-icon>
             </span>
             <h5 class="fw-bold text-white mb-0">
-              {{ isEditMode ? 'Editar Cliente' : 'Registrar Nuevo Cliente' }}
+              {{ isReadOnly ? 'Detalle de Cliente' : isEditMode ? 'Editar Cliente' : 'Registrar Nuevo Cliente' }}
             </h5>
+            <span v-if="isReadOnly" class="badge-readonly">Solo Lectura</span>
           </div>
-          <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="showCustomerModal = false">
+          <button v-if="!isReadOnly" type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="closeContactForms">
             <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
             <span>Volver</span>
           </button>
         </div>
 
         <form @submit.prevent="saveCustomer">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="row g-3">
             <div class="col-md-5">
               <label class="form-label text-secondary fs-2 fw-semibold">Tipo Documento *</label>
@@ -2909,7 +2909,7 @@ const paymentLabel = (p: string) => {
                   required
                 />
                 <button
-                  v-if="formCustomer.tipo_documento === '05' || formCustomer.tipo_documento === '04'"
+                  v-if="!isReadOnly && (formCustomer.tipo_documento === '05' || formCustomer.tipo_documento === '04')"
                   type="button"
                   class="btn btn-outline-primary bg-dark border-secondary-subtle d-flex align-items-center gap-1"
                   :disabled="consultandoDocumentoCliente"
@@ -2994,15 +2994,22 @@ const paymentLabel = (p: string) => {
               </select>
             </div>
           </div>
+          </fieldset>
 
-          <div class="border-top pt-3 mt-4 pb-2 px-2 d-flex align-items-center justify-content-end gap-3">
-            <button type="button" class="btn bg-danger-subtle text-danger" @click="showCustomerModal = false">
-              Cancelar
+          <div class="form-actions-bar">
+            <button v-if="isReadOnly" type="button" class="btn btn-outline-secondary" @click="closeContactForms">
+              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
+              <span>Regresar al listado</span>
             </button>
-            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" :disabled="loading">
-              <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status"></span>
-              <span>{{ isEditMode ? 'Guardar Cambios' : 'Registrar' }}</span>
-            </button>
+            <template v-else>
+              <button type="button" class="btn btn-outline-secondary" @click="closeContactForms">
+                Cancelar
+              </button>
+              <button type="submit" class="btn btn-primary" :disabled="loading">
+                <span v-if="loading" class="spinner-border spinner-border-sm" role="status"></span>
+                <span>{{ isEditMode ? 'Guardar Cambios' : 'Registrar' }}</span>
+              </button>
+            </template>
           </div>
         </form>
       </div>
@@ -3011,24 +3018,26 @@ const paymentLabel = (p: string) => {
     <!-- ============================================================= -->
     <!-- MODAL CREAR / EDITAR PROVEEDOR -->
     <!-- ============================================================= -->
-    <div v-if="showProviderModal" id="form-page" class="form-page">
+    <div v-if="showProviderModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card card bg-navy-card border border-secondary-subtle rounded-4 p-4 shadow-sm">
         <div class="d-flex justify-content-between align-items-center pb-3 border-bottom border-dark-subtle mb-3">
           <div class="d-flex align-items-center gap-2">
             <span class="p-2 bg-warning-subtle text-warning rounded-3">
-              <iconify-icon :icon="isEditMode ? 'solar:pen-new-square-line-duotone' : 'solar:box-minimalistic-line-duotone'" class="fs-5"></iconify-icon>
+              <iconify-icon :icon="isReadOnly ? 'solar:eye-line-duotone' : isEditMode ? 'solar:pen-new-square-line-duotone' : 'solar:box-minimalistic-line-duotone'" class="fs-5"></iconify-icon>
             </span>
             <h5 class="fw-bold text-white mb-0">
-              {{ isEditMode ? 'Editar Proveedor' : 'Registrar Nuevo Proveedor' }}
+              {{ isReadOnly ? 'Detalle de Proveedor' : isEditMode ? 'Editar Proveedor' : 'Registrar Nuevo Proveedor' }}
             </h5>
+            <span v-if="isReadOnly" class="badge-readonly">Solo Lectura</span>
           </div>
-          <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="showProviderModal = false">
+          <button v-if="!isReadOnly" type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="closeContactForms">
             <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
             <span>Volver</span>
           </button>
         </div>
 
         <form @submit.prevent="saveProvider">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="row g-3">
             <div class="col-md-5">
               <label class="form-label text-secondary fs-2 fw-semibold">Tipo Documento *</label>
@@ -3165,15 +3174,22 @@ const paymentLabel = (p: string) => {
               </select>
             </div>
           </div>
+          </fieldset>
 
-          <div class="border-top pt-3 mt-4 pb-2 px-2 d-flex align-items-center justify-content-end gap-3">
-            <button type="button" class="btn bg-danger-subtle text-danger" @click="showProviderModal = false">
-              Cancelar
+          <div class="form-actions-bar">
+            <button v-if="isReadOnly" type="button" class="btn btn-outline-secondary" @click="closeContactForms">
+              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
+              <span>Regresar al listado</span>
             </button>
-            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" :disabled="loading">
-              <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status"></span>
-              <span>{{ isEditMode ? 'Guardar Cambios' : 'Registrar' }}</span>
-            </button>
+            <template v-else>
+              <button type="button" class="btn btn-outline-secondary" @click="closeContactForms">
+                Cancelar
+              </button>
+              <button type="submit" class="btn btn-primary" :disabled="loading">
+                <span v-if="loading" class="spinner-border spinner-border-sm" role="status"></span>
+                <span>{{ isEditMode ? 'Guardar Cambios' : 'Registrar' }}</span>
+              </button>
+            </template>
           </div>
         </form>
       </div>
@@ -3182,24 +3198,26 @@ const paymentLabel = (p: string) => {
     <!-- ============================================================= -->
     <!-- MODAL CREAR / EDITAR VENDEDOR -->
     <!-- ============================================================= -->
-    <div v-if="showSellerModal" id="form-page" class="form-page">
+    <div v-if="showSellerModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card card bg-navy-card border border-secondary-subtle rounded-4 p-4 shadow-sm">
         <div class="d-flex justify-content-between align-items-center pb-3 border-bottom border-dark-subtle mb-3">
           <div class="d-flex align-items-center gap-2">
             <span class="p-2 bg-success-subtle text-success rounded-3">
-              <iconify-icon :icon="isEditMode ? 'solar:pen-new-square-line-duotone' : 'solar:user-id-line-duotone'" class="fs-5"></iconify-icon>
+              <iconify-icon :icon="isReadOnly ? 'solar:eye-line-duotone' : isEditMode ? 'solar:pen-new-square-line-duotone' : 'solar:user-id-line-duotone'" class="fs-5"></iconify-icon>
             </span>
             <h5 class="fw-bold text-white mb-0">
-              {{ isEditMode ? 'Editar Vendedor' : 'Registrar Nuevo Vendedor' }}
+              {{ isReadOnly ? 'Detalle de Vendedor' : isEditMode ? 'Editar Vendedor' : 'Registrar Nuevo Vendedor' }}
             </h5>
+            <span v-if="isReadOnly" class="badge-readonly">Solo Lectura</span>
           </div>
-          <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="showSellerModal = false">
+          <button v-if="!isReadOnly" type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="closeContactForms">
             <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
             <span>Volver</span>
           </button>
         </div>
 
         <form @submit.prevent="saveSeller">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="row g-3">
             <div class="col-md-5">
               <label class="form-label text-secondary fs-2 fw-semibold">Tipo Documento *</label>
@@ -3318,270 +3336,27 @@ const paymentLabel = (p: string) => {
               </select>
             </div>
           </div>
+          </fieldset>
 
-          <div class="border-top pt-3 mt-4 pb-2 px-2 d-flex align-items-center justify-content-end gap-3">
-            <button type="button" class="btn bg-danger-subtle text-danger" @click="showSellerModal = false">
-              Cancelar
+          <div class="form-actions-bar">
+            <button v-if="isReadOnly" type="button" class="btn btn-outline-secondary" @click="closeContactForms">
+              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
+              <span>Regresar al listado</span>
             </button>
-            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" :disabled="loading">
-              <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status"></span>
-              <span>{{ isEditMode ? 'Guardar Cambios' : 'Registrar' }}</span>
-            </button>
+            <template v-else>
+              <button type="button" class="btn btn-outline-secondary" @click="closeContactForms">
+                Cancelar
+              </button>
+              <button type="submit" class="btn btn-primary" :disabled="loading">
+                <span v-if="loading" class="spinner-border spinner-border-sm" role="status"></span>
+                <span>{{ isEditMode ? 'Guardar Cambios' : 'Registrar' }}</span>
+              </button>
+            </template>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- ============================================================= -->
-    <!-- MODAL: VER DETALLE DE CLIENTE -->
-    <!-- ============================================================= -->
-    <div v-if="showViewCustomerModal && viewingCustomer" class="modal-backdrop-custom d-flex align-items-center justify-content-center app-modal-backdrop">
-      <div class="modal-dialog-custom card bg-navy-card border border-secondary-subtle rounded-4 p-4 shadow-lg app-modal" style="max-width: 580px; width: 95%;">
-        <div class="d-flex justify-content-between align-items-center pb-3 border-bottom border-dark-subtle mb-3">
-          <div class="d-flex align-items-center gap-2">
-            <span class="p-2 bg-info-subtle text-info rounded-3">
-              <iconify-icon icon="solar:eye-line-duotone" class="fs-5"></iconify-icon>
-            </span>
-            <h5 class="fw-bold text-white mb-0">Detalle del Cliente</h5>
-          </div>
-          <button class="btn btn-link text-white-50 p-0" @click="showViewCustomerModal = false">
-            <iconify-icon icon="solar:close-circle-line-duotone" class="fs-6"></iconify-icon>
-          </button>
-        </div>
-
-        <div class="p-3 bg-dark-subtle rounded-4 mb-3 d-flex align-items-center justify-content-between">
-          <div class="d-flex align-items-center gap-3">
-            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5" style="width: 48px; height: 48px;">
-              {{ viewingCustomer.razon_social.charAt(0) }}
-            </div>
-            <div>
-              <h6 class="text-white fw-bold mb-1">{{ viewingCustomer.razon_social }}</h6>
-              <span class="text-secondary fs-2 font-monospace">{{ docTypeLabel(viewingCustomer.tipo_documento) }}: {{ viewingCustomer.num_document }}</span>
-            </div>
-          </div>
-          <span
-            class="badge px-3 py-2 rounded-pill fs-1 fw-bold"
-            :class="viewingCustomer.estado === 'activo' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'"
-          >
-            {{ viewingCustomer.estado === 'activo' ? 'Activo' : 'Inactivo' }}
-          </span>
-        </div>
-
-        <div class="row g-3 fs-2">
-          <div class="col-6">
-            <span class="text-secondary d-block">Nombre Comercial:</span>
-            <span class="text-white fw-medium">{{ viewingCustomer.nombre_comercial || 'No especificado' }}</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Ciudad:</span>
-            <span class="text-white fw-medium">{{ viewingCustomer.ciudad || 'No especificada' }}</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Teléfono:</span>
-            <span class="text-white fw-medium">{{ viewingCustomer.telefono || 'Sin teléfono' }}</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Correo Electrónico:</span>
-            <span class="text-white fw-medium">{{ viewingCustomer.email || 'Sin correo' }}</span>
-          </div>
-          <div class="col-12">
-            <span class="text-secondary d-block">Dirección Fiscal:</span>
-            <span class="text-white fw-medium">{{ viewingCustomer.direccion || 'S/N' }}</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Fecha de Registro:</span>
-            <span class="text-white fw-medium">{{ viewingCustomer.created_at }}</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">ID Sistema:</span>
-            <span class="text-white fw-medium">#{{ viewingCustomer.id }}</span>
-          </div>
-        </div>
-
-        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-dark-subtle">
-          <button
-            class="btn btn-outline-primary px-3 rounded-3 d-flex align-items-center gap-1"
-            @click="showViewCustomerModal = false; openEditCustomer(viewingCustomer)"
-          >
-            <iconify-icon icon="solar:pen-new-square-line-duotone"></iconify-icon>
-            <span>Editar</span>
-          </button>
-          <button class="btn btn-secondary px-4 rounded-3" @click="showViewCustomerModal = false">
-            Cerrar
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ============================================================= -->
-    <!-- MODAL: VER DETALLE DE PROVEEDOR -->
-    <!-- ============================================================= -->
-    <div v-if="showViewProviderModal && viewingProvider" class="modal-backdrop-custom d-flex align-items-center justify-content-center app-modal-backdrop">
-      <div class="modal-dialog-custom card bg-navy-card border border-secondary-subtle rounded-4 p-4 shadow-lg app-modal" style="max-width: 580px; width: 95%;">
-        <div class="d-flex justify-content-between align-items-center pb-3 border-bottom border-dark-subtle mb-3">
-          <div class="d-flex align-items-center gap-2">
-            <span class="p-2 bg-warning-subtle text-warning rounded-3">
-              <iconify-icon icon="solar:eye-line-duotone" class="fs-5"></iconify-icon>
-            </span>
-            <h5 class="fw-bold text-white mb-0">Detalle del Proveedor</h5>
-          </div>
-          <button class="btn btn-link text-white-50 p-0" @click="showViewProviderModal = false">
-            <iconify-icon icon="solar:close-circle-line-duotone" class="fs-6"></iconify-icon>
-          </button>
-        </div>
-
-        <div class="p-3 bg-dark-subtle rounded-4 mb-3 d-flex align-items-center justify-content-between">
-          <div class="d-flex align-items-center gap-3">
-            <div class="bg-warning text-dark rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5" style="width: 48px; height: 48px;">
-              {{ viewingProvider.razon_social.charAt(0) }}
-            </div>
-            <div>
-              <h6 class="text-white fw-bold mb-1">{{ viewingProvider.razon_social }}</h6>
-              <span class="text-secondary fs-2 font-monospace">{{ docTypeLabel(viewingProvider.tipo_documento) }}: {{ viewingProvider.num_document }}</span>
-            </div>
-          </div>
-          <span
-            class="badge px-3 py-2 rounded-pill fs-1 fw-bold"
-            :class="viewingProvider.estado === 'activo' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'"
-          >
-            {{ viewingProvider.estado === 'activo' ? 'Activo' : 'Inactivo' }}
-          </span>
-        </div>
-
-        <div class="row g-3 fs-2">
-          <div class="col-6">
-            <span class="text-secondary d-block">Nombre Comercial:</span>
-            <span class="text-white fw-medium">{{ viewingProvider.nombre_comercial || 'No especificado' }}</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Condición de Pago:</span>
-            <span class="badge bg-dark-subtle text-warning border border-warning-subtle px-2 py-1">
-              {{ paymentLabel(viewingProvider.forma_pago) }}
-            </span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Teléfono:</span>
-            <span class="text-white fw-medium">{{ viewingProvider.telefono || 'Sin teléfono' }}</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Correo Electrónico:</span>
-            <span class="text-white fw-medium">{{ viewingProvider.email || 'Sin correo' }}</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Banco:</span>
-            <span class="text-white fw-medium">{{ viewingProvider.banco || 'No especificado' }}</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Cuenta Bancaria:</span>
-            <span class="text-white fw-medium font-monospace">{{ viewingProvider.num_cuenta || 'No especificada' }}</span>
-          </div>
-          <div class="col-12">
-            <span class="text-secondary d-block">Dirección:</span>
-            <span class="text-white fw-medium">{{ viewingProvider.direccion || 'S/N' }}</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Fecha de Registro:</span>
-            <span class="text-white fw-medium">{{ viewingProvider.created_at }}</span>
-          </div>
-        </div>
-
-        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-dark-subtle">
-          <button
-            class="btn btn-outline-warning text-warning px-3 rounded-3 d-flex align-items-center gap-1"
-            @click="showViewProviderModal = false; openEditProvider(viewingProvider)"
-          >
-            <iconify-icon icon="solar:pen-new-square-line-duotone"></iconify-icon>
-            <span>Editar</span>
-          </button>
-          <button class="btn btn-secondary px-4 rounded-3" @click="showViewProviderModal = false">
-            Cerrar
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ============================================================= -->
-    <!-- MODAL: VER DETALLE DE VENDEDOR -->
-    <!-- ============================================================= -->
-    <div v-if="showViewSellerModal && viewingSeller" class="modal-backdrop-custom d-flex align-items-center justify-content-center app-modal-backdrop">
-      <div class="modal-dialog-custom card bg-navy-card border border-secondary-subtle rounded-4 p-4 shadow-lg app-modal" style="max-width: 580px; width: 95%;">
-        <div class="d-flex justify-content-between align-items-center pb-3 border-bottom border-dark-subtle mb-3">
-          <div class="d-flex align-items-center gap-2">
-            <span class="p-2 bg-success-subtle text-success rounded-3">
-              <iconify-icon icon="solar:eye-line-duotone" class="fs-5"></iconify-icon>
-            </span>
-            <h5 class="fw-bold text-white mb-0">Detalle del Vendedor</h5>
-          </div>
-          <button class="btn btn-link text-white-50 p-0" @click="showViewSellerModal = false">
-            <iconify-icon icon="solar:close-circle-line-duotone" class="fs-6"></iconify-icon>
-          </button>
-        </div>
-
-        <div class="p-3 bg-dark-subtle rounded-4 mb-3 d-flex align-items-center justify-content-between">
-          <div class="d-flex align-items-center gap-3">
-            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5" style="width: 48px; height: 48px;">
-              {{ viewingSeller.nombres.charAt(0) }}{{ viewingSeller.apellidos.charAt(0) }}
-            </div>
-            <div>
-              <h6 class="text-white fw-bold mb-1">{{ viewingSeller.nombres }} {{ viewingSeller.apellidos }}</h6>
-              <span class="text-secondary fs-2 font-monospace">{{ docTypeLabel(viewingSeller.tipo_documento) }}: {{ viewingSeller.num_document }}</span>
-            </div>
-          </div>
-          <span
-            class="badge px-3 py-2 rounded-pill fs-1 fw-bold"
-            :class="viewingSeller.estado === 'activo' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'"
-          >
-            {{ viewingSeller.estado === 'activo' ? 'Activo' : 'Inactivo' }}
-          </span>
-        </div>
-
-        <div class="row g-3 fs-2">
-          <div class="col-6">
-            <span class="text-secondary d-block">Porcentaje Comisión:</span>
-            <span class="badge bg-info-subtle text-info border border-info-subtle px-3 py-1 fs-2 fw-bold">
-              {{ viewingSeller.comision_pct }}%
-            </span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Cargo:</span>
-            <span class="text-white fw-medium">Asesor Comercial</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Teléfono / Celular:</span>
-            <span class="text-white fw-medium">{{ viewingSeller.telefono || 'Sin teléfono' }}</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Correo Electrónico:</span>
-            <span class="text-white fw-medium">{{ viewingSeller.email || 'Sin correo' }}</span>
-          </div>
-          <div class="col-12">
-            <span class="text-secondary d-block">Dirección Domiciliaria:</span>
-            <span class="text-white fw-medium">{{ viewingSeller.direccion || 'No especificada' }}</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">Fecha de Registro:</span>
-            <span class="text-white fw-medium">{{ viewingSeller.created_at }}</span>
-          </div>
-          <div class="col-6">
-            <span class="text-secondary d-block">ID Vendedor:</span>
-            <span class="text-white fw-medium">#{{ viewingSeller.id }}</span>
-          </div>
-        </div>
-
-        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-dark-subtle">
-          <button
-            class="btn btn-outline-success text-success px-3 rounded-3 d-flex align-items-center gap-1"
-            @click="showViewSellerModal = false; openEditSeller(viewingSeller)"
-          >
-            <iconify-icon icon="solar:pen-new-square-line-duotone"></iconify-icon>
-            <span>Editar</span>
-          </button>
-          <button class="btn btn-secondary px-4 rounded-3" @click="showViewSellerModal = false">
-            Cerrar
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -3602,18 +3377,18 @@ const paymentLabel = (p: string) => {
 }
 
 .bg-navy-card {
-  background-color: var(--bs-card-bg, #1a2234) !important;
+  background-color: var(--bg-surface) !important;
 }
 
 [data-bs-theme="dark"] .bg-navy-card {
-  background-color: #1a2234 !important;
+  background-color: var(--bg-surface) !important;
 }
 
 [data-bs-theme="light"] .bg-navy-card {
-  background-color: #ffffff !important;
-  border: 1px solid #e6ecf1 !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
-  color: #2a3547 !important;
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: 0 4px 20px var(--bg-surface-hover) !important;
+  color: var(--text-secondary) !important;
 }
 
 .hover-tab {
@@ -3621,8 +3396,8 @@ const paymentLabel = (p: string) => {
 }
 
 .hover-tab:hover {
-  background-color: rgba(255, 255, 255, 0.05);
-  color: #fff !important;
+  background-color: var(--bg-surface-hover);
+  color: var(--text-inverse) !important;
 }
 
 /* Modales personalizados */
@@ -3632,7 +3407,7 @@ const paymentLabel = (p: string) => {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.7);
+  background-color: var(--bg-backdrop);
   backdrop-filter: blur(4px);
   z-index: 1050;
   padding: 1rem;
@@ -3641,7 +3416,7 @@ const paymentLabel = (p: string) => {
 .modal-dialog-custom {
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 10px 40px var(--bg-backdrop);
   animation: scaleUp 0.2s ease-out;
 }
 

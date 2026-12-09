@@ -1,33 +1,22 @@
 <template>
-  <div class="appointments-calendar-page">
-    <!-- HEADER DE PÁGINA (ESTILO CRUDS ESTÁNDAR) -->
-    <div class="card bg-info-subtle shadow-none position-relative overflow-hidden mb-4 border-0">
-      <div class="card-body px-4 py-3">
-        <div class="row align-items-center">
-          <div class="col-9">
-            <h4 class="fw-semibold mb-8 text-dark">Agenda & Calendario de Citas</h4>
-            <nav aria-label="breadcrumb">
-              <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><router-link to="/" class="text-muted text-decoration-none">Inicio</router-link></li>
-                <li class="breadcrumb-item text-muted">Agenda & Citas</li>
-                <li class="breadcrumb-item active text-primary" aria-current="page">Calendario</li>
-              </ol>
-            </nav>
-          </div>
-          <div class="col-3 text-end">
-            <button class="btn btn-primary d-inline-flex align-items-center gap-2" @click="openNewAppointmentModal()">
-              <iconify-icon icon="solar:calendar-add-bold" class="fs-5"></iconify-icon>
-              <span>Nueva Cita</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
+  <div class="crud-page appointments-calendar-page">
     <!-- BARRA DE CONTROL Y NAVEGACIÓN DE FECHAS -->
-    <div class="card mb-4 border-0 shadow-sm">
-      <div class="card-body p-3">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="crud-card mb-3">
+      <div class="crud-card-header">
+        <div>
+          <h5 class="crud-card-title">
+            <iconify-icon icon="solar:calendar-mark-line-duotone" class="fs-5"></iconify-icon>
+            <span>Agenda & Calendario de Citas</span>
+          </h5>
+          <small class="crud-card-subtitle">Disponibilidad diaria por especialista y gestión de reservas</small>
+        </div>
+        <button class="btn crud-btn-new" @click="openNewAppointmentModal()">
+          <iconify-icon icon="solar:calendar-add-bold" class="fs-5"></iconify-icon>
+          <span>Nueva Cita</span>
+        </button>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
           
           <!-- NAVEGACIÓN DÍA / FECHA -->
           <div class="d-flex align-items-center gap-2">
@@ -75,7 +64,6 @@
 
         </div>
       </div>
-    </div>
 
     <!-- CALENDARIO EN COLUMNAS POR ESPECIALISTA (VISTA SPA / SALÓN) -->
     <div class="card border-0 shadow-sm overflow-hidden">
@@ -833,39 +821,39 @@ onMounted(async () => {
 .calendar-header-row th {
   position: sticky;
   top: 0;
-  background-color: #fff;
+  background-color: var(--text-inverse);
   z-index: 10;
-  border-bottom: 2px solid #e2e8f0;
+  border-bottom: 2px solid var(--text-secondary);
 }
 
 .time-header-col {
-  background-color: #f8fafc !important;
-  border-right: 1px solid #e2e8f0;
+  background-color: var(--bg-surface-alt) !important;
+  border-right: 1px solid var(--text-secondary);
 }
 
 .specialist-header-col {
   min-width: 240px;
-  border-right: 1px solid #e2e8f0;
+  border-right: 1px solid var(--text-secondary);
 }
 
 .time-label-cell {
-  background-color: #f8fafc;
-  border-right: 1px solid #e2e8f0;
-  border-bottom: 1px dashed #e2e8f0;
+  background-color: var(--bg-surface-alt);
+  border-right: 1px solid var(--text-secondary);
+  border-bottom: 1px dashed var(--text-secondary);
   vertical-align: top;
 }
 
 .slot-cell {
   min-height: 60px;
-  border-right: 1px solid #e2e8f0;
-  border-bottom: 1px dashed #e2e8f0;
+  border-right: 1px solid var(--text-secondary);
+  border-bottom: 1px dashed var(--text-secondary);
   cursor: pointer;
   transition: background-color 0.15s ease;
   vertical-align: top;
 }
 
 .slot-cell:hover {
-  background-color: rgba(240, 249, 255, 0.5);
+  background-color: var(--color-info-bg);
 }
 
 .appointment-card {

@@ -265,7 +265,7 @@ const handleApply = async () => {
   position: fixed;
   inset: 0;
   z-index: 10500;
-  background-color: rgba(0, 0, 0, 0.8);
+  background-color: var(--bg-backdrop);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -274,13 +274,13 @@ const handleApply = async () => {
 }
 
 .image-crop-card {
-  background-color: var(--bs-card-bg, #111c2d);
-  border: 1px solid var(--bs-border-color, rgba(189, 200, 240, 0.15));
-  border-radius: 18px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
   width: 100%;
   max-width: 480px;
   overflow: hidden;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
 }
@@ -290,14 +290,14 @@ const handleApply = async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--bs-border-color, rgba(189, 200, 240, 0.1));
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .crop-icon-box {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
-  background: rgba(0, 133, 219, 0.12);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -307,7 +307,7 @@ const handleApply = async () => {
   position: relative;
   width: 100%;
   height: 320px;
-  background-color: #050a12;
+  background-color: var(--bg-app);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -329,9 +329,9 @@ const handleApply = async () => {
   position: absolute;
   width: 250px;
   height: 250px;
-  border: 2px solid #0085db;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
-  border-radius: 16px;
+  border: 2px solid var(--color-primary);
+  box-shadow: 0 0 0 9999px var(--bg-backdrop);
+  border-radius: var(--radius-lg);
   pointer-events: none;
   z-index: 2;
 }
@@ -352,7 +352,7 @@ const handleApply = async () => {
   bottom: 0;
   left: 50%;
   width: 1px;
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--border-strong);
 }
 
 .crop-grid-lines .line-h {
@@ -361,14 +361,14 @@ const handleApply = async () => {
   right: 0;
   top: 50%;
   height: 1px;
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--border-strong);
 }
 
 .crop-controls-bar {
   padding: 0.85rem 1.25rem;
-  background: rgba(255, 255, 255, 0.02);
-  border-top: 1px solid var(--bs-border-color, rgba(189, 200, 240, 0.1));
-  border-bottom: 1px solid var(--bs-border-color, rgba(189, 200, 240, 0.1));
+  background: var(--bg-surface-alt);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   gap: 1rem;

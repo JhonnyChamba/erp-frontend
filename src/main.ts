@@ -19,6 +19,7 @@ const savedThemeMode = localStorage.getItem('app-theme') || 'dark'
 
 document.documentElement.setAttribute('data-color-theme', savedColorTheme)
 document.documentElement.setAttribute('data-bs-theme', savedThemeMode)
+document.documentElement.setAttribute('data-theme', savedThemeMode)
 
 const app = createApp(App)
 

@@ -26,7 +26,7 @@
         </div>
 
         <!-- LISTA DE NAVEGACIÓN -->
-        <div class="scroll-sidebar p-3 flex-grow-1" style="min-height: 0; overflow-y: auto;">
+        <div class="scroll-sidebar px-2 py-2 flex-grow-1" style="min-height: 0; overflow-y: auto;">
           <nav class="sidebar-nav">
             <ul id="sidebarnav" class="mb-0 list-unstyled">
 
@@ -35,33 +35,34 @@
                 <li
                   v-for="mod in operationalModules"
                   :key="mod.code"
-                  class="sidebar-item mb-1"
+                  class="sidebar-item"
                 >
                   <!-- CASO A: MÓDULO CON SUBMÓDULOS (ACORDEÓN) -->
                   <template v-if="mod.children && mod.children.length > 0">
                     <a
                       href="javascript:void(0)"
-                      class="sidebar-link has-arrow info-hover-bg"
+                      class="sidebar-link has-arrow"
                       @click="toggleModule(mod.code)"
                     >
-                      <span class="aside-icon p-2 bg-info-subtle rounded-1 text-info">
-                        <iconify-icon :icon="mod.icon || 'solar:widget-4-line-duotone'" class="fs-6"></iconify-icon>
+                      <span class="aside-icon">
+                        <iconify-icon :icon="mod.icon || 'solar:widget-4-line-duotone'" class="fs-5"></iconify-icon>
                       </span>
-                      <span class="hide-menu ps-1">{{ mod.description }}</span>
+                      <span class="hide-menu">{{ mod.description }}</span>
                       <iconify-icon
-                        :icon="isOpen(mod.code) ? 'solar:alt-arrow-up-line-duotone' : 'solar:alt-arrow-down-line-duotone'"
-                        class="fs-3 ms-auto text-muted arrow-toggle-icon"
+                        icon="solar:alt-arrow-right-line-duotone"
+                        class="fs-3 ms-auto arrow-toggle-icon"
+                        :class="{ 'is-rotated': isOpen(mod.code) }"
                       ></iconify-icon>
                     </a>
 
                     <ul
                       v-show="isOpen(mod.code)"
-                      class="list-unstyled ps-3 pt-1 mb-2 first-level"
+                      class="list-unstyled ps-2 pt-0 mb-1 first-level"
                     >
                       <li
                         v-for="sub in getModuleChildren(mod)"
                         :key="sub.code"
-                        class="sidebar-item mb-1"
+                        class="sidebar-item"
                       >
                         <router-link
                           :to="sub.url"
@@ -80,14 +81,14 @@
                   <template v-else>
                     <router-link
                       :to="getDirectModuleUrl(mod)"
-                      class="sidebar-link info-hover-bg"
+                      class="sidebar-link"
                       :class="{ active: route.path === getDirectModuleUrl(mod) || route.path.startsWith(getDirectModuleUrl(mod) + '/') }"
                       @click="handleSidebarNavClick(getDirectModuleUrl(mod))"
                     >
-                      <span class="aside-icon p-2 bg-info-subtle rounded-1 text-info">
-                        <iconify-icon :icon="mod.icon || 'solar:chart-square-bold-duotone'" class="fs-6"></iconify-icon>
+                      <span class="aside-icon">
+                        <iconify-icon :icon="mod.icon || 'solar:chart-square-bold-duotone'" class="fs-5"></iconify-icon>
                       </span>
-                      <span class="hide-menu ps-1">{{ mod.description }}</span>
+                      <span class="hide-menu">{{ mod.description }}</span>
                     </router-link>
                   </template>
                 </li>
@@ -98,33 +99,34 @@
                 <li
                   v-for="mod in systemModules"
                   :key="mod.code"
-                  class="sidebar-item mb-1"
+                  class="sidebar-item"
                 >
                   <a
                     href="javascript:void(0)"
-                    class="sidebar-link has-arrow danger-hover-bg"
+                    class="sidebar-link has-arrow"
                     @click="toggleModule(mod.code)"
                   >
-                    <span class="aside-icon p-2 bg-danger-subtle rounded-1 text-danger">
-                      <iconify-icon :icon="mod.icon || 'solar:settings-line-duotone'" class="fs-6"></iconify-icon>
+                    <span class="aside-icon">
+                      <iconify-icon :icon="mod.icon || 'solar:settings-line-duotone'" class="fs-5"></iconify-icon>
                     </span>
-                    <span class="hide-menu ps-1">{{ mod.description }}</span>
+                    <span class="hide-menu">{{ mod.description }}</span>
                     <iconify-icon
                       v-if="mod.children && mod.children.length > 0"
-                      :icon="isOpen(mod.code) ? 'solar:alt-arrow-up-line-duotone' : 'solar:alt-arrow-down-line-duotone'"
-                      class="fs-3 ms-auto text-muted arrow-toggle-icon"
+                      icon="solar:alt-arrow-right-line-duotone"
+                      class="fs-3 ms-auto arrow-toggle-icon"
+                      :class="{ 'is-rotated': isOpen(mod.code) }"
                     ></iconify-icon>
                   </a>
 
                   <ul
                     v-if="getModuleChildren(mod).length > 0"
                     v-show="isOpen(mod.code)"
-                    class="list-unstyled ps-3 pt-1 mb-2 first-level"
+                    class="list-unstyled ps-2 pt-0 mb-1 first-level"
                   >
                     <li
                       v-for="sub in getModuleChildren(mod)"
                       :key="sub.code"
-                      class="sidebar-item mb-1"
+                      class="sidebar-item"
                     >
                       <router-link
                         :to="sub.url"
@@ -148,10 +150,10 @@
     </aside>
 
     <!-- ÁREA PRINCIPAL: HEADER + CONTENIDO -->
-    <div class="page-wrapper flex-grow-1 d-flex flex-column" style="min-height: 100vh;">
+    <div class="page-wrapper flex-grow-1 d-flex flex-column" style="min-height: 100dvh;">
       
       <!-- CONTENIDO DE LA VISTA CON HEADER SPIKE FLOTANTE -->
-      <div class="body-wrapper flex-grow-1 p-2 p-md-3">
+      <div class="body-wrapper flex-grow-1 d-flex flex-column p-2 p-md-3">
         
         <!-- HEADER SUPERIOR CONECTADO -->
         <AppHeader
@@ -159,9 +161,9 @@
           @open-customizer="customizerRef?.openDrawer()"
         />
 
-        <div class="container-fluid p-0">
+        <main class="container-fluid p-0 main-content-area">
           <router-view />
-        </div>
+        </main>
 
         <AppFooter />
       </div>
@@ -612,17 +614,18 @@ const logout = () => {
 }
 
 .active-menu {
-  background-color: var(--bs-primary) !important;
-  color: #fff !important;
+  background-color: var(--color-primary-soft) !important;
+  color: var(--text-primary) !important;
+  border-left: 2px solid var(--color-primary);
 }
 
 .hover-link:hover {
-  background: var(--bs-hover-bg);
-  color: var(--bs-primary) !important;
+  background: var(--bg-surface-hover);
+  color: var(--text-primary) !important;
 }
 
 .hover-sublink:hover {
-  color: var(--bs-primary) !important;
-  background: var(--bs-hover-bg);
+  color: var(--text-primary) !important;
+  background: var(--bg-surface-hover);
 }
 </style>

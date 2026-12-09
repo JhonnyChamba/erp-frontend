@@ -5798,25 +5798,25 @@ const toggleSidebar = () => {
 
 <style scoped>
 .bg-navy-card {
-  background-color: var(--bs-card-bg, #0d182e) !important;
-  border: 1px solid var(--bs-border-color, rgba(255, 255, 255, 0.05)) !important;
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
 }
 
 [data-bs-theme="dark"] .bg-navy-card {
-  background-color: #0d182e !important;
-  border: 1px solid rgba(255, 255, 255, 0.05) !important;
+  background-color: var(--bg-sidebar) !important;
+  border: 1px solid var(--bg-surface-hover) !important;
 }
 
 [data-bs-theme="light"] .bg-navy-card {
-  background-color: #ffffff !important;
-  border: 1px solid #e6ecf1 !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
-  color: #2a3547 !important;
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: 0 4px 20px var(--bg-surface-hover) !important;
+  color: var(--text-secondary) !important;
 }
 
 .hover-tab:hover {
-  background-color: rgba(255, 255, 255, 0.08);
-  color: #fff !important;
+  background-color: var(--bg-surface-hover);
+  color: var(--text-inverse) !important;
 }
 
 /* PALETA DE TEMAS (SPIKE ADMIN THEME COLORS) */
@@ -5827,8 +5827,8 @@ const toggleSidebar = () => {
 }
 
 .theme-color-card {
-  background: rgba(255, 255, 255, 0.04);
-  border: 2px solid rgba(255, 255, 255, 0.08);
+  background: var(--bg-surface-hover);
+  border: 2px solid var(--bg-surface-hover);
   border-radius: 12px;
   padding: 12px 8px;
   display: flex;
@@ -5841,15 +5841,15 @@ const toggleSidebar = () => {
 }
 
 .theme-color-card:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.25);
+  background: var(--bg-surface-hover);
+  border-color: var(--border-strong);
   transform: translateY(-2px);
 }
 
 .theme-color-card.active {
-  border-color: var(--bs-primary, #0085db);
-  background: rgba(0, 133, 219, 0.15);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  box-shadow: 0 4px 16px var(--border-strong);
 }
 
 .theme-circle {
@@ -5859,25 +5859,25 @@ const toggleSidebar = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 8px var(--border-strong);
 }
 
 .check-icon {
-  color: #ffffff;
+  color: var(--bg-surface);
   font-size: 18px;
   font-weight: bold;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+  filter: drop-shadow(0 1px 2px var(--bg-backdrop));
 }
 
 .theme-label {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--border-strong);
   text-align: center;
   white-space: nowrap;
 }
 
 .theme-color-card.active .theme-label {
-  color: #ffffff;
+  color: var(--bg-surface);
   font-weight: 600;
 }
 
@@ -5886,7 +5886,7 @@ const toggleSidebar = () => {
   height: 9px;
   border-radius: 50%;
   display: inline-block;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 4px var(--bg-backdrop);
 }
 
 /* Formularios de registro/edición como página (no modal): al abrirse reemplazan al listado */

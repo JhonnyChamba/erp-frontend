@@ -159,51 +159,43 @@ onUnmounted(() => {
 
 <template>
   <div class="crud-page categories-page" :class="{ 'form-open': isFormOpen }">
-    <!-- Top Header -->
-    <div class="crud-page-header keep-in-form">
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
-            MOD-007 · TALENTO HUMANO
-          </span>
-          <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace">
-            CONFIGURACIÓN
-          </span>
-        </div>
-        <h2 class="crud-title">Configuración de Categorías y Cargos</h2>
-        <p class="crud-subtitle">
-          Definición de puestos de trabajo, especialidades operativas y porcentaje de comisión sugerido por servicio.
-        </p>
-      </div>
-    </div>
-
     <!-- Lista de Categorías -->
     <template v-if="!isFormOpen">
-      <div class="crud-table-card p-3">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-          <!-- Buscador -->
-          <div class="input-group" style="width: 280px;">
-            <span class="input-group-text bg-dark-subtle border-secondary-subtle text-secondary" style="height: 40px;">
-              <iconify-icon icon="solar:magnifer-line-duotone"></iconify-icon>
-            </span>
-            <input
-              v-model="search"
-              type="text"
-              class="form-control bg-dark-subtle border-secondary-subtle text-white"
-              style="height: 40px;"
-              placeholder="Buscar categoría o cargo..."
-            />
+      <div class="crud-card">
+        <div class="crud-card-header">
+          <div>
+            <h5 class="crud-card-title">
+              <iconify-icon icon="solar:case-minimalistic-line-duotone" class="fs-5"></iconify-icon>
+              <span>Categorías y Cargos</span>
+            </h5>
+            <small class="crud-card-subtitle">Puestos de trabajo, especialidades operativas y comisión sugerida por servicio</small>
           </div>
-
-          <!-- Botón Nuevo Cargo -->
           <button
-            class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2 fw-semibold text-nowrap"
-            style="height: 40px;"
+            class="btn crud-btn-new"
             @click="openCreate"
           >
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-4"></iconify-icon>
+            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
             <span>Nuevo Cargo</span>
           </button>
+        </div>
+
+        <div class="crud-filters">
+          <input
+            v-model="search"
+            type="text"
+            class="form-control"
+            placeholder="Buscar categoría o cargo..."
+          />
+          <div v-if="search" class="crud-filters-actions">
+            <button
+              type="button"
+              class="btn crud-btn-clear"
+              @click="search = ''"
+            >
+              <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
+              <span>Limpiar</span>
+            </button>
+          </div>
         </div>
 
         <div class="table-responsive">
@@ -284,95 +276,75 @@ onUnmounted(() => {
       </div>
     </template>
 
-    <!-- Formulario en Página / Modal -->
+    <!-- Formulario en Página -->
     <div v-if="isFormOpen" class="form-page">
-      <div class="form-page-card" style="max-width: 650px;">
-        <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm">
-          <div class="modal-header d-flex justify-content-between align-items-center px-4 py-3 border-bottom border-dark-subtle app-modal-header">
-            <div class="d-flex align-items-center gap-2">
-              <span class="p-2 bg-primary-subtle text-primary rounded-3 d-inline-flex">
-                <iconify-icon icon="solar:diploma-bold-duotone" class="fs-4"></iconify-icon>
-              </span>
-              <h5 class="fw-bold text-white mb-0">{{ isEditing ? 'Editar Cargo' : 'Nuevo Cargo / Especialidad' }}</h5>
-            </div>
-            <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="isFormOpen = false">
-              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-              <span>Volver</span>
-            </button>
-          </div>
-
-          <form @submit.prevent="saveCategory" class="p-4">
-            <div class="mb-3">
-              <label class="form-label text-secondary fs-2 fw-semibold">Nombre del Cargo / Especialidad *</label>
-              <input
-                v-model="form.name"
-                type="text"
-                required
-                class="form-control bg-dark-subtle border-secondary-subtle text-white"
-                placeholder="Ej. Manicurista / Pedicurista, Esteticista, Cajera..."
-              />
+      <div class="form-page-card" style="max-width: 720px; margin: 0 auto;">
+        <form @submit.prevent="saveCategory">
+          <div class="form-card">
+            <div class="form-card-header d-flex justify-content-between align-items-center gap-3">
+              <div>
+                <h5 class="form-card-title">
+                  <iconify-icon icon="solar:diploma-bold-duotone" class="fs-5 text-primary"></iconify-icon>
+                  <span>{{ isEditing ? 'Editar Cargo' : 'Nuevo Cargo / Especialidad' }}</span>
+                </h5>
+                <p class="form-card-subtitle">Define el nombre del puesto, responsabilidades y comisión sugerida.</p>
+              </div>
+              <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-flex align-items-center gap-1" @click="isFormOpen = false">
+                <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
+                <span>Volver</span>
+              </button>
             </div>
 
-            <div class="mb-3">
-              <label class="form-label text-secondary fs-2 fw-semibold">Descripción</label>
-              <textarea
-                v-model="form.description"
-                rows="2"
-                class="form-control bg-dark-subtle border-secondary-subtle text-white"
-                placeholder="Breve descripción de funciones y responsabilidades..."
-              ></textarea>
-            </div>
+            <div class="form-grid">
+              <div class="col-8">
+                <label class="form-label">Nombre del Cargo / Especialidad <span class="required-mark">*</span></label>
+                <input
+                  v-model="form.name"
+                  type="text"
+                  required
+                  class="form-control"
+                  placeholder="Ej. Manicurista / Pedicurista, Esteticista, Cajera..."
+                />
+              </div>
 
-            <div class="mb-3">
-              <label class="form-label text-secondary fs-2 fw-semibold">% Comisión Sugerida por Servicio</label>
-              <div class="input-group">
+              <div class="col-4">
+                <label class="form-label">% Comisión Sugerida</label>
                 <input
                   v-model.number="form.default_commission_rate"
                   type="number"
                   step="0.5"
                   min="0"
                   max="100"
-                  class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace"
+                  class="form-control font-monospace"
                   placeholder="40"
                 />
-                <span class="input-group-text bg-dark-subtle border-secondary-subtle text-secondary">%</span>
               </div>
-              <small class="text-secondary fs-1 mt-1 d-block">Porcentaje sugerido automáticamente al crear empleados con este cargo.</small>
-            </div>
 
-            <div class="modal-footer px-0 pt-3 border-top border-dark-subtle d-flex justify-content-between app-modal-footer">
-              <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="isFormOpen = false">
-                Cancelar
-              </button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2" :disabled="saving">
-                <span v-if="saving" class="spinner-grow spinner-grow-sm text-white"></span>
-                <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
-                <span>{{ isEditing ? 'Guardar Cambios' : 'Registrar Cargo' }}</span>
-              </button>
+              <div class="col-12">
+                <label class="form-label">Descripción</label>
+                <textarea
+                  v-model="form.description"
+                  rows="3"
+                  class="form-control"
+                  placeholder="Breve descripción de funciones y responsabilidades..."
+                ></textarea>
+              </div>
             </div>
-          </form>
-        </div>
+          </div>
+
+          <div class="form-actions-bar">
+            <button type="button" class="btn btn-outline-secondary" @click="isFormOpen = false">
+              Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary" :disabled="saving">
+              <span v-if="saving" class="spinner-border spinner-border-sm"></span>
+              <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-5"></iconify-icon>
+              <span>{{ isEditing ? 'Guardar Cambios' : 'Registrar Cargo' }}</span>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
 </template>
-
-<style scoped>
-.bg-navy-card {
-  background-color: var(--bs-card-bg, #0d182e) !important;
-}
-[data-bs-theme="dark"] .bg-navy-card {
-  background-color: #0d182e !important;
-}
-[data-bs-theme="light"] .bg-navy-card {
-  background-color: #ffffff !important;
-  border: 1px solid #e6ecf1 !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
-  color: #2a3547 !important;
-}
-.form-page-card {
-  width: 100%;
-  margin: 0 auto;
-}
-</style>
 

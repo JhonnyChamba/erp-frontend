@@ -13,14 +13,9 @@
 :root {
   --app-scrollbar-size: 6px;
   --app-scrollbar-track: transparent;
-  --app-scrollbar-thumb: rgba(124, 143, 172, 0.35);
-  --app-scrollbar-thumb-hover: rgba(124, 143, 172, 0.6);
-  --app-scrollbar-radius: 6px;
-}
-
-[data-bs-theme='light'] {
-  --app-scrollbar-thumb: rgba(90, 106, 133, 0.35);
-  --app-scrollbar-thumb-hover: rgba(90, 106, 133, 0.6);
+  --app-scrollbar-thumb: var(--scrollbar-thumb);
+  --app-scrollbar-thumb-hover: var(--scrollbar-thumb-hover);
+  --app-scrollbar-radius: var(--radius-sm);
 }
 
 /* Chrome, Edge, Safari */

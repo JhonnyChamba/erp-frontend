@@ -403,23 +403,23 @@ const initCharts = () => {
 
 <style scoped>
 [data-bs-theme="dark"] .bg-navy-card {
-  background-color: #0d182e !important;
-  border: 1px solid rgba(255, 255, 255, 0.05) !important;
+  background-color: var(--bg-sidebar) !important;
+  border: 1px solid var(--bg-surface-hover) !important;
 }
 
 [data-bs-theme="light"] .bg-navy-card {
-  background-color: #ffffff !important;
-  border: 1px solid #e5eaef !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: 0 4px 20px var(--bg-surface-hover) !important;
 }
 
 [data-bs-theme="dark"] .hero-card {
-  background: radial-gradient(circle at right top, rgba(13, 110, 253, 0.15), transparent 60%), #0d182e !important;
+  background: radial-gradient(circle at right top, var(--color-primary-soft), transparent 60%), var(--bg-sidebar) !important;
 }
 
 [data-bs-theme="light"] .hero-card {
-  background: radial-gradient(circle at right top, rgba(13, 110, 253, 0.08), transparent 60%), #ffffff !important;
-  border: 1px solid #e5eaef !important;
+  background: radial-gradient(circle at right top, var(--color-primary-soft), transparent 60%), var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
 }
 
 .stat-icon {
@@ -429,6 +429,6 @@ const initCharts = () => {
 
 .character-img {
   max-height: 220px;
-  filter: drop-shadow(0 15px 25px rgba(0, 0, 0, 0.2));
+  filter: drop-shadow(0 15px 25px var(--border-strong));
 }
 </style>

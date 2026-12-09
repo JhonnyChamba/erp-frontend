@@ -35,6 +35,7 @@ export const useThemeStore = defineStore('theme', () => {
     themeMode.value = mode
     localStorage.setItem('app-theme', mode)
     document.documentElement.setAttribute('data-bs-theme', mode)
+    document.documentElement.setAttribute('data-theme', mode)
 
     if (persistToBackend && localStorage.getItem('token')) {
       api.patch('/auth/theme', { theme_mode: mode }).catch(() => {})

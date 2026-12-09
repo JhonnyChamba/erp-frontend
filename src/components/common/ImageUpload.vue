@@ -356,41 +356,41 @@ const handleReCrop = () => {
 }
 
 .image-upload-box {
-  background-color: rgba(255, 255, 255, 0.02);
-  border: 2px dashed var(--bs-border-color, rgba(189, 200, 240, 0.2));
-  border-radius: 16px;
+  background-color: var(--bg-surface-alt);
+  border: 2px dashed var(--border-subtle);
+  border-radius: var(--radius-lg);
   transition: all 0.2s ease-in-out;
   position: relative;
   overflow: hidden;
 }
 
 .image-upload-box:hover {
-  border-color: rgba(0, 133, 219, 0.45);
-  background-color: rgba(0, 133, 219, 0.02);
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-soft);
 }
 
 .image-upload-box.is-dragging {
-  border-color: #0085db;
-  background-color: rgba(0, 133, 219, 0.08);
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-soft);
   transform: scale(1.01);
 }
 
 .image-upload-box.has-error {
-  border-color: #f43f5e;
-  background-color: rgba(244, 63, 94, 0.03);
+  border-color: var(--color-danger);
+  background-color: var(--color-danger-bg);
 }
 
 .image-upload-box.has-preview {
   border-style: solid;
-  border-color: var(--bs-border-color, rgba(189, 200, 240, 0.15));
-  background-color: var(--bs-card-bg, #111c2d);
+  border-color: var(--border-subtle);
+  background-color: var(--bg-surface);
 }
 
 .upload-icon-circle {
   width: 48px;
   height: 48px;
-  border-radius: 14px;
-  background-color: rgba(0, 133, 219, 0.1);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-primary-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -399,10 +399,10 @@ const handleReCrop = () => {
 .preview-thumbnail-container {
   width: 80px;
   height: 80px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  border: 1px solid var(--bs-border-color, rgba(189, 200, 240, 0.25));
-  background-color: #000;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-app);
   flex-shrink: 0;
   display: flex;
   align-items: center;

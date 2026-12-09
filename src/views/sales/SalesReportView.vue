@@ -980,72 +980,72 @@ const exportToExcel = () => {
   <Style ss:ID="Default" ss:Name="Normal">
    <Alignment ss:Vertical="Center"/>
    <Borders/>
-   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="11" ss:Color="#1E293B"/>
+   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="11" ss:Color="var(--text-primary)"/>
    <Interior/>
    <NumberFormat/>
    <Protection/>
   </Style>
   <Style ss:ID="TitleStyle">
    <Alignment ss:Horizontal="Left" ss:Vertical="Center"/>
-   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="14" ss:Color="#0085DB" ss:Bold="1"/>
+   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="14" ss:Color="var(--color-primary)" ss:Bold="1"/>
   </Style>
   <Style ss:ID="MetaStyle">
    <Alignment ss:Horizontal="Left" ss:Vertical="Center"/>
-   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="10" ss:Color="#64748B" ss:Italic="1"/>
+   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="10" ss:Color="var(--text-muted)" ss:Italic="1"/>
   </Style>
   <Style ss:ID="Header">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
    <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0085DB"/>
-    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="var(--color-primary)"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="var(--text-secondary)"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="var(--text-secondary)"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="var(--text-secondary)"/>
    </Borders>
-   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="11" ss:Color="#FFFFFF" ss:Bold="1"/>
-   <Interior ss:Color="#0085DB" ss:Pattern="Solid"/>
+   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="11" ss:Color="var(--bg-surface)" ss:Bold="1"/>
+   <Interior ss:Color="var(--color-primary)" ss:Pattern="Solid"/>
   </Style>
   <Style ss:ID="TextLeft">
    <Alignment ss:Horizontal="Left" ss:Vertical="Center"/>
    <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="var(--text-secondary)"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="var(--text-secondary)"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="var(--text-secondary)"/>
    </Borders>
    <NumberFormat ss:Format="@"/>
   </Style>
   <Style ss:ID="TextCenter">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
    <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="var(--text-secondary)"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="var(--text-secondary)"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="var(--text-secondary)"/>
    </Borders>
    <NumberFormat ss:Format="@"/>
   </Style>
   <Style ss:ID="Money">
    <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
    <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="var(--text-secondary)"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="var(--text-secondary)"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="var(--text-secondary)"/>
    </Borders>
    <NumberFormat ss:Format="#,##0.00"/>
   </Style>
   <Style ss:ID="TotalLabel">
    <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
    <Borders>
-    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0085DB"/>
-    <Border ss:Position="Bottom" ss:LineStyle="Double" ss:Weight="3" ss:Color="#0085DB"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="var(--color-primary)"/>
+    <Border ss:Position="Bottom" ss:LineStyle="Double" ss:Weight="3" ss:Color="var(--color-primary)"/>
    </Borders>
-   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="11" ss:Color="#0F172A" ss:Bold="1"/>
+   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="11" ss:Color="var(--bg-app)" ss:Bold="1"/>
   </Style>
   <Style ss:ID="TotalMoney">
    <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
    <Borders>
-    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0085DB"/>
-    <Border ss:Position="Bottom" ss:LineStyle="Double" ss:Weight="3" ss:Color="#0085DB"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="var(--color-primary)"/>
+    <Border ss:Position="Bottom" ss:LineStyle="Double" ss:Weight="3" ss:Color="var(--color-primary)"/>
    </Borders>
-   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="11" ss:Color="#0085DB" ss:Bold="1"/>
+   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="11" ss:Color="var(--color-primary)" ss:Bold="1"/>
    <NumberFormat ss:Format="#,##0.00"/>
   </Style>
  </Styles>
@@ -1166,13 +1166,13 @@ const printReport = () => {
       <head>
         <title>Reporte de Ventas SRI - ${comp.razon_social || 'Deskounta'}</title>
         <style>
-          body { font-family: Arial, sans-serif; font-size: 11px; margin: 20px; color: #1e293b; }
-          .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #0085db; padding-bottom: 10px; }
+          body { font-family: Arial, sans-serif; font-size: 11px; margin: 20px; color: var(--text-primary); }
+          .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid var(--color-primary); padding-bottom: 10px; }
           .title { font-size: 18px; font-weight: bold; margin: 0; }
-          .subtitle { font-size: 12px; color: #64748b; margin-top: 4px; }
+          .subtitle { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
           table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-          th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; font-size: 10px; }
-          td { border: 1px solid #e2e8f0; padding: 5px 8px; }
+          th { background: var(--color-neutral-bg); border: 1px solid var(--text-secondary); padding: 6px 8px; text-align: left; font-size: 10px; }
+          td { border: 1px solid var(--text-secondary); padding: 5px 8px; }
           .text-right { text-align: right; }
           .text-center { text-align: center; }
           @media print {

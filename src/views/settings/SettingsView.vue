@@ -2248,26 +2248,6 @@ const submitSubscription = async () => {
 
 <template>
   <div class="crud-page settings-page" :class="{ 'form-open': isFormOpen }">
-    
-    <!-- ENCABEZADO DE MÓDULO -->
-    <div class="card rounded-4 border-0 shadow-sm p-4 mb-4 bg-navy-card keep-in-form">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div>
-          <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="p-2 bg-primary-subtle text-primary rounded-3 d-inline-flex">
-              <iconify-icon icon="solar:settings-line-duotone" class="fs-6"></iconify-icon>
-            </span>
-            <h4 class="fw-bold text-white mb-0">
-              {{ activeTab === 'companies' ? 'Configuración de la Empresa' : activeTab === 'users' ? 'Gestión de Usuarios' : activeTab === 'roles' ? 'Roles y Permisos' : 'Sucursales de la Empresa' }}
-            </h4>
-          </div>
-          <p class="text-secondary fs-3 mb-0">
-            Administración de {{ activeTab === 'companies' ? 'datos fiscales y certificado' : activeTab === 'users' ? 'usuarios con acceso' : activeTab === 'roles' ? 'perfiles de seguridad' : 'establecimientos y puntos de emisión' }} de la empresa activa.
-          </p>
-        </div>
-      </div>
-    </div>
-
     <!-- CONTENIDO DE LA PESTAÑA ACTIVA -->
 
     <!-- ======================================================== -->
@@ -4133,25 +4113,25 @@ const submitSubscription = async () => {
 
 <style scoped>
 .bg-navy-card {
-  background-color: var(--bs-card-bg, #0d182e) !important;
-  border: 1px solid var(--bs-border-color, rgba(255, 255, 255, 0.05)) !important;
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
 }
 
 [data-bs-theme="dark"] .bg-navy-card {
-  background-color: #0d182e !important;
-  border: 1px solid rgba(255, 255, 255, 0.05) !important;
+  background-color: var(--bg-sidebar) !important;
+  border: 1px solid var(--bg-surface-hover) !important;
 }
 
 [data-bs-theme="light"] .bg-navy-card {
-  background-color: #ffffff !important;
-  border: 1px solid #e6ecf1 !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
-  color: #2a3547 !important;
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: 0 4px 20px var(--bg-surface-hover) !important;
+  color: var(--text-secondary) !important;
 }
 
 .hover-tab:hover {
-  background-color: rgba(255, 255, 255, 0.08);
-  color: #fff !important;
+  background-color: var(--bg-surface-hover);
+  color: var(--text-inverse) !important;
 }
 
 /* PALETA DE TEMAS (SPIKE ADMIN THEME COLORS) */
@@ -4162,8 +4142,8 @@ const submitSubscription = async () => {
 }
 
 .theme-color-card {
-  background: rgba(255, 255, 255, 0.04);
-  border: 2px solid rgba(255, 255, 255, 0.08);
+  background: var(--bg-surface-hover);
+  border: 2px solid var(--bg-surface-hover);
   border-radius: 12px;
   padding: 12px 8px;
   display: flex;
@@ -4176,15 +4156,15 @@ const submitSubscription = async () => {
 }
 
 .theme-color-card:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.25);
+  background: var(--bg-surface-hover);
+  border-color: var(--border-strong);
   transform: translateY(-2px);
 }
 
 .theme-color-card.active {
-  border-color: var(--bs-primary, #0085db);
-  background: rgba(0, 133, 219, 0.15);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  box-shadow: 0 4px 16px var(--border-strong);
 }
 
 .theme-circle {
@@ -4194,25 +4174,25 @@ const submitSubscription = async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 8px var(--border-strong);
 }
 
 .check-icon {
-  color: #ffffff;
+  color: var(--bg-surface);
   font-size: 18px;
   font-weight: bold;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+  filter: drop-shadow(0 1px 2px var(--bg-backdrop));
 }
 
 .theme-label {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--border-strong);
   text-align: center;
   white-space: nowrap;
 }
 
 .theme-color-card.active .theme-label {
-  color: #ffffff;
+  color: var(--bg-surface);
   font-weight: 600;
 }
 
@@ -4221,7 +4201,7 @@ const submitSubscription = async () => {
   height: 9px;
   border-radius: 50%;
   display: inline-block;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 4px var(--bg-backdrop);
 }
 
 /* Formularios de registro/edición como página (no modal): al abrirse reemplazan al listado */

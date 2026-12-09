@@ -5,67 +5,59 @@
     <!-- VISTA 1: LISTADO PRINCIPAL (TABLA, KPIS Y FILTROS)             -->
     <!-- ============================================================== -->
     <template v-if="currentView === 'list'">
-      <!-- CABECERA PRINCIPAL -->
-      <div class="crud-page-header">
-        <div>
-          <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-              MOD-001 VENTAS
-            </span>
-            <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-              SRI ECUADOR · COMPROBANTE 04
-            </span>
+      <div class="crud-card">
+        <div class="crud-card-header">
+          <div>
+            <h5 class="crud-card-title">
+              <iconify-icon icon="solar:document-medicine-line-duotone" class="fs-5"></iconify-icon>
+              <span>Notas de Crédito</span>
+            </h5>
+            <small class="crud-card-subtitle">Documentos electrónicos emitidos y autorizados por el SRI</small>
           </div>
-          <h3 class="crud-title">Notas de Crédito</h3>
-          <p class="crud-subtitle">
-            Gestión y emisión de Notas de Crédito electrónicas autorizadas por el SRI para devoluciones de mercadería, anulación de facturas y descuentos.
-          </p>
-        </div>
-
-        <div class="crud-header-actions">
           <button
             type="button"
-            class="btn btn-primary d-flex align-items-center gap-1 rounded-pill px-3 fw-semibold shadow-sm"
+            class="btn crud-btn-new"
             @click="openCreateForm"
           >
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-4"></iconify-icon>
+            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
             <span>Nueva Nota de Crédito</span>
           </button>
         </div>
-      </div>
 
-      <!-- BARRA DE BÚSQUEDA Y FILTRO -->
-      <div class="crud-filters-card">
-        <div class="row g-2 align-items-center">
-          <div class="col-12 col-md-4">
-            <label class="form-label">Filtrar por Sucursal</label>
-            <AppSelect2
-              v-model="filterBranchId"
-              :options="branchFilterOptions"
-              placeholder="Todas las Sucursales"
-              search-placeholder="Buscar sucursal..."
-            />
-          </div>
+        <!-- BARRA DE BÚSQUEDA Y FILTRO -->
+        <div class="crud-filters">
+          <input
+            v-model="searchTerm"
+            type="text"
+            class="form-control"
+            placeholder="Buscar por N° NC, factura, cliente, RUC o motivo..."
+            @keyup.enter="loadData"
+          />
 
-          <div class="col-12 col-md-8">
-            <label class="form-label">Buscar Nota de Crédito</label>
-            <div class="input-group">
-              <span class="input-group-text">
-                <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
-              </span>
-              <input
-                v-model="searchTerm"
-                type="text"
-                class="form-control"
-                placeholder="Buscar por N° de Nota de Crédito, factura modificada, cliente, RUC o motivo..."
-              />
-            </div>
+          <div class="crud-filters-actions">
+            <button
+              v-if="searchTerm"
+              type="button"
+              class="btn crud-btn-clear"
+              @click="searchTerm = ''; loadData()"
+            >
+              <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
+              <span>Limpiar</span>
+            </button>
+            <button
+              type="button"
+              class="btn crud-btn-search"
+              :disabled="loading"
+              @click="loadData"
+            >
+              <span v-if="loading" class="spinner-border spinner-border-sm"></span>
+              <iconify-icon v-else icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+              <span>Buscar</span>
+            </button>
           </div>
         </div>
-      </div>
 
-      <!-- TABLA DE NOTAS DE CRÉDITO -->
-      <div class="crud-table-card">
+        <!-- TABLA DE NOTAS DE CRÉDITO -->
         <div class="table-responsive">
           <table class="crud-table app-table">
             <thead>
@@ -90,10 +82,12 @@
               </tr>
 
               <tr v-else-if="filteredCreditNotes.length === 0">
-                <td colspan="9" class="text-center py-5 text-muted">
-                  <iconify-icon icon="solar:box-minimalistic-line-duotone" class="fs-8 text-secondary mb-2 d-block"></iconify-icon>
-                  <p class="mb-1 fw-semibold text-body-emphasis">No se encontraron notas de crédito registradas</p>
-                  <p class="mb-0 fs-2 text-muted">Haz clic en "Nueva Nota de Crédito" para emitir un documento complementario.</p>
+                <td colspan="9" class="p-0 border-0">
+                  <EmptyState
+                    icon="solar:document-medicine-line-duotone"
+                    title="No se encontraron notas de crédito registradas"
+                    subtitle="Haz clic en + Nueva Nota de Crédito en la parte superior para emitir la primera."
+                  />
                 </td>
               </tr>
 
@@ -819,10 +813,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/services/axios'
 import AppSelect2 from '@/components/common/AppSelect2.vue'
+import EmptyState from '@/components/EmptyState.vue'
 import { toast } from '@/utils/toastr'
 import { useAuthStore } from '@/stores/auth.store'
 import {
@@ -1403,9 +1398,22 @@ const handleQueryInvoice = () => {
   }
 }
 
+const handleBranchChanged = () => {
+  const activeBranchId = getActiveBranchId()
+  filterBranchId.value = activeBranchId ? String(activeBranchId) : 'TODAS'
+  loadData()
+}
+
 onMounted(async () => {
   await loadData()
   handleQueryInvoice()
+  window.addEventListener('deskounta:branch-changed', handleBranchChanged)
+  window.addEventListener('storage', handleBranchChanged)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('deskounta:branch-changed', handleBranchChanged)
+  window.removeEventListener('storage', handleBranchChanged)
 })
 
 watch(() => route.query.invoiceId, () => {

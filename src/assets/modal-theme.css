@@ -22,49 +22,44 @@
    (bg-primary, bg-dark, bg-light, text-white, border-dark-subtle, px-4, py-3...).
    ========================================================================== */
 
-/* ---------- 1. Variables (modo oscuro / por defecto) ---------- */
+/* ---------- 1. Variables semánticas conectadas a theme.css ---------- */
 :root {
   /* Capa de fondo */
-  --app-modal-backdrop-bg: rgba(9, 9, 11, 0.75);
+  --app-modal-backdrop-bg: var(--bg-backdrop);
   --app-modal-backdrop-blur: 8px;
   --app-modal-backdrop-z-index: 10050;
   --app-modal-backdrop-padding: 1rem;
 
   /* Contenedor */
-  --app-modal-bg: var(--bs-card-bg, #111c2d);
-  --app-modal-color: var(--bs-body-color, #eaeff4);
-  --app-modal-border-color: var(--bs-border-color, rgba(189, 200, 240, 0.15));
-  --app-modal-radius: 1rem;
-  --app-modal-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  --app-modal-bg: var(--bg-surface);
+  --app-modal-color: var(--text-secondary);
+  --app-modal-border-color: var(--border-subtle);
+  --app-modal-radius: var(--radius-lg);
+  --app-modal-shadow: var(--shadow-md);
   --app-modal-max-height: 90vh;
+  --app-modal-width-sm: 420px;
   --app-modal-width-md: 560px;
   --app-modal-width-lg: 860px;
+  --app-modal-width-xl: 1120px;
 
   /* Cabecera */
-  --app-modal-header-bg: rgba(255, 255, 255, 0.02);
+  --app-modal-header-bg: var(--bg-surface-alt);
   --app-modal-header-padding: 1.25rem 1.5rem;
-  --app-modal-title-color: var(--bs-heading-color, #ffffff);
-  --app-modal-title-muted-color: var(--bs-text-muted, #7c8fac);
+  --app-modal-title-color: var(--text-primary);
+  --app-modal-title-muted-color: var(--text-muted);
   --app-modal-title-font-weight: 700;
-  --app-modal-close-filter: invert(1) grayscale(100%) brightness(200%);
+  --app-modal-close-filter: none;
 
   /* Cuerpo y pie */
   --app-modal-body-padding: 1.5rem;
-  --app-modal-footer-bg: transparent;
+  --app-modal-footer-bg: var(--bg-surface-alt);
   --app-modal-footer-padding: 1rem 1.5rem;
 }
 
-/* ---------- 2. Variables (modo claro) ---------- */
-[data-bs-theme='light'] {
-  --app-modal-bg: #ffffff;
-  --app-modal-color: #2a3547;
-  --app-modal-border-color: #e6ecf1;
-  --app-modal-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
-  --app-modal-header-bg: #f8fafc;
-  --app-modal-title-color: #111c2d;
-  --app-modal-title-muted-color: #5a6a85;
-  --app-modal-close-filter: none;
-  --app-modal-footer-bg: #f8fafc;
+[data-theme='dark'],
+[data-bs-theme='dark'] {
+  --app-modal-close-filter: invert(1) grayscale(100%) brightness(200%);
+  --app-modal-footer-bg: transparent;
 }
 
 /* ---------- 3. Variables en móvil ---------- */
@@ -116,19 +111,33 @@
   box-shadow: var(--app-modal-shadow) !important;
 }
 
-/* Modales propios: tarjeta con scroll interno y ancho máximo */
 :is(.app-modal, .modal-card-custom, .crud-modal-card) {
   width: 100%;
   max-height: var(--app-modal-max-height);
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-:is(.app-modal-md, .modal-md-custom, .crud-modal-card.modal-md) {
+:is(.app-modal-body, .modal-body, .modal-body-custom, .crud-modal-body) {
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+:is(.app-modal-sm, .app-modal.modal-sm, .crud-modal-card.modal-sm) {
+  max-width: var(--app-modal-width-sm);
+}
+
+:is(.app-modal-md, .app-modal.modal-md, .modal-md-custom, .crud-modal-card.modal-md) {
   max-width: var(--app-modal-width-md);
 }
 
-:is(.app-modal-lg, .modal-lg-custom, .crud-modal-card.modal-lg) {
+:is(.app-modal-lg, .app-modal.modal-lg, .modal-lg-custom, .crud-modal-card.modal-lg) {
   max-width: var(--app-modal-width-lg);
+}
+
+:is(.app-modal-xl, .app-modal.modal-xl, .crud-modal-card.modal-xl) {
+  max-width: var(--app-modal-width-xl);
 }
 
 /* Estado visible de los modales propios (la animación de entrada vive en crud-theme.css) */
@@ -181,4 +190,296 @@
   border-top: 1px solid var(--app-modal-border-color) !important;
   border-bottom-left-radius: var(--app-modal-radius);
   border-bottom-right-radius: var(--app-modal-radius);
+}
+
+/* ---------- 9. Patrón 1: Modal de Detalle de Documento (.modal-lg) ---------- */
+.modal-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.25rem;
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.modal-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.modal-meta-item.is-full {
+  grid-column: 1 / -1;
+}
+
+.modal-meta-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.modal-meta-value {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.modal-meta-access-key,
+.modal-meta-value.is-access-key {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+  font-size: 0.8125rem;
+  word-break: break-all;
+  color: var(--text-primary);
+}
+
+.crud-table.is-compact {
+  margin-bottom: 0;
+}
+
+.crud-table.is-compact thead th {
+  padding: 8px 12px;
+  font-size: 0.7rem;
+}
+
+.crud-table.is-compact tbody td {
+  padding: 8px 12px;
+  font-size: 0.8125rem;
+}
+
+.crud-table.is-compact .cell-numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.modal-totals {
+  margin-top: 1rem;
+  margin-left: auto;
+  width: 100%;
+  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.85rem 1rem;
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+.modal-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.modal-total-row .amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.modal-total-row.is-grand {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.5rem;
+  margin-top: 0.2rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* ---------- 10. Patrón 2: Modal de Listado / Selección (.modal-md) ---------- */
+.modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.modal-list-search {
+  position: sticky;
+  top: calc(-1 * var(--app-modal-body-padding));
+  z-index: 5;
+  background-color: var(--app-modal-bg);
+  padding-top: var(--app-modal-body-padding);
+  padding-bottom: 0.75rem;
+  margin-top: calc(-1 * var(--app-modal-body-padding));
+  margin-bottom: 0.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal-list-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.modal-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.modal-list-item:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+}
+
+.modal-list-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.modal-list-item-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.modal-list-item-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.modal-list-item-subtitle {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.modal-list-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* ---------- 11. Responsivo Móvil <= 640px (Bottom Sheet & Stacked) ---------- */
+@media (max-width: 640px) {
+  .app-modal-backdrop,
+  .modal-backdrop-custom,
+  .crud-modal-backdrop {
+    align-items: flex-end;
+    padding: 0 !important;
+  }
+
+  :root:root[data-bs-theme] :is(.app-modal, .modal-card-custom, .crud-modal-card),
+  .modal .modal-dialog {
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    align-items: flex-end;
+  }
+
+  :root:root[data-bs-theme] :is(.app-modal, .modal-content, .modal-content-custom, .modal-card-custom, .crud-modal-card) {
+    border-radius: 18px 18px 0 0 !important;
+    max-height: 92dvh !important;
+    border-bottom: none !important;
+  }
+
+  .modal.show .modal-dialog {
+    min-height: 100%;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  :root:root[data-bs-theme] :is(.app-modal-header, .modal-header, .modal-header-custom, .crud-modal-header) {
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+  }
+
+  :root:root[data-bs-theme] :is(.app-modal-footer, .modal-footer, .modal-footer-custom, .crud-modal-footer):not(.px-0) {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0.5rem;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  :root:root[data-bs-theme] :is(.app-modal-footer, .modal-footer, .modal-footer-custom, .crud-modal-footer):not(.px-0) > :is(button, a, .btn) {
+    width: 100%;
+    margin: 0 !important;
+    justify-content: center;
+  }
+
+  .modal-meta-grid {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+    padding: 0.8rem 0.9rem;
+  }
+
+  .modal-totals {
+    max-width: 100%;
+  }
+
+  .crud-table.is-compact thead {
+    display: none;
+  }
+
+  .crud-table.is-compact,
+  .crud-table.is-compact tbody,
+  .crud-table.is-compact tbody tr,
+  .crud-table.is-compact tbody td {
+    display: block;
+    width: 100%;
+  }
+
+  .crud-table.is-compact tbody tr {
+    background-color: var(--bg-app);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 0.6rem 0.8rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .crud-table.is-compact tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .crud-table.is-compact tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.25rem 0 !important;
+    border-bottom: none !important;
+    text-align: right;
+  }
+
+  .crud-table.is-compact tbody td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  .modal-list-item {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .modal-list-item-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }

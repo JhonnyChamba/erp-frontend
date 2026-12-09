@@ -539,7 +539,7 @@ const handleReportClick = (rep: ReportItem) => {
 }
 
 .report-category-card:hover {
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12) !important;
+  box-shadow: 0 12px 30px var(--bg-surface-hover) !important;
 }
 
 .category-icon-box {
@@ -552,33 +552,33 @@ const handleReportClick = (rep: ReportItem) => {
 }
 
 .icon-box-blue {
-  background: rgba(0, 133, 219, 0.15);
-  color: #0085db;
-  border: 1px solid rgba(0, 133, 219, 0.3);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary-soft);
 }
 
 .icon-box-cyan {
-  background: rgba(6, 182, 212, 0.15);
-  color: #06b6d4;
-  border: 1px solid rgba(6, 182, 212, 0.3);
+  background: var(--color-info-bg);
+  color: var(--color-info);
+  border: 1px solid var(--color-info-border);
 }
 
 .icon-box-purple {
-  background: rgba(168, 85, 247, 0.15);
-  color: #a855f7;
-  border: 1px solid rgba(168, 85, 247, 0.3);
+  background: var(--color-indigo-bg);
+  color: var(--color-indigo);
+  border: 1px solid var(--color-indigo-border);
 }
 
 .icon-box-emerald {
-  background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-border);
 }
 
 .icon-box-indigo {
-  background: rgba(99, 102, 241, 0.15);
-  color: #6366f1;
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  background: var(--color-indigo-bg);
+  color: var(--color-indigo);
+  border: 1px solid var(--color-indigo-border);
 }
 
 .category-title {
@@ -601,11 +601,11 @@ const handleReportClick = (rep: ReportItem) => {
 }
 
 .item-active-route {
-  background-color: rgba(0, 133, 219, 0.05);
+  background-color: var(--color-primary-soft);
 }
 
 .item-active-route:hover {
-  background-color: rgba(0, 133, 219, 0.12);
+  background-color: var(--color-primary-soft);
 }
 
 .report-title {

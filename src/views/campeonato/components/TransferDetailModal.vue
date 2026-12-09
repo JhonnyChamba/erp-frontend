@@ -364,7 +364,7 @@ const close = () => {
 .modal-backdrop-custom {
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.75);
+  background-color: var(--bg-backdrop);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -381,21 +381,21 @@ const close = () => {
 }
 
 .modal-content-custom {
-  background: #141b2d;
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg-surface);
+  color: var(--text-inverse);
+  border: 1px solid var(--bg-surface-hover);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
   width: 100%;
   overflow: hidden;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 20px 40px var(--bg-backdrop);
 }
 
 .modal-header-custom {
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid var(--bg-surface-hover);
+  background: var(--bg-surface-hover);
 }
 
 .modal-body-custom {
@@ -406,14 +406,14 @@ const close = () => {
 
 .modal-footer-custom {
   padding: 1rem 1.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.02);
+  border-top: 1px solid var(--bg-surface-hover);
+  background: var(--bg-surface-hover);
 }
 
 .btn-close-custom {
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--border-strong);
   cursor: pointer;
   padding: 0;
   display: flex;
@@ -422,23 +422,23 @@ const close = () => {
 }
 
 .btn-close-custom:hover {
-  color: #fff;
+  color: var(--text-inverse);
 }
 
 .player-avatar-circle {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #232d4b;
+  background: var(--bg-surface-alt);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #60a5fa;
-  border: 2px solid #3b82f6;
+  color: var(--color-info);
+  border: 2px solid var(--color-primary);
 }
 
 .bg-surface-dark {
-  background-color: #1a2236;
+  background-color: var(--bg-surface);
 }
 
 .text-xs {

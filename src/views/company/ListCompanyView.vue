@@ -239,6 +239,7 @@ const selectBranch = async (branch: any) => {
     )
   }
   showBranchesModal.value = false
+  window.dispatchEvent(new CustomEvent('deskounta:branch-changed'))
   router.replace('/dashboard')
 }
 
@@ -278,7 +279,7 @@ onMounted(async () => {
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--bg-backdrop);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -286,13 +287,13 @@ onMounted(async () => {
 }
 
 .custom-modal {
-  background: var(--bs-card-bg, #fff);
-  color: var(--bs-body-color, #2a3547);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
   width: 800px;
   max-height: 90vh;
   overflow-y: auto;
   border-radius: 12px;
-  border: 1px solid var(--bs-border-color, #e6ecf1);
+  border: 1px solid var(--border-subtle);
 }
 </style>
 
@@ -302,9 +303,9 @@ onMounted(async () => {
   word-break: break-word;
 }
 .profile-role {
-  background: rgba(var(--bs-primary-rgb), 0.12);
+  background: var(--color-primary-soft);
   color: var(--bs-primary);
-  border: 1px solid rgba(var(--bs-primary-rgb), 0.3);
+  border: 1px solid var(--color-primary-soft);
   border-radius: 999px;
   padding: 0.2rem 0.75rem;
   font-size: 0.75rem;
@@ -331,7 +332,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  background: rgba(var(--bs-primary-rgb), 0.12);
+  background: var(--color-primary-soft);
   color: var(--bs-primary);
 }
 .profile-value {
@@ -346,9 +347,9 @@ onMounted(async () => {
   font-style: italic;
 }
 .profile-note {
-  background: rgba(255, 193, 7, 0.12);
+  background: var(--color-warning-bg);
   color: var(--bs-text-title);
-  border: 1px solid rgba(255, 193, 7, 0.35);
+  border: 1px solid var(--color-warning-border);
 }
 .min-w-0 {
   min-width: 0;

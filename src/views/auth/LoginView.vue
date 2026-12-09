@@ -275,7 +275,7 @@ const login = async () => {
 
 <style scoped>
 .login-wrapper {
-  background: radial-gradient(circle at 15% 20%, #152238 0%, #0a0f1d 80%);
+  background: radial-gradient(circle at 15% 20%, var(--bg-surface) 0%, var(--bg-app) 80%);
   position: relative;
   overflow: hidden;
 }
@@ -294,23 +294,23 @@ const login = async () => {
 .glow-1 {
   top: -100px;
   left: -100px;
-  background: #0085db;
+  background: var(--color-primary);
 }
 
 .glow-2 {
   bottom: -150px;
   right: -100px;
-  background: #5ac8fa;
+  background: var(--color-info);
 }
 
 /* Tarjeta centrada y perfectamente simétrica */
 .login-card {
   max-width: 960px;
   width: 100%;
-  background-color: #121826;
+  background-color: var(--bg-app);
   backdrop-filter: blur(16px);
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
+  border-color: var(--bg-surface-hover) !important;
+  box-shadow: 0 25px 60px -15px var(--bg-backdrop);
   animation: fadeInScale 0.3s ease-out;
 }
 
@@ -326,15 +326,15 @@ const login = async () => {
 }
 
 .illustration-side {
-  background: linear-gradient(145deg, #162032 0%, #0f1728 100%);
+  background: linear-gradient(145deg, var(--bg-surface) 0%, var(--bg-app) 100%);
 }
 
 .bg-navy-card {
-  background-color: #1a2234 !important;
+  background-color: var(--bg-surface) !important;
 }
 
 .illustration-img {
-  filter: drop-shadow(0 15px 25px rgba(0, 0, 0, 0.4));
+  filter: drop-shadow(0 15px 25px var(--border-strong));
   transition: transform 0.3s ease;
 }
 
@@ -344,55 +344,55 @@ const login = async () => {
 
 /* Adaptabilidad para Modo Claro en Login */
 [data-bs-theme="light"] .login-wrapper {
-  background-color: #f6f9fc;
+  background-color: var(--bg-app);
 }
 [data-bs-theme="light"] .login-card {
-  background-color: #ffffff;
-  border-color: #e6ecf1 !important;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.06);
+  background-color: var(--bg-surface);
+  border-color: var(--border-subtle) !important;
+  box-shadow: 0 12px 40px var(--bg-surface-hover);
 }
 [data-bs-theme="light"] .bg-navy-card {
-  background-color: #ffffff !important;
+  background-color: var(--bg-surface) !important;
 }
 [data-bs-theme="light"] .form-side h2 {
-  color: #111c2d !important;
+  color: var(--bg-surface) !important;
 }
 [data-bs-theme="light"] .form-side label {
-  color: #475569 !important;
+  color: var(--text-secondary) !important;
 }
 [data-bs-theme="light"] .form-side input.form-control {
-  background-color: #ffffff !important;
-  color: #111c2d !important;
-  border-color: #e6ecf1 !important;
+  background-color: var(--bg-surface) !important;
+  color: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
 }
 [data-bs-theme="light"] .form-side .input-group-text {
-  background-color: #f8fafc !important;
-  border-color: #e6ecf1 !important;
-  color: #64748b !important;
+  background-color: var(--bg-surface-alt) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-muted) !important;
 }
 [data-bs-theme="light"] .form-side .text-secondary {
-  color: #64748b !important;
+  color: var(--text-muted) !important;
 }
 [data-bs-theme="light"] .illustration-side {
-  background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+  background: linear-gradient(145deg, var(--text-primary) 0%, var(--bg-app) 100%);
 }
 
 .text-primary-gradient {
-  background: linear-gradient(90deg, #38bdf8 0%, #818cf8 100%);
+  background: linear-gradient(90deg, var(--color-info) 0%, var(--color-indigo) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .btn-login {
-  background: linear-gradient(90deg, #0085db 0%, #0284c7 100%);
+  background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-info) 100%);
   border: none;
   transition: all 0.25s ease;
-  box-shadow: 0 4px 15px rgba(0, 133, 219, 0.3);
+  box-shadow: 0 4px 15px var(--color-primary-soft);
 }
 
 .btn-login:hover:not(:disabled) {
-  background: linear-gradient(90deg, #0284c7 0%, #0369a1 100%);
+  background: linear-gradient(90deg, var(--color-info) 0%, var(--color-info) 100%);
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 133, 219, 0.45);
+  box-shadow: 0 6px 20px var(--color-primary-soft);
 }
 </style>

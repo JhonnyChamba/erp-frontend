@@ -193,12 +193,24 @@ watch(
   }
 )
 
+const getActiveBranchId = (): number | null => {
+  try {
+    const raw = localStorage.getItem('selectedBranch')
+    if (raw) {
+      const b = JSON.parse(raw)
+      if (b?.id && Number(b.id) > 0) return Number(b.id)
+    }
+  } catch {}
+  return null
+}
+
 // Filtrado de Empleados
 const filteredEmployees = computed(() => {
+  const activeBranchId = getActiveBranchId()
   return employeesList.value.filter((e) => {
+    if (activeBranchId && e.branch_id && e.branch_id !== activeBranchId) return false
     if (filterOnlySpa.value && !e.accepts_appointments) return false
     if (filterCategory.value && e.category_id !== filterCategory.value) return false
-    if (filterBranch.value && e.branch_id !== filterBranch.value) return false
     if (filterStatus.value !== 'TODOS' && e.status !== filterStatus.value) return false
 
     if (search.value.trim()) {
@@ -403,102 +415,92 @@ const closeEmployeeForm = () => {
   isEmployeeFormOpen.value = false
 }
 
+const handleBranchChanged = () => {
+  loadData()
+}
+
 onMounted(() => {
   loadData()
   window.addEventListener('deskounta:reset-view', closeEmployeeForm)
+  window.addEventListener('deskounta:branch-changed', handleBranchChanged)
+  window.addEventListener('storage', handleBranchChanged)
 })
 
 onUnmounted(() => {
   window.removeEventListener('deskounta:reset-view', closeEmployeeForm)
+  window.removeEventListener('deskounta:branch-changed', handleBranchChanged)
+  window.removeEventListener('storage', handleBranchChanged)
 })
 </script>
 
 <template>
   <div class="crud-page hr-page" :class="{ 'form-open': isEmployeeFormOpen }">
-    <!-- Top Header -->
-    <div class="crud-page-header keep-in-form">
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
-            MOD-007 · TALENTO HUMANO
-          </span>
-          <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace">
-            REGISTRO DE PERSONAL
-          </span>
-        </div>
-        <h2 class="crud-title">Registro de Empleados y Colaboradores</h2>
-        <p class="crud-subtitle">
-          Administración de colaboradores, especialistas de belleza, asignación de sucursal y comisiones por servicio.
-        </p>
-      </div>
-    </div>
-
     <!-- ======================================================== -->
     <!-- LISTADO DE COLABORADORES / EMPLEADOS                     -->
     <!-- ======================================================== -->
     <template v-if="!isEmployeeFormOpen">
-      <!-- Barra de Filtros y Acciones -->
-      <div class="crud-filters-card">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-          <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
-            <!-- Buscador -->
-            <div class="input-group" style="width: 250px;">
-              <span class="input-group-text bg-dark-subtle border-secondary-subtle text-secondary" style="height: 40px;">
-                <iconify-icon icon="solar:magnifer-line-duotone"></iconify-icon>
-              </span>
-              <input
-                v-model="search"
-                type="text"
-                class="form-control bg-dark-subtle border-secondary-subtle text-white"
-                style="height: 40px;"
-                placeholder="Buscar colaborador..."
-              />
-            </div>
+      <div class="crud-card">
+        <div class="crud-card-header">
+          <div>
+            <h5 class="crud-card-title">
+              <iconify-icon icon="solar:users-group-rounded-line-duotone" class="fs-5"></iconify-icon>
+              <span>Registro de Empleados y Colaboradores</span>
+            </h5>
+            <small class="crud-card-subtitle">Administración de colaboradores, especialistas, sucursal y comisiones por servicio</small>
+          </div>
+          <button
+            class="btn crud-btn-new"
+            @click="openCreateEmployee"
+          >
+            <iconify-icon icon="solar:user-plus-line-duotone" class="fs-5"></iconify-icon>
+            <span>Nuevo Colaborador</span>
+          </button>
+        </div>
 
-            <!-- Filtro Cargo -->
-            <div style="width: 200px;">
-              <AppSelect2
-                v-model="filterCategory"
-                :options="filterCategoryOptions"
-                placeholder="Todos los cargos"
-              />
-            </div>
+        <!-- Barra de Filtros -->
+        <div class="crud-filters">
+          <!-- Buscador -->
+          <input
+            v-model="search"
+            type="text"
+            class="form-control"
+            placeholder="Buscar colaborador..."
+          />
 
-            <!-- Filtro Sucursal -->
-            <div style="width: 200px;">
-              <AppSelect2
-                v-model="filterBranch"
-                :options="filterBranchOptions"
-                placeholder="Todas las sucursales"
-              />
-            </div>
+          <!-- Filtro Cargo -->
+          <div>
+            <AppSelect2
+              v-model="filterCategory"
+              :options="filterCategoryOptions"
+              placeholder="Todos los cargos"
+            />
+          </div>
 
-            <!-- Switch Solo Especialistas Spa -->
+          <!-- Switch Solo Especialistas Spa + Limpiar -->
+          <div class="crud-filters-actions">
             <button
+              v-if="search || filterCategory || filterOnlySpa"
+              type="button"
+              class="btn crud-btn-clear"
+              @click="search = ''; filterCategory = null; filterOnlySpa = false"
+            >
+              <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
+              <span>Limpiar</span>
+            </button>
+            <button
+              type="button"
               class="btn btn-sm rounded-pill px-3 d-flex align-items-center gap-2"
-              :class="filterOnlySpa ? 'btn-pink text-white' : 'btn-outline-secondary'"
-              style="height: 40px;"
+              :class="filterOnlySpa ? 'btn-primary' : 'btn-outline-secondary'"
+              style="height: 38px;"
               @click="filterOnlySpa = !filterOnlySpa"
             >
               <iconify-icon icon="solar:scissors-square-bold-duotone" class="fs-4"></iconify-icon>
               <span>{{ filterOnlySpa ? '★ Solo Spa / Citas' : 'Filtrar Spa / Citas' }}</span>
             </button>
           </div>
-
-          <!-- Botón Nuevo Colaborador -->
-          <button
-            class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2 fw-semibold text-nowrap"
-            style="height: 40px;"
-            @click="openCreateEmployee"
-          >
-            <iconify-icon icon="solar:user-plus-line-duotone" class="fs-4"></iconify-icon>
-            <span>Nuevo Colaborador</span>
-          </button>
         </div>
-      </div>
 
-      <!-- Tabla de Colaboradores -->
-      <div class="crud-table-card">
+        <!-- Tabla de Colaboradores -->
         <div class="table-responsive">
           <table class="crud-table app-table">
             <thead>
@@ -1088,34 +1090,34 @@ onUnmounted(() => {
 
 <style scoped>
 .bg-navy-card {
-  background-color: var(--bs-card-bg, #0d182e) !important;
+  background-color: var(--bg-surface) !important;
 }
 [data-bs-theme="dark"] .bg-navy-card {
-  background-color: #0d182e !important;
+  background-color: var(--bg-sidebar) !important;
 }
 [data-bs-theme="light"] .bg-navy-card {
-  background-color: #ffffff !important;
-  border: 1px solid #e6ecf1 !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
-  color: #2a3547 !important;
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: 0 4px 20px var(--bg-surface-hover) !important;
+  color: var(--text-secondary) !important;
 }
 
 .text-pink {
-  color: #ec4899 !important;
+  color: var(--color-danger) !important;
 }
 .bg-pink-subtle {
-  background-color: rgba(236, 72, 153, 0.15) !important;
+  background-color: var(--color-danger-bg) !important;
 }
 .border-pink-subtle {
-  border-color: rgba(236, 72, 153, 0.3) !important;
+  border-color: var(--color-danger-border) !important;
 }
 .btn-pink {
-  background-color: #ec4899;
-  border-color: #ec4899;
+  background-color: var(--color-danger);
+  border-color: var(--color-danger);
 }
 .btn-pink:hover {
-  background-color: #db2777;
-  border-color: #db2777;
+  background-color: var(--color-danger);
+  border-color: var(--color-danger);
 }
 
 .badge-dot {

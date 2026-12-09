@@ -1,58 +1,42 @@
 /* ==========================================================================
-   ESTILO ÚNICO DE TABLAS DEL SISTEMA
+   ESTILO ÚNICO DE TABLAS DEL SISTEMA (Design System - theme.css)
    --------------------------------------------------------------------------
-   Para cambiar el aspecto de TODAS las tablas basta con editar las variables
-   --app-table-* de este archivo (modo oscuro en :root, modo claro más abajo).
-
-   Clase oficial para tablas nuevas:  <table class="table app-table">
-   Alias heredados que reciben el mismo estilo (no hace falta migrarlos):
-   .table, .crud-table, .erp-table y cualquier <table> dentro de .settings-page.
-
-   Las cabeceras de color semántico (thead.table-success, table-warning,
-   table-danger, table-dark...) conservan su color propio (theme.css).
+   Consume exclusivamente variables semánticas de theme.css.
+   Clase oficial: <table class="table app-table"> o <table class="crud-table">
    ========================================================================== */
 
-/* ---------- 1. Variables (modo oscuro / por defecto) ---------- */
 :root {
-  /* Cuerpo */
-  --app-table-font-size: 0.835rem;
-  --app-table-cell-padding-y: 0.5rem;
-  --app-table-cell-padding-x: 0.75rem;
-  --app-table-body-color: var(--bs-body-color, #eaeff4);
-  --app-table-row-border-color: var(--bs-border-color, rgba(189, 200, 240, 0.1));
-  --app-table-row-hover-bg: var(--bs-hover-bg, rgba(255, 255, 255, 0.04));
-  --app-table-row-transition: background-color 0.15s ease-in-out;
+  --app-table-font-size: 0.85rem;
+  --app-table-cell-padding-y: 12px;
+  --app-table-cell-padding-x: 16px;
+  --app-table-body-color: var(--text-primary);
+  --app-table-row-border-color: var(--border-subtle);
+  --app-table-row-hover-bg: var(--bg-surface-hover);
+  --app-table-row-transition: background-color 150ms ease;
 
-  /* Cabecera (fondo sólido: al hacer scroll las filas no se transparentan por detrás) */
-  --app-table-head-bg: #0d3353;
-  --app-table-head-color: #93c5fd;
-  --app-table-head-border-color: rgba(var(--bs-primary-rgb), 0.35);
-  --app-table-head-font-size: 0.72rem;
-  --app-table-head-font-weight: 700;
+  /* Cabecera */
+  --app-table-head-bg: var(--bg-surface-hover);
+  --app-table-head-color: var(--text-secondary);
+  --app-table-head-border-color: var(--border-strong);
+  --app-table-head-font-size: 0.75rem;
+  --app-table-head-font-weight: 600;
   --app-table-head-letter-spacing: 0.04em;
   --app-table-head-text-transform: uppercase;
-  --app-table-head-padding-y: 0.55rem;
-  --app-table-head-padding-x: 0.75rem;
-  --app-table-head-z-index: 15;
+  --app-table-head-padding-y: 12px;
+  --app-table-head-padding-x: 16px;
+  --app-table-head-z-index: 10;
 
-  /* Scroll del contenedor: la cabecera permanece fija mientras se desplazan las filas */
+  /* Scroll del contenedor */
   --app-table-scroll-max-height: 60vh;
-  --app-table-scroll-padding-bottom: 3.5rem; /* espacio para que el último menú ⋮ no se corte */
+  --app-table-scroll-padding-bottom: 3.5rem;
 
-  /* Marco redondeado (clase .app-table-framed) */
-  --app-table-frame-border-color: var(--bs-border-color);
-  --app-table-frame-radius: 0.5rem;
-  --app-table-frame-bg: var(--bs-body-bg);
+  /* Marco redondeado */
+  --app-table-frame-border-color: var(--border-subtle);
+  --app-table-frame-radius: var(--radius-lg);
+  --app-table-frame-bg: var(--bg-surface);
 }
 
-/* ---------- 2. Variables (modo claro) ---------- */
-[data-bs-theme='light'] {
-  --app-table-head-bg: #e6f3fc;
-  --app-table-head-color: var(--bs-primary);
-  --app-table-head-border-color: rgba(var(--bs-primary-rgb), 0.22);
-}
-
-/* ---------- 3. Estructura ---------- */
+/* ---------- 1. Estructura base ---------- */
 .app-table,
 .crud-table,
 .erp-table,
@@ -62,9 +46,10 @@
   vertical-align: middle;
   border-collapse: separate;
   border-spacing: 0;
+  background-color: var(--bg-surface);
 }
 
-/* ---------- 4. Cabecera (sticky; sin clase de color, .table-primary o .table-light) ---------- */
+/* ---------- 2. Cabecera sticky ---------- */
 [data-bs-theme] :is(.app-table, .table, .crud-table, .erp-table, .settings-page table) thead:is(:not([class]), .table-primary, .table-light) {
   position: sticky;
   top: 0;
@@ -83,32 +68,50 @@
   white-space: nowrap;
   background-color: var(--app-table-head-bg) !important;
   color: var(--app-table-head-color) !important;
+  border-top: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
   border-bottom: 1px solid var(--app-table-head-border-color) !important;
   box-shadow: none !important;
 }
 
-/* ---------- 4.1 Scroll general: la cabecera se mantiene estática ----------
-   Una cabecera sticky solo se queda fija si su contenedor con scroll tiene altura máxima; sin ella el
-   .table-responsive (overflow-x: auto) crece con la tabla y la cabecera no tiene a qué fijarse.
-   Se excluyen:
-   - formularios en página (.form-page-card): las tablas crecen de forma natural y los menús Select2 deben poder salir por fuera;
-   - los listados .crud-table-card / .table-card, que ya traen su propio scroll (crud-theme.css). */
-:is(.table-responsive, .table-scroll):has(> .app-table):not(.form-page-card *, .crud-table-card > *, .table-card > *) {
-  max-height: var(--app-table-scroll-max-height);
-  overflow: auto;
+/* Scroll general en móvil; en desktop > 768px overflow visible para no recortar menús de acciones */
+@media (max-width: 768px) {
+  :is(.table-responsive, .table-scroll):has(> .app-table):not(.form-page-card *, .crud-table-card > *, .table-card > *) {
+    max-height: var(--app-table-scroll-max-height);
+    overflow-x: auto;
+    overflow-y: auto;
+  }
+
+  :is(.table-responsive, .table-scroll):has(> .app-table .dropdown):not(.form-page-card *, .crud-table-card > *, .table-card > *) {
+    padding-bottom: var(--app-table-scroll-padding-bottom);
+  }
 }
 
-:is(.table-responsive, .table-scroll):has(> .app-table .dropdown):not(.form-page-card *, .crud-table-card > *, .table-card > *) {
-  padding-bottom: var(--app-table-scroll-padding-bottom);
+@media (min-width: 769px) {
+  .crud-table-wrapper,
+  :is(.table-responsive, .table-scroll):has(> :is(.app-table, .crud-table)):not(.form-page-card *) {
+    overflow: visible !important;
+    max-height: none !important;
+    min-height: unset !important;
+    padding-bottom: 0 !important;
+  }
 }
 
-/* ---------- 5. Cuerpo ---------- */
+/* ---------- 3. Filas y Celdas ---------- */
 [data-bs-theme] :is(.app-table, .table, .crud-table, .erp-table, .settings-page table) td {
   padding: var(--app-table-cell-padding-y) var(--app-table-cell-padding-x);
   font-size: var(--app-table-font-size);
   color: var(--app-table-body-color);
+  border-top: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
   border-bottom: 1px solid var(--app-table-row-border-color);
   vertical-align: middle;
+}
+
+:is(.app-table, .table, .crud-table, .erp-table, .settings-page table) tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 :is(.app-table, .table, .crud-table, .erp-table, .settings-page table) tbody tr {
@@ -119,17 +122,82 @@
   background-color: var(--app-table-row-hover-bg);
 }
 
-/* ---------- 6. Marco redondeado opcional: <table class="table app-table app-table-framed"> ----------
-   El borde va en la propia tabla (y no en el contenedor) porque dentro de los formularios el
-   .table-responsive no recorta (overflow: visible) para que los menús Select2 salgan por fuera. */
+/* ---------- 4. Clases utilitarias para celdas ---------- */
+.cell-numeric {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cell-code {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface-hover);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.cell-actions {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.cell-actions .btn {
+  padding: 0.25rem 0.55rem;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- 5. Badges de estado SRI / Validación ---------- */
+.badge-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.badge-status.is-success {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+  border-color: var(--color-success-border);
+}
+
+.badge-status.is-warning {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+  border-color: var(--color-warning-border);
+}
+
+.badge-status.is-danger {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+  border-color: var(--color-danger-border);
+}
+
+.badge-status.is-info {
+  background-color: var(--color-info-bg);
+  color: var(--color-info);
+  border-color: var(--color-info-border);
+}
+
+/* ---------- 6. Marco redondeado opcional (.app-table-framed) ---------- */
 .app-table-framed {
   border: 1px solid var(--app-table-frame-border-color);
   border-radius: var(--app-table-frame-radius);
   background-color: var(--app-table-frame-bg);
-}
-
-.app-table-framed > tbody > tr:last-child > td {
-  border-bottom: 0;
 }
 
 .app-table-framed > tbody > tr:last-child > td:first-child {
@@ -138,4 +206,176 @@
 
 .app-table-framed > tbody > tr:last-child > td:last-child {
   border-bottom-right-radius: var(--app-table-frame-radius);
+}
+
+/* ---------- 7. Tarjetas Móviles de Tabla (.crud-mobile-card) ---------- */
+.crud-mobile-cards-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.crud-mobile-card {
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 1rem;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 150ms ease, background-color 150ms ease;
+  position: relative;
+}
+
+.crud-mobile-card:hover {
+  border-color: var(--border-strong);
+}
+
+.crud-mobile-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.crud-mobile-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 0.85rem;
+  padding-top: 0.65rem;
+}
+
+.crud-mobile-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.crud-mobile-field-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 0.15rem;
+}
+
+.crud-mobile-field-value {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.crud-mobile-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 0.75rem;
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 640px) {
+  .crud-mobile-cards-view {
+    gap: 12px;
+  }
+
+  .crud-mobile-card {
+    background-color: var(--bg-app);
+    border: 1px solid var(--border-subtle);
+    padding: 0.9rem;
+  }
+
+  .crud-mobile-field-label {
+    color: var(--text-secondary);
+  }
+
+  .crud-mobile-field-value {
+    color: var(--text-primary);
+  }
+
+  .crud-mobile-card-footer > :is(button, a, .btn),
+  .crud-mobile-card .btn-action-kebab {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .crud-mobile-card-footer > :is(button, a, .btn) {
+    flex: 1 1 auto;
+  }
+}
+
+/* ---------- 8. Menú Desplegable de Acciones (.action-dropdown-menu) ---------- */
+.action-dropdown-menu,
+.crud-table .dropdown-menu,
+.app-table .dropdown-menu {
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 10px !important;
+  padding: 6px !important;
+  min-width: 165px !important;
+  z-index: 1050 !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
+}
+
+[data-theme="dark"] .action-dropdown-menu,
+[data-bs-theme="dark"] .action-dropdown-menu,
+[data-theme="dark"] .crud-table .dropdown-menu,
+[data-bs-theme="dark"] .crud-table .dropdown-menu,
+[data-theme="dark"] .app-table .dropdown-menu,
+[data-bs-theme="dark"] .app-table .dropdown-menu {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+}
+
+.dropup .action-dropdown-menu,
+.action-dropdown-menu.is-up {
+  bottom: 100%;
+  top: auto;
+  margin-bottom: 4px;
+}
+
+.action-dropdown-item,
+.crud-table .dropdown-item,
+.app-table .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.action-dropdown-item:hover,
+.action-dropdown-item:focus,
+.crud-table .dropdown-item:hover,
+.crud-table .dropdown-item:focus,
+.app-table .dropdown-item:hover,
+.app-table .dropdown-item:focus {
+  background-color: var(--bg-surface-hover) !important;
+  color: var(--text-primary);
+}
+
+.action-dropdown-item.is-danger,
+.crud-table .dropdown-item.is-danger,
+.crud-table .dropdown-item.text-danger,
+.app-table .dropdown-item.is-danger,
+.app-table .dropdown-item.text-danger {
+  color: var(--color-danger) !important;
+}
+
+.action-dropdown-item.is-danger:hover,
+.crud-table .dropdown-item.is-danger:hover,
+.crud-table .dropdown-item.text-danger:hover,
+.app-table .dropdown-item.is-danger:hover,
+.app-table .dropdown-item.text-danger:hover {
+  background-color: var(--color-danger-bg) !important;
+  color: var(--color-danger) !important;
 }

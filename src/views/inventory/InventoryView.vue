@@ -1,135 +1,111 @@
 <template>
   <div class="crud-page inventory-page" :class="{ 'form-open': isFormOpen }">
-    <!-- Top Header -->
-    <div class="crud-page-header keep-in-form">
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
-            MOD-003 · INVENTARIO
-          </span>
-          <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace">
-            {{ activeTabBadge.code }}
-          </span>
-        </div>
-        <h2 class="crud-title">
-          {{
-            activeTab === 'categorias'
-              ? 'Categorías de Inventario'
-              : activeTab === 'bodegas'
-              ? 'Bodegas y Almacenes'
-              : activeTab === 'servicios'
-              ? 'Catálogo de Servicios'
-              : activeTab === 'subcontratacion'
-              ? 'Subcontratación y Mano de Obra'
-              : activeTab === 'kardex'
-              ? 'Kardex y Movimientos de Stock'
-              : 'Artículos y Productos'
-          }}
-        </h2>
-        <p class="crud-subtitle">
-          Gestión de {{ activeTab }} para el control de catálogo y existencias de la empresa.
-        </p>
-      </div>
-      <div class="crud-header-actions">
-        <button v-if="activeTab !== 'categorias' && activeTab !== 'articulos' && activeTab !== 'bodegas' && activeTab !== 'servicios' && activeTab !== 'subcontratacion'" class="btn btn-secondary d-flex align-items-center gap-2" @click="loadAllInventory" :disabled="loading">
-          <iconify-icon icon="solar:refresh-line-duotone" :class="{ 'spin-anim': loading }"></iconify-icon>
-          <span>Actualizar</span>
-        </button>
-        <template v-if="activeTab === 'kardex'">
-          <button class="btn btn-secondary d-flex align-items-center gap-2" @click="openCreateTransfer">
-            <iconify-icon icon="solar:transfer-horizontal-bold-duotone" class="fs-5"></iconify-icon>
-            <span>Transferencia</span>
-          </button>
-          <button class="btn btn-primary d-flex align-items-center gap-2" @click="openCreateAdjustment">
-            <iconify-icon icon="solar:tuning-square-2-bold-duotone" class="fs-5"></iconify-icon>
-            <span>Ajuste de Stock</span>
-          </button>
-        </template>
-        <button v-else class="btn btn-primary d-flex align-items-center gap-2" @click="openCreateModal">
-          <iconify-icon icon="solar:add-circle-bold" class="fs-5"></iconify-icon>
-          <span>{{ createButtonLabel }}</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Search & Filters -->
-    <div v-if="activeTab === 'categorias' || activeTab === 'articulos' || activeTab === 'bodegas' || activeTab === 'servicios'" class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
-      <select
-        v-model="statusFilter"
-        class="form-select bg-dark border-secondary-subtle text-white"
-        style="height: 40px; width: 160px;"
-      >
-        <option value="ALL">Estado: Todos</option>
-        <option value="ACTIVE">Activo</option>
-        <option value="INACTIVE">Inactivo</option>
-        <option v-if="activeTab === 'articulos'" value="LOW_STOCK">Stock Bajo</option>
-      </select>
-
-      <input
-        v-model="searchQuery"
-        type="text"
-        class="form-control bg-dark border-secondary-subtle text-white"
-        style="height: 40px; width: 320px;"
-        :placeholder="searchPlaceholder"
-        @keyup.enter="loadAllInventory"
-      />
-
-      <button
-        type="button"
-        class="btn btn-outline-primary bg-dark d-flex align-items-center gap-1 px-3 ms-auto"
-        style="height: 40px;"
-        :disabled="loading"
-        @click="loadAllInventory"
-      >
-        <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
-        <span>Buscar</span>
-      </button>
-    </div>
-
-    <div v-else class="crud-filters-card">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 420px;">
-          <div class="input-group">
-            <span class="input-group-text">
-              <iconify-icon icon="solar:magnifer-line-duotone"></iconify-icon>
+    <div class="crud-card">
+      <div class="crud-card-header">
+        <div>
+          <h5 class="crud-card-title">
+            <iconify-icon
+              :icon="activeTab === 'bodegas' ? 'solar:shop-2-line-duotone' : activeTab === 'categorias' ? 'solar:tag-line-duotone' : activeTab === 'kardex' ? 'solar:history-line-duotone' : 'solar:box-minimalistic-line-duotone'"
+              class="fs-5"
+            ></iconify-icon>
+            <span>
+              {{
+                activeTab === 'categorias'
+                  ? 'Categorías de Inventario'
+                  : activeTab === 'bodegas'
+                  ? 'Bodegas y Almacenes'
+                  : activeTab === 'servicios'
+                  ? 'Catálogo de Servicios'
+                  : activeTab === 'subcontratacion'
+                  ? 'Subcontratación y Mano de Obra'
+                  : activeTab === 'kardex'
+                  ? 'Kardex y Movimientos'
+                  : 'Artículos y Productos'
+              }}
             </span>
-            <input
-              v-model="searchQuery"
-              type="text"
-              class="form-control"
-              :placeholder="searchPlaceholder"
-            />
-          </div>
+          </h5>
+          <small class="crud-card-subtitle">Control de catálogo, existencias y almacenes de la empresa</small>
         </div>
-
         <div class="d-flex align-items-center gap-2 flex-wrap">
-          <select v-if="activeTab === 'kardex'" v-model="kardexProductFilter" @change="loadKardex" class="form-select w-auto" style="min-width: 220px;">
-            <option :value="0">-- Todos los productos --</option>
-            <option v-for="it in itemsList" :key="it.id" :value="it.id">
-              {{ it.code ? `[${it.code}] ` : '' }}{{ it.name }}
-            </option>
-          </select>
-
-          <select v-if="activeTab === 'kardex'" v-model="kardexWarehouseFilter" @change="loadKardex" class="form-select w-auto">
-            <option :value="0">-- Todas las bodegas --</option>
-            <option v-for="wh in activeWarehouses" :key="wh.id" :value="wh.id">
-              {{ wh.name }}
-            </option>
-          </select>
-
-          <select v-if="activeTab !== 'kardex'" v-model="statusFilter" class="form-select w-auto">
-            <option value="ALL">Todos los estados</option>
-            <option value="ACTIVE">Solo Activos</option>
-            <option value="INACTIVE">Inactivos</option>
-          </select>
+          <template v-if="activeTab === 'kardex'">
+            <button class="btn btn-outline-secondary rounded-pill px-3 d-flex align-items-center gap-2" @click="openCreateTransfer">
+              <iconify-icon icon="solar:transfer-horizontal-bold-duotone" class="fs-5"></iconify-icon>
+              <span>Transferencia</span>
+            </button>
+            <button class="btn crud-btn-new" @click="openCreateAdjustment">
+              <iconify-icon icon="solar:tuning-square-2-bold-duotone" class="fs-5"></iconify-icon>
+              <span>Ajuste de Stock</span>
+            </button>
+          </template>
+          <button v-else class="btn crud-btn-new" @click="openCreateModal">
+            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+            <span>{{ createButtonLabel }}</span>
+          </button>
         </div>
       </div>
-    </div>
 
-    <!-- ========================================================== -->
-    <!-- TAB 1: TABLA DE ÍTEMS / ARTÍCULOS                          -->
-    <!-- ========================================================== -->
-    <div v-if="activeTab === 'articulos'" class="table-card">
+      <!-- Barra de Filtros Unificada -->
+      <div class="crud-filters">
+        <select
+          v-if="activeTab !== 'kardex'"
+          v-model="statusFilter"
+          class="form-select"
+        >
+          <option value="ALL">Estado: Todos</option>
+          <option value="ACTIVE">Activo</option>
+          <option value="INACTIVE">Inactivo</option>
+          <option v-if="activeTab === 'articulos'" value="LOW_STOCK">Stock Bajo</option>
+        </select>
+
+        <select v-if="activeTab === 'kardex'" v-model="kardexProductFilter" @change="loadKardex" class="form-select">
+          <option :value="0">-- Todos los productos --</option>
+          <option v-for="it in itemsList" :key="it.id" :value="it.id">
+            {{ it.code ? `[${it.code}] ` : '' }}{{ it.name }}
+          </option>
+        </select>
+
+        <select v-if="activeTab === 'kardex'" v-model="kardexWarehouseFilter" @change="loadKardex" class="form-select">
+          <option :value="0">-- Todas las bodegas --</option>
+          <option v-for="wh in activeWarehouses" :key="wh.id" :value="wh.id">
+            {{ wh.name }}
+          </option>
+        </select>
+
+        <input
+          v-model="searchQuery"
+          type="text"
+          class="form-control"
+          :placeholder="searchPlaceholder"
+          @keyup.enter="loadAllInventory"
+        />
+
+        <div class="crud-filters-actions">
+          <button
+            v-if="searchQuery || (activeTab !== 'kardex' && statusFilter !== 'ALL') || (activeTab === 'kardex' && (kardexProductFilter || kardexWarehouseFilter))"
+            type="button"
+            class="btn crud-btn-clear"
+            @click="searchQuery = ''; statusFilter = 'ALL'; kardexProductFilter = 0; kardexWarehouseFilter = 0; loadAllInventory()"
+          >
+            <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
+            <span>Limpiar</span>
+          </button>
+          <button
+            type="button"
+            class="btn crud-btn-search"
+            :disabled="loading"
+            @click="loadAllInventory"
+          >
+            <span v-if="loading" class="spinner-border spinner-border-sm"></span>
+            <iconify-icon v-else icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+            <span>Buscar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ========================================================== -->
+      <!-- TAB 1: TABLA DE ÍTEMS / ARTÍCULOS                          -->
+      <!-- ========================================================== -->
+      <div v-if="activeTab === 'articulos'">
       <div class="table-scroll">
         <table class="table table-hover align-middle mb-0 crud-table erp-table app-table">
           <thead>
@@ -253,7 +229,7 @@
     <!-- ========================================================== -->
     <!-- TAB 2: TABLA DE SERVICIOS                                  -->
     <!-- ========================================================== -->
-    <div v-if="activeTab === 'servicios'" class="table-card">
+    <div v-if="activeTab === 'servicios'">
       <div class="table-scroll">
         <table class="table table-hover align-middle mb-0 crud-table erp-table app-table">
           <thead>
@@ -359,7 +335,7 @@
     <!-- ========================================================== -->
     <!-- TAB 3: TABLA DE SUBCONTRATACIÓN / MANO DE OBRA             -->
     <!-- ========================================================== -->
-    <div v-if="activeTab === 'subcontratacion'" class="table-card">
+    <div v-if="activeTab === 'subcontratacion'">
       <div class="table-scroll">
         <table class="table table-hover align-middle mb-0 crud-table erp-table app-table">
           <thead>
@@ -476,7 +452,7 @@
     <!-- ========================================================== -->
     <!-- TAB 4: TABLA DE CATEGORÍAS                                 -->
     <!-- ========================================================== -->
-    <div v-if="activeTab === 'categorias'" class="table-card">
+    <div v-if="activeTab === 'categorias'">
       <div class="table-scroll">
         <table class="table table-hover align-middle mb-0 crud-table erp-table app-table">
           <thead>
@@ -587,7 +563,7 @@
     <!-- ========================================================== -->
     <!-- TAB 5: TABLA DE BODEGAS / ALMACENES                        -->
     <!-- ========================================================== -->
-    <div v-if="activeTab === 'bodegas'" class="table-card">
+    <div v-if="activeTab === 'bodegas'">
       <div class="table-scroll">
         <table class="table table-hover align-middle mb-0 crud-table erp-table app-table">
           <thead>
@@ -690,7 +666,7 @@
     <!-- ========================================================== -->
     <!-- TAB 6: KARDEX / MOVIMIENTOS HISTÓRICOS                     -->
     <!-- ========================================================== -->
-    <div v-if="activeTab === 'kardex'" class="table-card">
+    <div v-if="activeTab === 'kardex'">
       <div class="table-scroll">
         <table class="table table-hover align-middle mb-0 crud-table erp-table app-table">
           <thead>
@@ -761,6 +737,7 @@
           </tbody>
         </table>
       </div>
+    </div>
     </div>
 
     <!-- ========================================================== -->
@@ -2631,7 +2608,7 @@ onUnmounted(() => {
 <style scoped>
 .inventory-page {
   width: 100%;
-  color: #e2e8f0;
+  color: var(--text-secondary);
 }
 
 .page-header {
@@ -2657,52 +2634,52 @@ onUnmounted(() => {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.5px;
-  background: rgba(0, 133, 219, 0.18);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: var(--color-primary-soft);
+  color: var(--color-info);
+  border: 1px solid var(--color-info-border);
 }
 
 .mod-code-badge.srv {
-  background: rgba(139, 92, 246, 0.18);
-  color: #c4b5fd;
-  border-color: rgba(196, 181, 253, 0.3);
+  background: var(--color-indigo-bg);
+  color: var(--color-indigo);
+  border-color: var(--color-indigo-border);
 }
 
 .mod-code-badge.mo {
-  background: rgba(245, 158, 11, 0.18);
-  color: #fcd34d;
-  border-color: rgba(252, 211, 77, 0.3);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  border-color: var(--color-warning-border);
 }
 
 .mod-code-badge.cat {
-  background: rgba(16, 185, 129, 0.18);
-  color: #34d399;
-  border-color: rgba(52, 211, 153, 0.3);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border-color: var(--color-success-border);
 }
 
 .mod-code-badge.bod {
-  background: rgba(6, 182, 212, 0.18);
-  color: #22d3ee;
-  border-color: rgba(34, 211, 238, 0.3);
+  background: var(--color-info-bg);
+  color: var(--color-info);
+  border-color: var(--color-info-border);
 }
 
 .mod-sub-badge {
   font-size: 11px;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .page-title {
   margin: 0;
   font-size: 22px;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--bg-surface-alt);
 }
 
 .page-subtitle {
   margin: 4px 0 0;
   font-size: 13.5px;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .header-actions {
@@ -2726,25 +2703,25 @@ onUnmounted(() => {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #0085db, #006bb3);
-  color: #fff;
-  box-shadow: 0 6px 16px rgba(0, 133, 219, 0.28);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+  color: var(--text-inverse);
+  box-shadow: 0 6px 16px var(--color-primary-soft);
 }
 
 .btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(0, 133, 219, 0.38);
+  box-shadow: 0 8px 20px var(--color-primary-soft);
 }
 
 .btn-secondary {
-  background: #17233b;
-  color: #cbd5e1;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--bg-surface-hover);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #1e2d4a;
-  color: #fff;
+  background: var(--bg-surface-alt);
+  color: var(--text-inverse);
 }
 
 .tabs-bar {
@@ -2753,10 +2730,10 @@ onUnmounted(() => {
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-  background: #111c2d;
+  background: var(--bg-surface);
   padding: 12px 16px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--bg-surface-hover);
 }
 
 .tabs-pills {
@@ -2772,7 +2749,7 @@ onUnmounted(() => {
   padding: 9px 15px;
   border-radius: 10px;
   background: transparent;
-  color: #94a3b8;
+  color: var(--text-muted);
   border: 1px solid transparent;
   font-size: 13.5px;
   font-weight: 600;
@@ -2781,19 +2758,19 @@ onUnmounted(() => {
 }
 
 .tab-pill:hover {
-  color: #f8fafc;
-  background: rgba(255, 255, 255, 0.04);
+  color: var(--bg-surface-alt);
+  background: var(--bg-surface-hover);
 }
 
 .tab-pill.active {
-  background: rgba(0, 133, 219, 0.16);
-  color: #38bdf8;
-  border-color: rgba(56, 189, 248, 0.3);
+  background: var(--color-primary-soft);
+  color: var(--color-info);
+  border-color: var(--color-info-border);
 }
 
 .pill-count {
-  background: rgba(255, 255, 255, 0.08);
-  color: #e2e8f0;
+  background: var(--bg-surface-hover);
+  color: var(--text-secondary);
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11.5px;
@@ -2816,25 +2793,25 @@ onUnmounted(() => {
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .search-box input {
   width: 100%;
   padding: 9px 12px 9px 36px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0b1426;
-  color: #f1f5f9;
+  border: 1px solid var(--bg-surface-hover);
+  background: var(--bg-app);
+  color: var(--color-neutral-bg);
   font-size: 13px;
 }
 
 .filter-select {
   padding: 9px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0b1426;
-  color: #f1f5f9;
+  border: 1px solid var(--bg-surface-hover);
+  background: var(--bg-app);
+  color: var(--color-neutral-bg);
   font-size: 13px;
 }
 
@@ -2848,8 +2825,8 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: #111c2d;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--bg-surface);
+  border: 1px solid var(--bg-surface-hover);
   border-radius: 14px;
   padding: 16px 18px;
 }
@@ -2864,32 +2841,32 @@ onUnmounted(() => {
 }
 
 .kpi-icon.blue {
-  background: rgba(0, 133, 219, 0.16);
-  color: #38bdf8;
+  background: var(--color-primary-soft);
+  color: var(--color-info);
 }
 .kpi-icon.green {
-  background: rgba(16, 185, 129, 0.16);
-  color: #34d399;
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 .kpi-icon.purple {
-  background: rgba(139, 92, 246, 0.16);
-  color: #a78bfa;
+  background: var(--color-indigo-bg);
+  color: var(--color-indigo);
 }
 .kpi-icon.amber {
-  background: rgba(245, 158, 11, 0.16);
-  color: #fbbf24;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
 }
 
 .kpi-label {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .kpi-val {
   margin: 3px 0 0;
   font-size: 20px;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--bg-surface-alt);
 }
 
 .feedback-banner {
@@ -2903,15 +2880,15 @@ onUnmounted(() => {
 }
 
 .feedback-banner.success {
-  background: rgba(16, 185, 129, 0.14);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-border);
 }
 
 .feedback-banner.error {
-  background: rgba(239, 68, 68, 0.14);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
 }
 
 .info-alert-box {
@@ -2920,20 +2897,20 @@ onUnmounted(() => {
   gap: 12px;
   padding: 12px 16px;
   border-radius: 10px;
-  background: rgba(0, 133, 219, 0.1);
-  border: 1px solid rgba(0, 133, 219, 0.25);
-  color: #cbd5e1;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary-soft);
+  color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.5;
 }
 
 .info-alert-box strong {
-  color: #38bdf8;
+  color: var(--color-info);
 }
 
 .table-card {
-  background: #111c2d;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--bg-surface);
+  border: 1px solid var(--bg-surface-hover);
   border-radius: 14px;
   position: relative;
   overflow: visible;
@@ -2967,31 +2944,31 @@ onUnmounted(() => {
   z-index: 15;
   text-align: left;
   padding: 13px 16px;
-  background: #111c2d !important;
-  color: #94a3b8;
+  background: var(--bg-surface) !important;
+  color: var(--text-muted);
   font-weight: 600;
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.4px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--bg-surface-hover);
+  box-shadow: inset 0 -1px 0 var(--bg-surface-hover);
   white-space: nowrap;
 }
 
 .erp-table td {
   padding: 13px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--bg-surface-hover);
   vertical-align: middle;
 }
 
 .erp-table tbody tr:hover {
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--bg-surface-hover);
 }
 
 .empty-cell {
   text-align: center;
   padding: 36px 16px !important;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .code-stack {
@@ -3007,34 +2984,34 @@ onUnmounted(() => {
   font-family: monospace;
   font-size: 12px;
   font-weight: 700;
-  background: rgba(56, 189, 248, 0.14);
-  color: #38bdf8;
+  background: var(--color-info-bg);
+  color: var(--color-info);
   width: fit-content;
 }
 
 .code-chip.srv {
-  background: rgba(167, 139, 250, 0.15);
-  color: #c4b5fd;
+  background: var(--color-indigo-bg);
+  color: var(--color-indigo);
 }
 
 .code-chip.mo {
-  background: rgba(251, 191, 36, 0.15);
-  color: #fcd34d;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
 }
 
 .code-chip.cat {
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 
 .code-chip.bod {
-  background: rgba(6, 182, 212, 0.15);
-  color: #22d3ee;
+  background: var(--color-info-bg);
+  color: var(--color-info);
 }
 
 .sku-sub {
   font-size: 11px;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .item-main {
@@ -3045,30 +3022,30 @@ onUnmounted(() => {
 
 .item-title {
   font-weight: 600;
-  color: #f8fafc;
+  color: var(--bg-surface-alt);
 }
 
 .item-desc {
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .cat-badge {
-  background: rgba(255, 255, 255, 0.06);
-  color: #cbd5e1;
+  background: var(--bg-surface-hover);
+  color: var(--text-secondary);
   padding: 3px 9px;
   border-radius: 6px;
   font-size: 12px;
 }
 
 .price-highlight {
-  color: #38bdf8;
+  color: var(--color-info);
   font-weight: 700;
 }
 
 .tax-pill {
-  background: rgba(148, 163, 184, 0.12);
-  color: #cbd5e1;
+  background: var(--color-neutral-bg);
+  color: var(--text-secondary);
   padding: 2px 8px;
   border-radius: 6px;
   font-size: 12px;
@@ -3085,13 +3062,13 @@ onUnmounted(() => {
 }
 
 .stock-badge.ok {
-  background: rgba(16, 185, 129, 0.14);
-  color: #34d399;
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 
 .stock-badge.low {
-  background: rgba(239, 68, 68, 0.16);
-  color: #f87171;
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 
 .stock-badge small {
@@ -3107,13 +3084,13 @@ onUnmounted(() => {
 }
 
 .mat-badge.yes {
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 
 .mat-badge.no {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
 }
 
 .status-pill {
@@ -3126,13 +3103,13 @@ onUnmounted(() => {
 }
 
 .status-pill.active {
-  background: rgba(16, 185, 129, 0.16);
-  color: #34d399;
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 
 .status-pill.inactive {
-  background: rgba(100, 116, 139, 0.2);
-  color: #94a3b8;
+  background: var(--color-neutral-border);
+  color: var(--text-muted);
 }
 
 .row-actions {
@@ -3144,9 +3121,9 @@ onUnmounted(() => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: #17233b;
-  color: #cbd5e1;
+  border: 1px solid var(--bg-surface-hover);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3155,20 +3132,20 @@ onUnmounted(() => {
 }
 
 .act-btn.edit:hover {
-  background: rgba(0, 133, 219, 0.2);
-  color: #38bdf8;
+  background: var(--color-primary-soft);
+  color: var(--color-info);
 }
 
 .act-btn.delete:hover {
-  background: rgba(239, 68, 68, 0.2);
-  color: #f87171;
+  background: var(--color-danger-border);
+  color: var(--color-danger);
 }
 
 /* Modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(5, 10, 20, 0.76);
+  background: var(--bg-backdrop);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -3180,11 +3157,11 @@ onUnmounted(() => {
 .modal-card {
   width: 100%;
   max-width: 680px;
-  background: #111c2d;
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 20px 50px var(--bg-backdrop);
 }
 
 .modal-header {
@@ -3192,19 +3169,19 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: flex-start;
   padding: 18px 22px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid var(--bg-surface-hover);
 }
 
 .modal-header h3 {
   margin: 6px 0 0;
   font-size: 18px;
-  color: #f8fafc;
+  color: var(--bg-surface-alt);
 }
 
 .close-btn {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--text-muted);
   cursor: pointer;
 }
 
@@ -3231,7 +3208,7 @@ onUnmounted(() => {
 .form-group label {
   font-size: 12.5px;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .form-group input,
@@ -3240,8 +3217,8 @@ onUnmounted(() => {
   padding: 9px 12px;
   border-radius: 9px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #0b1426;
-  color: #f8fafc;
+  background: var(--bg-app);
+  color: var(--bg-surface-alt);
   font-size: 13.5px;
 }
 
@@ -3252,7 +3229,7 @@ onUnmounted(() => {
   cursor: pointer;
   padding: 8px 12px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--bg-surface-hover);
 }
 
 .modal-footer {
@@ -3261,7 +3238,7 @@ onUnmounted(() => {
   gap: 10px;
   margin-top: 20px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--bg-surface-hover);
 }
 
 .text-right {
@@ -3296,7 +3273,7 @@ onUnmounted(() => {
   width: 100%;
   max-width: none;
   margin: 0 auto;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 16px 40px var(--border-strong);
 }
 
 @keyframes fadeIn {
@@ -3314,176 +3291,176 @@ onUnmounted(() => {
    ESTILOS ADAPTATIVOS PARA MODO CLARO (Spike Light Theme)
    ========================================================================== */
 [data-bs-theme='light'] .inventory-page {
-  color: #2a3547;
+  color: var(--text-secondary);
 }
 
 [data-bs-theme='light'] .page-title {
-  color: #111c2d;
+  color: var(--bg-surface);
 }
 
 [data-bs-theme='light'] .page-subtitle {
-  color: #5a6a85;
+  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .tabs-bar {
-  background: #ffffff;
-  border-color: #ebf1f6;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  background: var(--bg-surface);
+  border-color: var(--bg-surface-alt);
+  box-shadow: 0 2px 8px var(--bg-surface-hover);
 }
 
 [data-bs-theme='light'] .tab-pill {
-  color: #5a6a85;
+  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .tab-pill:hover {
-  background: #f6f9fc;
-  color: #111c2d;
+  background: var(--bg-app);
+  color: var(--bg-surface);
 }
 
 [data-bs-theme='light'] .tab-pill.active {
-  background: rgba(0, 133, 219, 0.1);
-  color: #0085db;
-  border-color: rgba(0, 133, 219, 0.25);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border-color: var(--color-primary-soft);
 }
 
 [data-bs-theme='light'] .pill-count {
-  background: #ebf1f6;
-  color: #5a6a85;
+  background: var(--bg-surface-alt);
+  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .search-box input,
 [data-bs-theme='light'] .filter-select {
-  background: #ffffff;
-  border-color: #dfe5ef;
-  color: #111c2d;
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--bg-surface);
 }
 
 [data-bs-theme='light'] .search-box input::placeholder {
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .search-ic {
-  color: #7c8fac;
+  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .kpi-card {
-  background: #ffffff;
-  border-color: #ebf1f6;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  background: var(--bg-surface);
+  border-color: var(--bg-surface-alt);
+  box-shadow: 0 2px 8px var(--bg-surface-hover);
 }
 
 [data-bs-theme='light'] .kpi-label {
-  color: #5a6a85;
+  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .kpi-val {
-  color: #111c2d;
+  color: var(--bg-surface);
 }
 
 [data-bs-theme='light'] .table-card {
-  background: #ffffff;
-  border-color: #ebf1f6;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  background: var(--bg-surface);
+  border-color: var(--bg-surface-alt);
+  box-shadow: 0 2px 8px var(--bg-surface-hover);
 }
 
 [data-bs-theme='light'] .erp-table th {
-  background: #e8f2fc !important;
-  color: #0b4e8c !important;
-  border-color: #bcd7ef !important;
-  box-shadow: inset 0 -1px 0 #bcd7ef !important;
+  background: var(--bg-table-head) !important;
+  color: var(--color-primary-hover) !important;
+  border-color: var(--border-strong) !important;
+  box-shadow: inset 0 -1px 0 var(--border-strong) !important;
 }
 
 [data-bs-theme='light'] .erp-table td {
-  border-color: #ebf1f6;
-  color: #2a3547;
+  border-color: var(--bg-surface-alt);
+  color: var(--text-secondary);
 }
 
 [data-bs-theme='light'] .erp-table tr:hover td {
-  background: #f8fafc;
+  background: var(--bg-surface-alt);
 }
 
 [data-bs-theme='light'] .cell-sub {
-  color: #7c8fac;
+  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .empty-state {
-  color: #7c8fac;
+  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .btn-secondary {
-  background: #f6f9fc;
-  border-color: #dfe5ef;
-  color: #5a6a85;
+  background: var(--bg-app);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .btn-secondary:hover:not(:disabled) {
-  background: #ebf1f6;
-  color: #111c2d;
+  background: var(--bg-surface-alt);
+  color: var(--bg-surface);
 }
 
 [data-bs-theme='light'] .act-btn {
-  background: #f6f9fc;
-  border-color: #dfe5ef;
-  color: #5a6a85;
+  background: var(--bg-app);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .act-btn:hover {
-  background: #ebf1f6;
-  color: #111c2d;
+  background: var(--bg-surface-alt);
+  color: var(--bg-surface);
 }
 
 [data-bs-theme='light'] .modal-card {
-  background: #ffffff;
-  border-color: #ebf1f6;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+  background: var(--bg-surface);
+  border-color: var(--bg-surface-alt);
+  box-shadow: 0 10px 40px var(--bg-surface-hover);
 }
 
 [data-bs-theme='light'] .modal-header {
-  border-color: #ebf1f6;
+  border-color: var(--bg-surface-alt);
 }
 
 [data-bs-theme='light'] .modal-header h3 {
-  color: #111c2d;
+  color: var(--bg-surface);
 }
 
 [data-bs-theme='light'] .form-group label {
-  color: #2a3547;
+  color: var(--text-secondary);
 }
 
 [data-bs-theme='light'] .form-group input,
 [data-bs-theme='light'] .form-group select,
 [data-bs-theme='light'] .form-group textarea {
-  background: #ffffff;
-  border-color: #dfe5ef;
-  color: #111c2d;
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--bg-surface);
 }
 
 [data-bs-theme='light'] .form-group input:disabled {
-  background: #f6f9fc;
-  color: #7c8fac;
+  background: var(--bg-app);
+  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .checkbox-row {
-  background: #f6f9fc;
-  border: 1px solid #ebf1f6;
-  color: #2a3547;
+  background: var(--bg-app);
+  border: 1px solid var(--bg-surface-alt);
+  color: var(--text-secondary);
 }
 
 [data-bs-theme='light'] .modal-footer {
-  border-color: #ebf1f6;
+  border-color: var(--bg-surface-alt);
 }
 
 [data-bs-theme='light'] .close-btn {
-  color: #7c8fac;
+  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .info-alert-box {
-  background: rgba(0, 133, 219, 0.07);
-  border-color: rgba(0, 133, 219, 0.22);
-  color: #5a6a85;
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-soft);
+  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .info-alert-box strong {
-  color: #0085db;
+  color: var(--color-primary);
 }
 </style>

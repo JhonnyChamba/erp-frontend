@@ -1,51 +1,28 @@
 <template>
   <div class="crud-page technical-service-page">
     <!-- ========================================== -->
-    <!-- 1. ENCABEZADO DE PÁGINA (ESTILO SPIKE UI)  -->
+    <!-- 1. LISTADO PRINCIPAL (.crud-card)          -->
     <!-- ========================================== -->
-    <div class="card bg-info-subtle shadow-none position-relative overflow-hidden mb-4 border-0">
-      <div class="card-body px-4 py-3">
-        <div class="row align-items-center">
-          <div class="col-md-8 col-12">
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">MOD-TEC</span>
-              <span class="text-muted small">Servicio Técnico & Reparaciones</span>
-            </div>
-            <h4 class="fw-semibold mb-1 text-body-emphasis">Órdenes de Trabajo & Servicio Técnico</h4>
-            <nav aria-label="breadcrumb">
-              <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><router-link to="/" class="text-muted text-decoration-none">Inicio</router-link></li>
-                <li class="breadcrumb-item text-muted">Servicio Técnico</li>
-                <li class="breadcrumb-item active text-primary" aria-current="page">Órdenes de Trabajo</li>
-              </ol>
-            </nav>
-          </div>
-          <div class="col-md-4 col-12 text-md-end mt-3 mt-md-0">
-            <button
-              v-if="!isFormOpen"
-              class="btn btn-primary d-inline-flex align-items-center gap-2 shadow-sm"
-              @click="openCreateForm"
-            >
-              <iconify-icon icon="solar:add-circle-bold" class="fs-5"></iconify-icon>
-              <span>Nueva Orden de Trabajo</span>
-            </button>
-            <button
-              v-else
-              class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
-              @click="closeForm"
-            >
-              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-              <span>Volver al Listado</span>
-            </button>
-          </div>
+    <div v-show="!isFormOpen" class="crud-card">
+      <div class="crud-card-header">
+        <div>
+          <h5 class="crud-card-title">
+            <iconify-icon icon="solar:wrench-line-duotone" class="fs-5"></iconify-icon>
+            <span>Órdenes de Trabajo & Servicio Técnico</span>
+          </h5>
+          <small class="crud-card-subtitle">Control de recepción, diagnóstico, reparaciones y entregas</small>
         </div>
+        <button
+          class="btn crud-btn-new"
+          @click="openCreateForm"
+        >
+          <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+          <span>Nueva Orden de Trabajo</span>
+        </button>
       </div>
-    </div>
 
-    <!-- ========================================== -->
-    <!-- 2. TARJETAS DE INDICADORES (KPIS)          -->
-    <!-- ========================================== -->
-    <div v-show="!isFormOpen" class="crud-kpi-grid">
+      <!-- TARJETAS DE INDICADORES (KPIS) -->
+      <div class="crud-kpi-grid mb-3">
       <!-- Total Órdenes -->
       <div class="crud-kpi-card">
         <div class="crud-kpi-icon primary">
@@ -92,10 +69,10 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- 3. TARJETA DE FILTROS Y BÚSQUEDA           -->
+    <!-- 3. FILTROS Y BÚSQUEDA                      -->
     <!-- ========================================== -->
-    <div v-show="!isFormOpen" class="crud-filters-card">
-      <div class="row g-3 align-items-center">
+    <div class="crud-card-filters mb-3">
+      <div class="row g-3 align-items-center w-100">
         <!-- Búsqueda rápida -->
         <div class="col-lg-4 col-md-6 col-12">
           <div class="input-group">
@@ -150,16 +127,6 @@
           </select>
         </div>
 
-        <!-- Filtro Sucursal (si aplica) -->
-        <div class="col-lg-2 col-md-4 col-6" v-if="branches.length > 1">
-          <select v-model="filters.branch_id" class="form-select" @change="loadOrders">
-            <option :value="undefined">Todas las Sucursales</option>
-            <option v-for="b in branches" :key="b.id" :value="b.id">
-              {{ b.name }}
-            </option>
-          </select>
-        </div>
-
         <!-- Limpiar Filtros -->
         <div class="col-auto ms-auto" v-if="hasActiveFilters">
           <button class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1" @click="resetFilters">
@@ -173,20 +140,18 @@
     <!-- ========================================== -->
     <!-- 4. TABLA PRINCIPAL DE ÓRDENES              -->
     <!-- ========================================== -->
-    <div v-show="!isFormOpen" class="crud-table-card">
+    <div>
       <div v-if="loading" class="text-center py-5">
         <div class="spinner-border text-primary" role="status"></div>
         <p class="text-muted mt-2 mb-0">Cargando órdenes de trabajo...</p>
       </div>
 
-      <div v-else-if="orders.length === 0" class="text-center py-5">
-        <iconify-icon icon="solar:laptop-minimalistic-line-duotone" class="fs-1 text-muted mb-2"></iconify-icon>
-        <h5 class="text-body-emphasis">No se encontraron órdenes de servicio técnico</h5>
-        <p class="text-muted">No existen registros con los criterios seleccionados.</p>
-        <button class="btn btn-sm btn-primary" @click="openCreateForm">
-          + Crear Primera Orden de Trabajo
-        </button>
-      </div>
+      <EmptyState
+        v-else-if="orders.length === 0"
+        icon="solar:laptop-minimalistic-line-duotone"
+        title="No se encontraron órdenes de servicio técnico"
+        subtitle="Haz clic en + Nueva Orden de Trabajo en la parte superior para registrar la primera."
+      />
 
       <div v-else class="table-responsive" style="min-height: 420px; padding-bottom: 6rem;">
         <table class="crud-table table table-hover align-middle mb-0 app-table">
@@ -339,6 +304,7 @@
           </tbody>
         </table>
       </div>
+    </div>
     </div>
 
     <!-- ============================================================== -->
@@ -1027,6 +993,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import AppSelect2, { type Select2Option } from '@/components/common/AppSelect2.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import { toast } from '@/utils/toastr';
 import { useAuthStore } from '@/stores/auth.store';
 import {
@@ -1547,14 +1514,14 @@ const printTicket = () => {
       <head>
         <title>Imprimir Orden de Trabajo</title>
         <style>
-          body { font-family: monospace; font-size: 12px; margin: 0; padding: 10px; color: #000; }
+          body { font-family: monospace; font-size: 12px; margin: 0; padding: 10px; color: var(--bg-app); }
           .ticket-receipt { text-align: center; }
           .text-start { text-align: left; }
           .text-end { text-align: right; }
           .fw-bold { font-weight: bold; }
-          .border-top { border-top: 1px solid #000; }
-          .border-bottom { border-bottom: 1px solid #000; }
-          .border-dashed { border-top: 1px dashed #000; }
+          .border-top { border-top: 1px solid var(--bg-app); }
+          .border-bottom { border-bottom: 1px solid var(--bg-app); }
+          .border-dashed { border-top: 1px dashed var(--bg-app); }
           table { width: 100%; border-collapse: collapse; }
           th, td { padding: 3px 0; }
         </style>
@@ -1709,14 +1676,22 @@ const closeWorkOrderForm = () => {
   isFormOpen.value = false;
 };
 
+const handleBranchChanged = () => {
+  loadOrders();
+};
+
 onMounted(() => {
   loadOrders();
   loadAuxiliaryData();
   window.addEventListener('deskounta:reset-view', closeWorkOrderForm);
+  window.addEventListener('deskounta:branch-changed', handleBranchChanged);
+  window.addEventListener('storage', handleBranchChanged);
 });
 
 onUnmounted(() => {
   window.removeEventListener('deskounta:reset-view', closeWorkOrderForm);
+  window.removeEventListener('deskounta:branch-changed', handleBranchChanged);
+  window.removeEventListener('storage', handleBranchChanged);
 });
 </script>
 

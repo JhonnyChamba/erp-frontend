@@ -1,57 +1,53 @@
 <template>
   <div class="crud-page invoices-page campeonato-page" :class="{ 'form-open': isFormOpen }">
     <!-- ========================================== -->
-    <!-- 1. ENCABEZADO DEL SUBMÓDULO (ESTILO VENTAS) -->
+    <!-- 1. CABECERA INTEGRADA DEL SUBMÓDULO        -->
     <!-- ========================================== -->
-    <div class="crud-page-header keep-in-form">
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1 fs-2">
-            MOD-010 · CAMPEONATO
-          </span>
-          <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1 fs-2">
-            {{ isConfigSection ? 'CONFIGURACIÓN GENERAL' : activeTabLabel.toUpperCase() }}
-          </span>
+    <div v-if="!isFormOpen" class="crud-card mb-3 py-3 px-4">
+      <div class="crud-card-header mb-0">
+        <div>
+          <h5 class="crud-card-title">
+            <iconify-icon icon="solar:cup-star-line-duotone" class="fs-5"></iconify-icon>
+            <span>{{ isConfigSection ? 'Configuraciones del Torneo' : activeTabLabel }}</span>
+          </h5>
+          <small class="crud-card-subtitle">
+            {{ isConfigSection ? 'Parametrización general del torneo: categorías, canchas, árbitros y vocales.' : `Gestión y administración de ${activeTabLabel.toLowerCase()} en el torneo deportivo.` }}
+          </small>
         </div>
-        <h2 class="crud-title">{{ isConfigSection ? 'Configuraciones del Torneo' : activeTabLabel }}</h2>
-        <p class="crud-subtitle">
-          {{ isConfigSection ? 'Parametrización general del torneo: categorías, canchas, árbitros y vocales.' : `Gestión y administración de ${activeTabLabel.toLowerCase()} en el torneo deportivo.` }}
-        </p>
-      </div>
 
-      <div class="crud-header-actions">
-        <!-- Generar Fixture si está en partidos -->
-        <button
-          v-if="activeTab === 'matches'"
-          class="btn btn-outline-info d-flex align-items-center gap-2"
-          @click="openFixtureModal"
-          title="Generar calendario de partidos automático"
-        >
-          <iconify-icon icon="solar:calendar-add-bold" class="fs-5"></iconify-icon>
-          <span>Generar Fixture</span>
-        </button>
+        <div class="crud-header-actions">
+          <!-- Generar Fixture si está en partidos -->
+          <button
+            v-if="activeTab === 'matches'"
+            class="btn btn-outline-info d-flex align-items-center gap-2"
+            @click="openFixtureModal"
+            title="Generar calendario de partidos automático"
+          >
+            <iconify-icon icon="solar:calendar-add-bold" class="fs-5"></iconify-icon>
+            <span>Generar Fixture</span>
+          </button>
 
-        <!-- Ir a Tabla de Posiciones si está en partidos -->
-        <button
-          v-if="activeTab === 'matches'"
-          class="btn btn-outline-primary d-flex align-items-center gap-2"
-          @click="selectTab('standings')"
-          title="Ver tabla de posiciones del torneo"
-        >
-          <iconify-icon icon="solar:ranking-bold-duotone" class="fs-5"></iconify-icon>
-          <span>Tabla de Posiciones</span>
-        </button>
+          <!-- Ir a Tabla de Posiciones si está en partidos -->
+          <button
+            v-if="activeTab === 'matches'"
+            class="btn btn-outline-primary d-flex align-items-center gap-2"
+            @click="selectTab('standings')"
+            title="Ver tabla de posiciones del torneo"
+          >
+            <iconify-icon icon="solar:ranking-bold-duotone" class="fs-5"></iconify-icon>
+            <span>Tabla de Posiciones</span>
+          </button>
 
-        <!-- Se oculta mientras el formulario está abierto; en Inscripción y Carnets no hay botón Nuevo porque se alimenta de Inscripción de Equipos -->
-        <button
-          v-if="activeTab !== 'standings' && activeTab !== 'playerRegistrations' && !isPaymentOrdersView && !isFormOpen"
-          class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2"
-          style="height: 40px;"
-          @click="activeTab === 'schedules' ? openCreateSchedule() : openCreateForm()"
-        >
-          <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
-          <span>{{ (isConfigSection || activeTab === 'teams' || activeTab === 'players' || activeTab === 'categories' || activeTab === 'teamRegistrations') ? 'Nuevo' : ('+ Nuevo ' + activeTabLabel) }}</span>
-        </button>
+          <!-- Se oculta mientras el formulario está abierto; en Inscripción y Carnets no hay botón Nuevo porque se alimenta de Inscripción de Equipos -->
+          <button
+            v-if="activeTab !== 'standings' && activeTab !== 'playerRegistrations' && !isPaymentOrdersView && !isFormOpen"
+            class="btn crud-btn-new"
+            @click="activeTab === 'schedules' ? openCreateSchedule() : openCreateForm()"
+          >
+            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+            <span>{{ (isConfigSection || activeTab === 'teams' || activeTab === 'players' || activeTab === 'categories' || activeTab === 'teamRegistrations') ? 'Nuevo' : ('+ Nuevo ' + activeTabLabel) }}</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -11537,7 +11533,7 @@ const onGlobalResetView = () => {
 }
 
 .crud-tabs-card {
-  background: var(--bs-card-bg, #111c2d);
+  background: var(--bg-surface);
 }
 
 .transition-all {

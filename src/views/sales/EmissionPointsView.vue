@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import EmptyState from '@/components/EmptyState.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import {
   getEmissionPoints,
@@ -120,12 +121,23 @@ const branchSelectOptions = computed(() =>
   }))
 )
 
-// Puntos filtrados
+const getActiveBranchId = (): number | null => {
+  try {
+    const raw = localStorage.getItem('selectedBranch')
+    if (raw) {
+      const b = JSON.parse(raw)
+      if (b?.id && Number(b.id) > 0) return Number(b.id)
+    }
+  } catch {}
+  return null
+}
+
+// Puntos filtrados automáticamente por sucursal activa
 const filteredPoints = computed(() => {
   let list = emissionPointsList.value
-  if (filterBranchId.value !== 'TODAS') {
-    const bId = Number(filterBranchId.value)
-    list = list.filter((p) => p.branch?.id === bId)
+  const activeBranchId = getActiveBranchId()
+  if (activeBranchId) {
+    list = list.filter((p) => p.branch?.id === activeBranchId)
   }
   if (searchTerm.value.trim()) {
     const term = searchTerm.value.trim().toLowerCase()
@@ -313,8 +325,19 @@ const padSequential = (num: number, digits = 9) => {
   return String(num).padStart(digits, '0')
 }
 
+const handleBranchChanged = () => {
+  loadData()
+}
+
 onMounted(() => {
   loadData()
+  window.addEventListener('deskounta:branch-changed', handleBranchChanged)
+  window.addEventListener('storage', handleBranchChanged)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('deskounta:branch-changed', handleBranchChanged)
+  window.removeEventListener('storage', handleBranchChanged)
 })
 </script>
 
@@ -325,67 +348,59 @@ onMounted(() => {
     <!-- VISTA 1: LISTADO PRINCIPAL (TABLA, KPIS Y FILTROS)             -->
     <!-- ============================================================== -->
     <template v-if="currentView === 'list'">
-      <!-- CABECERA PRINCIPAL -->
-      <div class="crud-page-header">
-        <div>
-          <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-              MOD-001 CONFIG · VENTAS
-            </span>
-            <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-              SRI ECUADOR
-            </span>
+      <div class="crud-card">
+        <div class="crud-card-header">
+          <div>
+            <h5 class="crud-card-title">
+              <iconify-icon icon="solar:printer-line-duotone" class="fs-5"></iconify-icon>
+              <span>Puntos de Emisión</span>
+            </h5>
+            <small class="crud-card-subtitle">Series de establecimientos y secuenciales autorizados</small>
           </div>
-          <h3 class="crud-title">Puntos de Emisión</h3>
-          <p class="crud-subtitle">
-            Gestión de series y correlativos de emisión para Facturas, Notas de Crédito, Guías de Remisión y Notas de Débito.
-          </p>
-        </div>
-
-        <div class="crud-header-actions">
           <button
             type="button"
-            class="btn btn-primary d-flex align-items-center gap-1 rounded-pill px-3 fw-semibold shadow-sm"
+            class="btn crud-btn-new"
             @click="openCreateForm"
           >
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-4"></iconify-icon>
+            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
             <span>Nuevo Punto de Emisión</span>
           </button>
         </div>
-      </div>
 
-      <!-- BARRA DE BÚSQUEDA Y FILTRO -->
-      <div class="crud-filters-card">
-        <div class="row g-2 align-items-center">
-          <div class="col-12 col-md-4">
-            <label class="form-label">Filtrar por Sucursal</label>
-            <AppSelect2
-              v-model="filterBranchId"
-              :options="branchFilterOptions"
-              placeholder="Todas las Sucursales"
-              search-placeholder="Buscar sucursal..."
-            />
-          </div>
+        <!-- BARRA DE BÚSQUEDA Y FILTRO -->
+        <div class="crud-filters">
+          <input
+            v-model="searchTerm"
+            type="text"
+            class="form-control"
+            placeholder="Buscar por descripción, serie o sucursal..."
+            @keyup.enter="loadData"
+          />
 
-          <div class="col-12 col-md-8">
-            <label class="form-label">Buscar Punto de Emisión</label>
-            <div class="input-group">
-              <span class="input-group-text">
-                <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
-              </span>
-              <input
-                v-model="searchTerm"
-                type="text"
-                class="form-control"
-                placeholder="Buscar por descripción, número de serie o código de sucursal..."
-              />
-            </div>
+          <div class="crud-filters-actions">
+            <button
+              v-if="searchTerm"
+              type="button"
+              class="btn crud-btn-clear"
+              @click="searchTerm = ''; loadData()"
+            >
+              <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
+              <span>Limpiar</span>
+            </button>
+            <button
+              type="button"
+              class="btn crud-btn-search"
+              :disabled="loading"
+              @click="loadData"
+            >
+              <span v-if="loading" class="spinner-border spinner-border-sm"></span>
+              <iconify-icon v-else icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+              <span>Buscar</span>
+            </button>
           </div>
         </div>
-      </div>
 
-      <!-- TABLA DE PUNTOS DE EMISIÓN -->
-      <div class="crud-table-card">
+        <!-- TABLA DE PUNTOS DE EMISIÓN -->
         <div class="table-responsive">
           <table class="crud-table app-table">
             <thead>
@@ -406,10 +421,12 @@ onMounted(() => {
                 </td>
               </tr>
               <tr v-else-if="filteredPoints.length === 0">
-                <td colspan="6" class="text-center py-5 text-muted">
-                  <iconify-icon icon="solar:box-minimalistic-line-duotone" class="fs-8 text-secondary mb-2 d-block"></iconify-icon>
-                  <p class="mb-1 fw-semibold text-body-emphasis">No se encontraron puntos de emisión</p>
-                  <p class="mb-0 fs-2 text-muted">Haz clic en "Nuevo Punto de Emisión" para habilitar series de facturación.</p>
+                <td colspan="6" class="p-0 border-0">
+                  <EmptyState
+                    icon="solar:printer-line-duotone"
+                    title="No se encontraron puntos de emisión"
+                    subtitle="Haz clic en + Nuevo Punto de Emisión en la parte superior para habilitar series de facturación."
+                  />
                 </td>
               </tr>
               <tr v-for="point in filteredPoints" :key="point.id">
@@ -547,11 +564,19 @@ onMounted(() => {
 
         <!-- CUERPO DEL FORMULARIO -->
         <form @submit.prevent="submitPoint">
-          <div class="form-page-body">
-            <div class="row g-4">
+          <div class="form-card">
+            <div class="form-card-header">
+              <h5 class="form-card-title">
+                <iconify-icon icon="solar:printer-line-duotone" class="fs-5 text-primary"></iconify-icon>
+                <span>Datos del Punto de Emisión</span>
+              </h5>
+              <p class="form-card-subtitle">Configura sucursal, serie SRI de 3 dígitos y correlativo inicial.</p>
+            </div>
+
+            <div class="form-grid">
               <!-- Sucursal -->
-              <div class="col-12 col-md-6">
-                <label class="form-label fw-semibold">Sucursal / Establecimiento *</label>
+              <div class="col-6">
+                <label class="form-label">Sucursal / Establecimiento <span class="required-mark">*</span></label>
                 <AppSelect2
                   v-model="form.branch_id"
                   :options="branchSelectOptions"
@@ -566,13 +591,13 @@ onMounted(() => {
               </div>
 
               <!-- Serie -->
-              <div class="col-12 col-md-6">
-                <label class="form-label fw-semibold">N° de Serie (3 dígitos SRI) *</label>
+              <div class="col-6">
+                <label class="form-label">N° de Serie (3 dígitos SRI) <span class="required-mark">*</span></label>
                 <input
                   v-model="form.serie"
                   type="text"
                   maxlength="3"
-                  class="form-control font-monospace text-center fs-4 fw-bold"
+                  class="form-control font-monospace text-center fw-bold"
                   placeholder="001"
                   required
                 />
@@ -581,7 +606,7 @@ onMounted(() => {
 
               <!-- Descripción -->
               <div class="col-12">
-                <label class="form-label fw-semibold">Descripción del Punto de Emisión *</label>
+                <label class="form-label">Descripción del Punto de Emisión <span class="required-mark">*</span></label>
                 <input
                   v-model="form.description"
                   type="text"
@@ -592,13 +617,13 @@ onMounted(() => {
               </div>
 
               <!-- Correlativo Inicial de Facturas (Solo en creación) -->
-              <div v-if="!editingPoint" class="col-12 col-md-6">
-                <label class="form-label fw-semibold">Correlativo Inicial (Facturas)</label>
+              <div v-if="!editingPoint" class="col-6">
+                <label class="form-label">Correlativo Inicial (Facturas)</label>
                 <input
                   v-model.number="form.initial_correlative"
                   type="number"
                   min="0"
-                  class="form-control font-monospace text-center fs-4"
+                  class="form-control font-monospace text-center"
                   placeholder="0"
                 />
                 <small class="text-muted fs-1 d-block mt-1">
@@ -607,7 +632,7 @@ onMounted(() => {
               </div>
 
               <!-- Estado Activo (En edición) -->
-              <div v-if="editingPoint" class="col-12 col-md-6 d-flex align-items-center">
+              <div v-if="editingPoint" class="col-6 d-flex align-items-center">
                 <div class="form-check form-switch mt-2">
                   <input
                     v-model="form.enabled"
@@ -638,21 +663,21 @@ onMounted(() => {
           </div>
 
           <!-- PIE DE ACCIONES DEL FORMULARIO -->
-          <div class="form-page-footer">
+          <div class="form-actions-bar">
             <button
               type="button"
-              class="btn btn-outline-secondary rounded-pill px-4"
+              class="btn btn-outline-secondary"
               @click="backToList"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2"
+              class="btn btn-primary"
               :disabled="saving"
             >
-              <span v-if="saving" class="spinner-grow spinner-grow-sm text-white" role="status" aria-hidden="true"></span>
-              <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
+              <span v-if="saving" class="spinner-border spinner-border-sm"></span>
+              <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-5"></iconify-icon>
               <span>{{ editingPoint ? 'Guardar Cambios' : 'Registrar Punto de Emisión' }}</span>
             </button>
           </div>

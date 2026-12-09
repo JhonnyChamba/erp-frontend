@@ -1,50 +1,38 @@
 <template>
-  <div class="appointment-schedules-page">
-    <!-- HEADER DE PÁGINA (ESTILO CRUDS ESTÁNDAR) -->
-    <div class="card bg-info-subtle shadow-none position-relative overflow-hidden mb-4 border-0">
-      <div class="card-body px-4 py-3">
-        <div class="row align-items-center">
-          <div class="col-9">
-            <h4 class="fw-semibold mb-8 text-dark">Horarios & Disponibilidad de Especialistas</h4>
-            <nav aria-label="breadcrumb">
-              <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><router-link to="/" class="text-muted text-decoration-none">Inicio</router-link></li>
-                <li class="breadcrumb-item text-muted">Agenda & Citas</li>
-                <li class="breadcrumb-item active text-primary" aria-current="page">Horarios y Disponibilidad</li>
-              </ol>
-            </nav>
-          </div>
-          <div class="col-3 text-end">
-            <button class="btn btn-primary d-inline-flex align-items-center gap-2" :disabled="saving || !selectedEmployeeId" @click="saveSchedules()">
-              <iconify-icon icon="solar:diskette-bold" class="fs-5"></iconify-icon>
-              <span>{{ saving ? 'Guardando...' : 'Guardar Horarios' }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
+  <div class="crud-page appointment-schedules-page">
     <!-- SELECCIÓN DE ESPECIALISTA -->
-    <div class="card mb-4 border-0 shadow-sm">
-      <div class="card-body p-4">
-        <div class="row align-items-center">
-          <div class="col-md-5">
-            <label class="form-label fw-bold text-dark fs-3 mb-1">Seleccionar Colaborador / Especialista</label>
-            <p class="text-muted fs-2 mb-0">Configura los días laborables, turnos de atención y horas de almuerzo.</p>
-          </div>
-          <div class="col-md-7">
-            <div class="d-flex align-items-center gap-3">
-              <select v-model="selectedEmployeeId" class="form-select" @change="loadEmployeeSchedule()">
-                <option :value="null" disabled>-- Seleccione un colaborador --</option>
-                <option v-for="emp in specialists" :key="emp.id" :value="emp.id">
-                  {{ emp.first_name }} {{ emp.last_name }} - {{ emp.category?.name || 'Spa' }}
-                </option>
-              </select>
-              <button class="btn btn-outline-secondary d-flex align-items-center gap-1 text-nowrap" @click="copyMondayToAll()" :disabled="!selectedEmployeeId">
-                <iconify-icon icon="solar:copy-line-duotone"></iconify-icon>
-                <span>Replicar Lunes a Sábado</span>
-              </button>
-            </div>
+    <div class="crud-card mb-3">
+      <div class="crud-card-header">
+        <div>
+          <h5 class="crud-card-title">
+            <iconify-icon icon="solar:clock-circle-line-duotone" class="fs-5"></iconify-icon>
+            <span>Horarios & Disponibilidad de Especialistas</span>
+          </h5>
+          <small class="crud-card-subtitle">Configura días laborables, turnos de atención y horas de almuerzo</small>
+        </div>
+        <button class="btn crud-btn-new" :disabled="saving || !selectedEmployeeId" @click="saveSchedules()">
+          <iconify-icon icon="solar:diskette-bold" class="fs-5"></iconify-icon>
+          <span>{{ saving ? 'Guardando...' : 'Guardar Horarios' }}</span>
+        </button>
+      </div>
+
+      <div class="row align-items-center">
+        <div class="col-md-5">
+          <label class="form-label fw-semibold mb-1">Seleccionar Colaborador / Especialista</label>
+          <p class="text-secondary fs-2 mb-0">Elige un colaborador para editar su horario semanal.</p>
+        </div>
+        <div class="col-md-7">
+          <div class="d-flex align-items-center gap-3">
+            <select v-model="selectedEmployeeId" class="form-select" @change="loadEmployeeSchedule()">
+              <option :value="null" disabled>-- Seleccione un colaborador --</option>
+              <option v-for="emp in specialists" :key="emp.id" :value="emp.id">
+                {{ emp.first_name }} {{ emp.last_name }} - {{ emp.category?.name || 'Spa' }}
+              </option>
+            </select>
+            <button class="btn btn-outline-secondary d-flex align-items-center gap-1 text-nowrap" @click="copyMondayToAll()" :disabled="!selectedEmployeeId">
+              <iconify-icon icon="solar:copy-line-duotone"></iconify-icon>
+              <span>Replicar Lunes a Sábado</span>
+            </button>
           </div>
         </div>
       </div>

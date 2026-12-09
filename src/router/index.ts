@@ -208,6 +208,9 @@ const router = createRouter({
 
 router.afterEach((to, from) => {
   if (typeof window !== 'undefined') {
+    if (to.path === from.path && (to.query.mode === 'view' || from.query.mode === 'view')) {
+      return
+    }
     window.dispatchEvent(new CustomEvent('deskounta:reset-view', { detail: { to, from } }))
   }
 })
