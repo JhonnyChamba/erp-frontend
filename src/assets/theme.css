@@ -23,16 +23,16 @@ body,
 /* --------------------------------------------------------------------------
    2. Paletas de Colores de Tema (Spike Theme Palettes -> --color-primary)
    -------------------------------------------------------------------------- */
-/* Blue_Theme (Por defecto - Deskounta Cyan 2% acento) */
+/* Blue_Theme (Por defecto - Azul empresarial Deskounta) */
 [data-color-theme="Blue_Theme"],
 :root {
-  --color-primary: #0ea5e9;
-  --color-primary-hover: #38bdf8;
-  --color-primary-soft: rgba(14, 165, 233, 0.12);
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-soft: rgba(37, 99, 235, 0.14);
   --color-secondary: #94a3b8;
   --color-secondary-soft: rgba(148, 163, 184, 0.12);
   --bs-primary: var(--color-primary);
-  --bs-primary-rgb: 14, 165, 233;
+  --bs-primary-rgb: 37, 99, 235;
   --bs-secondary: var(--color-secondary);
   --bs-secondary-rgb: 148, 163, 184;
   --bs-primary-bg-subtle: var(--color-primary-soft);
@@ -121,6 +121,11 @@ body,
 :root,
 [data-theme="light"],
 [data-bs-theme="light"] {
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-soft: rgba(37, 99, 235, 0.10);
+  --bs-primary: var(--color-primary);
+  --bs-primary-rgb: 37, 99, 235;
   /* Superficies */
   --bg-app: #f6f9fc;
   --bg-surface: #ffffff;
@@ -135,9 +140,9 @@ body,
   /* Bordes y sombras */
   --border-subtle: #e2e8f0;
   --border-strong: rgba(15, 23, 42, 0.18);
-  --shadow-sm: 0 2px 6px 0px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 16px 36px -8px rgba(15, 23, 42, 0.14);
-  --shadow-lg: 0 20px 45px -12px rgba(15, 23, 42, 0.18);
+  --shadow-sm: none;
+  --shadow-md: 0 12px 28px -8px rgba(15, 23, 42, 0.12);
+  --shadow-lg: 0 18px 36px -12px rgba(15, 23, 42, 0.16);
 
   /* Textos */
   --text-primary: #0f172a;
@@ -205,6 +210,11 @@ body,
 /* MODO OSCURO (90% Neutros Profundos / 8% Textos e Iconos / 2% Deskounta Cyan) */
 [data-theme="dark"],
 [data-bs-theme="dark"] {
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-soft: rgba(37, 99, 235, 0.14);
+  --bs-primary: var(--color-primary);
+  --bs-primary-rgb: 37, 99, 235;
   /* Superficies */
   --bg-app: #090d16;
   --bg-surface: #131b2e;
@@ -219,9 +229,9 @@ body,
   /* Bordes y sombras */
   --border-subtle: rgba(148, 163, 184, 0.12);
   --border-strong: rgba(148, 163, 184, 0.22);
-  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 20px 45px -12px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 24px 50px -12px rgba(0, 0, 0, 0.65);
+  --shadow-sm: none;
+  --shadow-md: 0 16px 32px -12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 20px 40px -12px rgba(0, 0, 0, 0.55);
 
   /* Textos */
   --text-primary: #f1f5f9;
@@ -549,8 +559,8 @@ html[data-card="shadow"] .bg-navy-card {
 
   .container-fluid,
   .body-wrapper > .container-fluid {
-    padding-left: 0.75rem !important;
-    padding-right: 0.75rem !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
   }
 }
 
@@ -560,16 +570,20 @@ html[data-card="shadow"] .bg-navy-card {
   border-bottom: 1px solid var(--bs-border-color);
 }
 
-[data-bs-theme="dark"] .dark-logo {
+[data-bs-theme="dark"] .dark-logo,
+[data-theme="dark"] .dark-logo {
   display: none !important;
 }
-[data-bs-theme="dark"] .light-logo {
+[data-bs-theme="dark"] .light-logo,
+[data-theme="dark"] .light-logo {
   display: inline-block !important;
 }
-[data-bs-theme="light"] .dark-logo {
+[data-bs-theme="light"] .dark-logo,
+[data-theme="light"] .dark-logo {
   display: inline-block !important;
 }
-[data-bs-theme="light"] .light-logo {
+[data-bs-theme="light"] .light-logo,
+[data-theme="light"] .light-logo {
   display: none !important;
 }
 
@@ -612,8 +626,9 @@ html[data-card="shadow"] .bg-navy-card {
 .sidebar-link.active,
 .sidebar-link.active-menu {
   background-color: var(--color-primary-soft) !important;
-  color: var(--text-primary) !important;
-  border-left: 2px solid var(--color-primary);
+  color: var(--color-primary) !important;
+  border-radius: 10px;
+  font-weight: 600;
   box-shadow: none;
 }
 
@@ -657,13 +672,12 @@ html[data-card="shadow"] .bg-navy-card {
 .sidebar-sublink {
   display: flex;
   align-items: center;
-  padding: 0.34rem 0.75rem 0.34rem 1.85rem;
+  padding: 0.4rem 0.75rem 0.4rem 1.85rem;
   font-size: 0.82rem;
   color: var(--text-secondary);
   text-decoration: none;
-  border-radius: var(--radius-sm);
-  border-left: 2px solid transparent;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  border-radius: 10px;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .sidebar-sublink:hover {
@@ -673,8 +687,7 @@ html[data-card="shadow"] .bg-navy-card {
 
 .sidebar-sublink.active {
   background-color: var(--color-primary-soft);
-  color: var(--text-primary);
-  border-left-color: var(--color-primary);
+  color: var(--color-primary);
   font-weight: 600;
 }
 
@@ -713,12 +726,91 @@ html[data-card="shadow"] .bg-navy-card {
   width: 100%;
   background: var(--bs-topbar-bg);
   z-index: 1030;
-  padding: 0.35rem 1rem;
+  padding: 0.45rem 1rem;
   margin-bottom: 0.5rem;
-  box-shadow: var(--bs-card-shadow);
+  box-shadow: none;
   border-radius: 0.85rem;
-  border: 1px solid var(--bs-border-color);
+  border: 1px solid var(--border-subtle);
   transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Geometría global unificada de botones */
+.btn,
+.btn-primary,
+.btn-secondary,
+.btn-outline,
+.btn-ghost,
+.btn-back,
+.crud-btn-new,
+.crud-btn-search,
+.crud-btn-clear {
+  border-radius: 8px !important;
+  height: 38px;
+  padding: 0 16px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+  color: #ffffff;
+}
+
+.btn-sm,
+.btn-xs,
+.btn-action-kebab,
+.action-menu-trigger,
+.btn-icon {
+  height: auto;
+  padding: 0.35rem 0.65rem;
+  border-radius: 8px !important;
+}
+
+/* Badges de estado suaves (10%-12% opacidad) */
+.badge-success,
+.badge-warning,
+.badge-danger,
+.badge-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  border: 1px solid transparent;
+}
+
+.badge-success {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.badge-warning {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.badge-danger {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.badge-info {
+  background-color: var(--color-info-bg);
+  color: var(--color-info);
 }
 
 /* Efecto hover circular en botones de icono (.nav-icon-hover-bg) */
@@ -947,9 +1039,9 @@ html[data-card="shadow"] .bg-navy-card {
 
 [data-bs-theme="dark"] .table-info,
 [data-bs-theme="dark"] thead.table-info th {
-  background-color: #0E3150 !important;
-  color: #38bdf8 !important;
-  border-color: #174d7c !important;
+  background-color: var(--color-info-bg) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-subtle) !important;
 }
 
 [data-bs-theme="dark"] .table-warning,
@@ -1423,12 +1515,12 @@ html[data-card="shadow"] .bg-navy-card {
 
 /* La lista del menú ocupa todo el alto disponible; solo muestra scroll cuando no cabe (barra: scrollbar-theme.css) */
 
-/* El texto del ítem activo se veía del mismo color que el fondo: siempre blanco sobre el color primario */
+/* Texto e icono del ítem activo en contraste legible sobre --color-primary-soft */
 .sidebar-link.active .hide-menu,
 .sidebar-link.active-menu .hide-menu,
 .sidebar-link.active iconify-icon,
 .sidebar-link.active-menu iconify-icon {
-  color: #ffffff !important;
+  color: var(--color-primary) !important;
 }
 
 /* La barra superior siempre en una sola fila: lo que sobra se recorta en la razón social */

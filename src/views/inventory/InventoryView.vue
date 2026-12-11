@@ -28,7 +28,7 @@
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
           <template v-if="activeTab === 'kardex'">
-            <button class="btn btn-outline-secondary rounded-pill px-3 d-flex align-items-center gap-2" @click="openCreateTransfer">
+            <button class="btn btn-outline-secondary px-3 d-flex align-items-center gap-2" @click="openCreateTransfer">
               <iconify-icon icon="solar:transfer-horizontal-bold-duotone" class="fs-5"></iconify-icon>
               <span>Transferencia</span>
             </button>
@@ -180,45 +180,34 @@
                 </button>
               </td>
               <td class="text-right">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="viewItemKardex(item)">
-                        <iconify-icon icon="solar:history-bold-duotone" class="fs-5 text-info"></iconify-icon>
-                        <span>Kardex / Movimientos</span>
-                      </a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditItem(item)">
-                        <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Artículo</span>
-                      </a>
-                    </li>
-                    <li>
-                      <hr class="dropdown-divider">
-                      <a
-                        class="dropdown-item py-2 text-danger"
-                        href="javascript:void(0)"
-                        :class="{ disabled: deletingId === item.id }"
-                        @click="confirmDelete('articulos', item)"
-                      >
-                        <span v-if="deletingId === item.id" class="spinner-grow spinner-grow-sm text-danger" role="status"></span>
-                        <iconify-icon v-else icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                        <span>Eliminar</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewItem(item),
+                    },
+                    {
+                      label: 'Kardex / Movimientos',
+                      icon: 'solar:history-bold-duotone',
+                      onClick: () => viewItemKardex(item),
+                    },
+                    {
+                      label: 'Editar Artículo',
+                      icon: 'solar:pen-new-square-line-duotone',
+                      onClick: () => openEditItem(item),
+                    },
+                    { divider: true },
+                    {
+                      label: 'Eliminar',
+                      icon: 'solar:trash-bin-trash-line-duotone',
+                      iconClass: 'text-danger',
+                      itemClass: 'text-danger',
+                      disabled: deletingId === item.id,
+                      onClick: () => confirmDelete('articulos', item),
+                    },
+                  ]"
+                />
               </td>
             </tr>
           </tbody>
@@ -292,39 +281,29 @@
                 </button>
               </td>
               <td class="text-right">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditService(srv)">
-                        <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Servicio</span>
-                      </a>
-                    </li>
-                    <li>
-                      <hr class="dropdown-divider">
-                      <a
-                        class="dropdown-item py-2 text-danger"
-                        href="javascript:void(0)"
-                        :class="{ disabled: deletingId === srv.id }"
-                        @click="confirmDelete('servicios', srv)"
-                      >
-                        <span v-if="deletingId === srv.id" class="spinner-grow spinner-grow-sm text-danger" role="status"></span>
-                        <iconify-icon v-else icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                        <span>Eliminar</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewService(srv),
+                    },
+                    {
+                      label: 'Editar Servicio',
+                      icon: 'solar:pen-new-square-line-duotone',
+                      onClick: () => openEditService(srv),
+                    },
+                    { divider: true },
+                    {
+                      label: 'Eliminar',
+                      icon: 'solar:trash-bin-trash-line-duotone',
+                      iconClass: 'text-danger',
+                      itemClass: 'text-danger',
+                      disabled: deletingId === srv.id,
+                      onClick: () => confirmDelete('servicios', srv),
+                    },
+                  ]"
+                />
               </td>
             </tr>
           </tbody>
@@ -409,39 +388,29 @@
                 </button>
               </td>
               <td class="text-right">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditSubcontract(sub)">
-                        <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Rubro</span>
-                      </a>
-                    </li>
-                    <li>
-                      <hr class="dropdown-divider">
-                      <a
-                        class="dropdown-item py-2 text-danger"
-                        href="javascript:void(0)"
-                        :class="{ disabled: deletingId === sub.id }"
-                        @click="confirmDelete('subcontratacion', sub)"
-                      >
-                        <span v-if="deletingId === sub.id" class="spinner-grow spinner-grow-sm text-danger" role="status"></span>
-                        <iconify-icon v-else icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                        <span>Eliminar</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewSubcontract(sub),
+                    },
+                    {
+                      label: 'Editar Rubro',
+                      icon: 'solar:pen-new-square-line-duotone',
+                      onClick: () => openEditSubcontract(sub),
+                    },
+                    { divider: true },
+                    {
+                      label: 'Eliminar',
+                      icon: 'solar:trash-bin-trash-line-duotone',
+                      iconClass: 'text-danger',
+                      itemClass: 'text-danger',
+                      disabled: deletingId === sub.id,
+                      onClick: () => confirmDelete('subcontratacion', sub),
+                    },
+                  ]"
+                />
               </td>
             </tr>
           </tbody>
@@ -488,16 +457,16 @@
                 <span class="item-name fw-bold">{{ cat.name }}</span>
               </td>
               <td>
-                <span v-if="cat.category_type === 'SERVICE'" class="badge border" style="background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border-color: rgba(196, 181, 253, 0.3);">
+                <span v-if="cat.category_type === 'SERVICE'" class="badge-info">
                   Servicios
                 </span>
-                <span v-else-if="cat.category_type === 'LABOR'" class="badge bg-warning-subtle text-warning border border-warning-subtle">
+                <span v-else-if="cat.category_type === 'LABOR'" class="badge-warning">
                   Mano de Obra
                 </span>
-                <span v-else-if="cat.category_type === 'ALL'" class="badge border" style="background: rgba(20, 184, 166, 0.15); color: #2dd4bf; border-color: rgba(45, 212, 191, 0.3);">
+                <span v-else-if="cat.category_type === 'ALL'" class="badge-success">
                   Universal / Todos
                 </span>
-                <span v-else class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                <span v-else class="badge-info">
                   Productos Físicos
                 </span>
               </td>
@@ -520,39 +489,29 @@
                 </button>
               </td>
               <td class="text-right">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditCategory(cat)">
-                        <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Categoría</span>
-                      </a>
-                    </li>
-                    <li>
-                      <hr class="dropdown-divider">
-                      <a
-                        class="dropdown-item py-2 text-danger"
-                        href="javascript:void(0)"
-                        :class="{ disabled: deletingId === cat.id }"
-                        @click="confirmDelete('categorias', cat)"
-                      >
-                        <span v-if="deletingId === cat.id" class="spinner-grow spinner-grow-sm text-danger" role="status"></span>
-                        <iconify-icon v-else icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                        <span>Eliminar</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewCategory(cat),
+                    },
+                    {
+                      label: 'Editar Categoría',
+                      icon: 'solar:pen-new-square-line-duotone',
+                      onClick: () => openEditCategory(cat),
+                    },
+                    { divider: true },
+                    {
+                      label: 'Eliminar',
+                      icon: 'solar:trash-bin-trash-line-duotone',
+                      iconClass: 'text-danger',
+                      itemClass: 'text-danger',
+                      disabled: deletingId === cat.id,
+                      onClick: () => confirmDelete('categorias', cat),
+                    },
+                  ]"
+                />
               </td>
             </tr>
           </tbody>
@@ -623,39 +582,29 @@
                 </button>
               </td>
               <td class="text-right">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditWarehouse(wh)">
-                        <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Bodega</span>
-                      </a>
-                    </li>
-                    <li>
-                      <hr class="dropdown-divider">
-                      <a
-                        class="dropdown-item py-2 text-danger"
-                        href="javascript:void(0)"
-                        :class="{ disabled: deletingId === wh.id }"
-                        @click="confirmDelete('bodegas', wh)"
-                      >
-                        <span v-if="deletingId === wh.id" class="spinner-grow spinner-grow-sm text-danger" role="status"></span>
-                        <iconify-icon v-else icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                        <span>Eliminar</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewWarehouse(wh),
+                    },
+                    {
+                      label: 'Editar Bodega',
+                      icon: 'solar:pen-new-square-line-duotone',
+                      onClick: () => openEditWarehouse(wh),
+                    },
+                    { divider: true },
+                    {
+                      label: 'Eliminar',
+                      icon: 'solar:trash-bin-trash-line-duotone',
+                      iconClass: 'text-danger',
+                      itemClass: 'text-danger',
+                      disabled: deletingId === wh.id,
+                      onClick: () => confirmDelete('bodegas', wh),
+                    },
+                  ]"
+                />
               </td>
             </tr>
           </tbody>
@@ -705,8 +654,7 @@
               </td>
               <td>
                 <span
-                  class="badge border px-2 py-1"
-                  :style="mov.type === 'IN' ? 'background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(52, 211, 153, 0.3);' : 'background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(248, 113, 113, 0.3);'"
+                  :class="mov.type === 'IN' ? 'badge-success' : 'badge-danger'"
                 >
                   <iconify-icon :icon="mov.type === 'IN' ? 'solar:arrow-down-left-line-duotone' : 'solar:arrow-up-right-line-duotone'"></iconify-icon>
                   {{ mov.type === 'IN' ? 'ENTRADA' : 'SALIDA' }}
@@ -743,20 +691,19 @@
     <!-- ========================================================== -->
     <!-- MODAL 1: CREAR / EDITAR ÍTEM / ARTÍCULO                    -->
     <!-- ========================================================== -->
-    <div v-if="showItemModal" class="form-page">
+    <div v-if="showItemModal" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="modal-card form-page-card">
-        <div class="modal-header app-modal-header">
-          <div>
-            <span class="mod-code-badge">ARTÍCULOS FÍSICOS</span>
-            <h3>{{ editingItemId ? `Editar Artículo (${itemForm.code})` : 'Registrar Nuevo Artículo / Ítem' }}</h3>
-          </div>
-          <button type="button" class="btn-secondary" @click="showItemModal = false">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" width="18"></iconify-icon>
-            <span>Volver</span>
-          </button>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="ARTÍCULOS FÍSICOS"
+            :title="isReadOnly ? `Detalle de Artículo (${itemForm.code || ''})` : editingItemId ? `Editar Artículo (${itemForm.code})` : 'Registrar Nuevo Artículo / Ítem'"
+            :is-read-only="isReadOnly"
+            @back="showItemModal = false"
+          />
         </div>
 
         <form class="modal-body app-modal-body" @submit.prevent="saveItemForm">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="form-grid">
             <div class="form-group">
               <label>Código Interno (Autogenerado si se deja vacío)</label>
@@ -837,10 +784,11 @@
               </div>
             </div>
           </div>
+          </fieldset>
 
-          <div class="modal-footer app-modal-footer">
-            <button type="button" class="btn-secondary" @click="showItemModal = false">Cancelar</button>
-            <button type="submit" class="btn-primary" :disabled="saving">
+          <div class="form-actions-bar">
+            <button type="button" class="btn btn-outline-secondary" @click="showItemModal = false">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
+            <button v-if="!isReadOnly" type="submit" class="btn btn-primary" :disabled="saving">
               <span v-if="saving" class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true"></span>
               <iconify-icon v-else icon="solar:diskette-bold-duotone" width="18"></iconify-icon>
               <span>{{ saving ? 'Guardando...' : (editingItemId ? 'Guardar Cambios' : 'Registrar Artículo') }}</span>
@@ -853,20 +801,19 @@
     <!-- ========================================================== -->
     <!-- MODAL 2: CREAR / EDITAR SERVICIO                           -->
     <!-- ========================================================== -->
-    <div v-if="showServiceModal" class="form-page">
+    <div v-if="showServiceModal" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="modal-card form-page-card">
-        <div class="modal-header app-modal-header">
-          <div>
-            <span class="mod-code-badge srv">CATÁLOGO DE SERVICIOS</span>
-            <h3>{{ editingServiceId ? `Editar Servicio (${serviceForm.code})` : 'Registrar Nuevo Servicio' }}</h3>
-          </div>
-          <button type="button" class="btn-secondary" @click="showServiceModal = false">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" width="18"></iconify-icon>
-            <span>Volver</span>
-          </button>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="CATÁLOGO DE SERVICIOS"
+            :title="isReadOnly ? `Detalle de Servicio (${serviceForm.code || ''})` : editingServiceId ? `Editar Servicio (${serviceForm.code})` : 'Registrar Nuevo Servicio'"
+            :is-read-only="isReadOnly"
+            @back="showServiceModal = false"
+          />
         </div>
 
         <form class="modal-body app-modal-body" @submit.prevent="saveServiceForm">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="form-grid">
             <div class="form-group">
               <label>Código Interno (Autogenerado si se deja vacío)</label>
@@ -932,10 +879,11 @@
               <textarea v-model="serviceForm.description" rows="3" placeholder="Incluye revisión técnica, informe y garantía..."></textarea>
             </div>
           </div>
+          </fieldset>
 
-          <div class="modal-footer app-modal-footer">
-            <button type="button" class="btn-secondary" @click="showServiceModal = false">Cancelar</button>
-            <button type="submit" class="btn-primary" :disabled="saving">
+          <div class="form-actions-bar">
+            <button type="button" class="btn btn-outline-secondary" @click="showServiceModal = false">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
+            <button v-if="!isReadOnly" type="submit" class="btn btn-primary" :disabled="saving">
               <span v-if="saving" class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true"></span>
               <iconify-icon v-else icon="solar:diskette-bold-duotone" width="18"></iconify-icon>
               <span>{{ saving ? 'Guardando...' : (editingServiceId ? 'Guardar Cambios' : 'Registrar Servicio') }}</span>
@@ -948,22 +896,19 @@
     <!-- ========================================================== -->
     <!-- MODAL 3: CREAR / EDITAR SUBCONTRATACIÓN / MANO DE OBRA     -->
     <!-- ========================================================== -->
-    <div v-if="showSubcontractModal" class="form-page">
+    <div v-if="showSubcontractModal" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="modal-card form-page-card">
-        <div class="modal-header app-modal-header">
-          <div>
-            <span class="mod-code-badge mo">SUBCONTRATACIÓN Y MANO DE OBRA</span>
-            <h3>
-              {{ editingSubcontractId ? `Editar Rubro (${subcontractForm.code})` : 'Registrar Mano de Obra / Subcontratación' }}
-            </h3>
-          </div>
-          <button type="button" class="btn-secondary" @click="showSubcontractModal = false">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" width="18"></iconify-icon>
-            <span>Volver</span>
-          </button>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="SUBCONTRATACIÓN Y MANO DE OBRA"
+            :title="isReadOnly ? `Detalle de Rubro (${subcontractForm.code || ''})` : editingSubcontractId ? `Editar Rubro (${subcontractForm.code})` : 'Registrar Mano de Obra / Subcontratación'"
+            :is-read-only="isReadOnly"
+            @back="showSubcontractModal = false"
+          />
         </div>
 
         <form class="modal-body app-modal-body" @submit.prevent="saveSubcontractForm">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="form-grid">
             <div class="form-group">
               <label>Código Interno (Autogenerado si se deja vacío)</label>
@@ -1047,10 +992,11 @@
               <textarea v-model="subcontractForm.description" rows="2" placeholder="Condiciones de entrega, certificaciones o garantías requeridas..."></textarea>
             </div>
           </div>
+          </fieldset>
 
-          <div class="modal-footer app-modal-footer">
-            <button type="button" class="btn-secondary" @click="showSubcontractModal = false">Cancelar</button>
-            <button type="submit" class="btn-primary" :disabled="saving">
+          <div class="form-actions-bar">
+            <button type="button" class="btn btn-outline-secondary" @click="showSubcontractModal = false">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
+            <button v-if="!isReadOnly" type="submit" class="btn btn-primary" :disabled="saving">
               <span v-if="saving" class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true"></span>
               <iconify-icon v-else icon="solar:diskette-bold-duotone" width="18"></iconify-icon>
               <span>{{ saving ? 'Guardando...' : (editingSubcontractId ? 'Guardar Cambios' : 'Registrar Mano de Obra') }}</span>
@@ -1063,20 +1009,19 @@
     <!-- ========================================================== -->
     <!-- MODAL 4: CREAR / EDITAR CATEGORÍA                          -->
     <!-- ========================================================== -->
-    <div v-if="showCategoryModal" class="form-page">
+    <div v-if="showCategoryModal" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="modal-card form-page-card">
-        <div class="modal-header app-modal-header">
-          <div>
-            <span class="mod-code-badge cat">CONFIGURACIÓN DE CATEGORÍAS</span>
-            <h3>{{ editingCategoryId ? `Editar Categoría (${categoryForm.code})` : 'Registrar Nueva Categoría' }}</h3>
-          </div>
-          <button type="button" class="btn-secondary" @click="showCategoryModal = false">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" width="18"></iconify-icon>
-            <span>Volver</span>
-          </button>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="CONFIGURACIÓN DE CATEGORÍAS"
+            :title="isReadOnly ? `Detalle de Categoría (${categoryForm.code || ''})` : editingCategoryId ? `Editar Categoría (${categoryForm.code})` : 'Registrar Nueva Categoría'"
+            :is-read-only="isReadOnly"
+            @back="showCategoryModal = false"
+          />
         </div>
 
         <form class="modal-body app-modal-body" @submit.prevent="saveCategoryForm">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="form-grid">
             <div v-if="editingCategoryId" class="form-group span-2">
               <label>Código de Categoría</label>
@@ -1103,10 +1048,11 @@
               <textarea v-model="categoryForm.description" rows="3" placeholder="Detalle o alcance de los productos incluidos en esta categoría..."></textarea>
             </div>
           </div>
+          </fieldset>
 
-          <div class="modal-footer app-modal-footer">
-            <button type="button" class="btn-secondary" @click="showCategoryModal = false">Cancelar</button>
-            <button type="submit" class="btn-primary" :disabled="saving">
+          <div class="form-actions-bar">
+            <button type="button" class="btn btn-outline-secondary" @click="showCategoryModal = false">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
+            <button v-if="!isReadOnly" type="submit" class="btn btn-primary" :disabled="saving">
               <span v-if="saving" class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true"></span>
               <iconify-icon v-else icon="solar:diskette-bold-duotone" width="18"></iconify-icon>
               <span>{{ saving ? 'Guardando...' : (editingCategoryId ? 'Guardar Cambios' : 'Registrar Categoría') }}</span>
@@ -1119,20 +1065,19 @@
     <!-- ========================================================== -->
     <!-- MODAL 5: CREAR / EDITAR BODEGA                             -->
     <!-- ========================================================== -->
-    <div v-if="showWarehouseModal" class="form-page">
+    <div v-if="showWarehouseModal" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="modal-card form-page-card">
-        <div class="modal-header app-modal-header">
-          <div>
-            <span class="mod-code-badge bod">LOGÍSTICA Y BODEGAS</span>
-            <h3>{{ editingWarehouseId ? `Editar Bodega (${warehouseForm.code})` : 'Registrar Nueva Bodega' }}</h3>
-          </div>
-          <button type="button" class="btn-secondary" @click="showWarehouseModal = false">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" width="18"></iconify-icon>
-            <span>Volver</span>
-          </button>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="LOGÍSTICA Y BODEGAS"
+            :title="isReadOnly ? `Detalle de Bodega (${warehouseForm.code || ''})` : editingWarehouseId ? `Editar Bodega (${warehouseForm.code})` : 'Registrar Nueva Bodega'"
+            :is-read-only="isReadOnly"
+            @back="showWarehouseModal = false"
+          />
         </div>
 
         <form class="modal-body app-modal-body" @submit.prevent="saveWarehouseForm">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="form-grid">
             <div class="form-group">
               <label>Código de Bodega (Autogenerado si se deja vacío)</label>
@@ -1174,10 +1119,11 @@
               </label>
             </div>
           </div>
+          </fieldset>
 
-          <div class="modal-footer app-modal-footer">
-            <button type="button" class="btn-secondary" @click="showWarehouseModal = false">Cancelar</button>
-            <button type="submit" class="btn-primary" :disabled="saving">
+          <div class="form-actions-bar">
+            <button type="button" class="btn btn-outline-secondary" @click="showWarehouseModal = false">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
+            <button v-if="!isReadOnly" type="submit" class="btn btn-primary" :disabled="saving">
               <span v-if="saving" class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true"></span>
               <iconify-icon v-else icon="solar:diskette-bold-duotone" width="18"></iconify-icon>
               <span>{{ saving ? 'Guardando...' : (editingWarehouseId ? 'Guardar Cambios' : 'Registrar Bodega') }}</span>
@@ -1269,7 +1215,7 @@
       <div class="modal-card form-page-card">
         <div class="modal-header app-modal-header">
           <div>
-            <span class="mod-code-badge" style="background: rgba(245, 158, 11, 0.18); color: #fcd34d;">AJUSTE DE INVENTARIO</span>
+            <span class="badge-warning mb-1">AJUSTE DE INVENTARIO</span>
             <h3>Ajuste Físico de Existencias</h3>
           </div>
           <button type="button" class="btn-secondary" @click="showAdjustmentModal = false">
@@ -1345,6 +1291,8 @@
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from '@/utils/toastr'
+import FormHeader from '@/components/common/FormHeader.vue'
+import ActionMenu from '@/components/common/ActionMenu.vue'
 import {
   getInventoryItems,
   createInventoryItem,
@@ -1792,8 +1740,10 @@ const showCategoryModal = ref(false)
 const showWarehouseModal = ref(false)
 const showTransferModal = ref(false)
 const showAdjustmentModal = ref(false)
+const isReadOnly = ref(false)
 
 const closeAllInventoryModals = () => {
+  isReadOnly.value = false
   showItemModal.value = false
   showServiceModal.value = false
   showSubcontractModal.value = false
@@ -1858,6 +1808,7 @@ const onWarehouseSelect = () => {
 }
 
 const openCreateItem = () => {
+  isReadOnly.value = false
   editingItemId.value = null
   const firstCat = productCategories.value[0] || null
   itemForm.value = {
@@ -1881,6 +1832,7 @@ const openCreateItem = () => {
 }
 
 const openEditItem = (item: InventoryArticle) => {
+  isReadOnly.value = false
   editingItemId.value = item.id
   const catMatch = categoriesList.value.find(c =>
     (item.categoryId && c.id === item.categoryId) ||
@@ -1907,7 +1859,13 @@ const openEditItem = (item: InventoryArticle) => {
   showItemModal.value = true
 }
 
+const openViewItem = (item: InventoryArticle) => {
+  openEditItem(item)
+  isReadOnly.value = true
+}
+
 const saveItemForm = async () => {
+  if (isReadOnly.value) return
   if (!itemForm.value.categoryId) {
     showFeedback('Debe seleccionar obligatoriamente una categoría para el producto', 'error')
     return
@@ -1996,6 +1954,7 @@ const onServiceCategorySelect = () => {
 }
 
 const openCreateService = () => {
+  isReadOnly.value = false
   editingServiceId.value = null
   const firstCat = serviceCategories.value[0] || null
   serviceForm.value = {
@@ -2015,6 +1974,7 @@ const openCreateService = () => {
 }
 
 const openEditService = (srv: InventoryServiceItem) => {
+  isReadOnly.value = false
   editingServiceId.value = srv.id
   const catMatch = categoriesList.value.find(c =>
     (c.id === (srv as any).categoryId) || (srv.category && c.name.toLowerCase() === srv.category.toLowerCase())
@@ -2035,7 +1995,13 @@ const openEditService = (srv: InventoryServiceItem) => {
   showServiceModal.value = true
 }
 
+const openViewService = (srv: InventoryServiceItem) => {
+  openEditService(srv)
+  isReadOnly.value = true
+}
+
 const saveServiceForm = async () => {
+  if (isReadOnly.value) return
   if (!serviceForm.value.categoryId) {
     showFeedback('Debe seleccionar obligatoriamente una categoría para el servicio', 'error')
     return
@@ -2107,6 +2073,7 @@ const onSubcontractCategorySelect = () => {
 }
 
 const openCreateSubcontract = () => {
+  isReadOnly.value = false
   editingSubcontractId.value = null
   const firstCat = laborCategories.value[0] || null
   subcontractForm.value = {
@@ -2128,6 +2095,7 @@ const openCreateSubcontract = () => {
 }
 
 const openEditSubcontract = (sub: InventorySubcontractItem) => {
+  isReadOnly.value = false
   editingSubcontractId.value = sub.id
   subcontractForm.value = {
     code: sub.code || '',
@@ -2148,7 +2116,13 @@ const openEditSubcontract = (sub: InventorySubcontractItem) => {
   showSubcontractModal.value = true
 }
 
+const openViewSubcontract = (sub: InventorySubcontractItem) => {
+  openEditSubcontract(sub)
+  isReadOnly.value = true
+}
+
 const saveSubcontractForm = async () => {
+  if (isReadOnly.value) return
   saving.value = true
   const companyId = getActiveCompanyId()
   try {
@@ -2193,6 +2167,7 @@ const categoryForm = ref({
 })
 
 const openCreateCategory = (initialType?: 'PRODUCT' | 'SERVICE' | 'LABOR' | 'ALL') => {
+  isReadOnly.value = false
   editingCategoryId.value = null
   let defaultType: 'PRODUCT' | 'SERVICE' | 'LABOR' | 'ALL' = initialType || 'PRODUCT'
   if (!initialType) {
@@ -2210,6 +2185,7 @@ const openCreateCategory = (initialType?: 'PRODUCT' | 'SERVICE' | 'LABOR' | 'ALL
 }
 
 const openEditCategory = (cat: InventoryCategory) => {
+  isReadOnly.value = false
   editingCategoryId.value = cat.id
   categoryForm.value = {
     code: cat.code || '',
@@ -2221,7 +2197,13 @@ const openEditCategory = (cat: InventoryCategory) => {
   showCategoryModal.value = true
 }
 
+const openViewCategory = (cat: InventoryCategory) => {
+  openEditCategory(cat)
+  isReadOnly.value = true
+}
+
 const saveCategoryForm = async () => {
+  if (isReadOnly.value) return
   if (!categoryForm.value.name.trim()) {
     showFeedback('El nombre de la categoría es obligatorio', 'error')
     return
@@ -2289,6 +2271,7 @@ const warehouseForm = ref({
 })
 
 const openCreateWarehouse = () => {
+  isReadOnly.value = false
   editingWarehouseId.value = null
   warehouseForm.value = {
     code: '',
@@ -2303,6 +2286,7 @@ const openCreateWarehouse = () => {
 }
 
 const openEditWarehouse = (wh: InventoryWarehouse) => {
+  isReadOnly.value = false
   editingWarehouseId.value = wh.id
   warehouseForm.value = {
     code: wh.code || '',
@@ -2316,7 +2300,13 @@ const openEditWarehouse = (wh: InventoryWarehouse) => {
   showWarehouseModal.value = true
 }
 
+const openViewWarehouse = (wh: InventoryWarehouse) => {
+  openEditWarehouse(wh)
+  isReadOnly.value = true
+}
+
 const saveWarehouseForm = async () => {
+  if (isReadOnly.value) return
   if (!warehouseForm.value.name.trim()) {
     showFeedback('El nombre de la bodega es obligatorio', 'error')
     return
@@ -2611,21 +2601,6 @@ onUnmounted(() => {
   color: var(--text-secondary);
 }
 
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.header-badge-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
 .mod-code-badge {
   display: inline-flex;
   align-items: center;
@@ -2635,8 +2610,8 @@ onUnmounted(() => {
   font-weight: 700;
   letter-spacing: 0.5px;
   background: var(--color-primary-soft);
-  color: var(--color-info);
-  border: 1px solid var(--color-info-border);
+  color: var(--color-primary);
+  border: none;
 }
 
 .mod-code-badge.srv {
@@ -2663,54 +2638,29 @@ onUnmounted(() => {
   border-color: var(--color-info-border);
 }
 
-.mod-sub-badge {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.page-title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--bg-surface-alt);
-}
-
-.page-subtitle {
-  margin: 4px 0 0;
-  font-size: 13.5px;
-  color: var(--text-muted);
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .btn-primary,
 .btn-secondary {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 10px 16px;
-  border-radius: 10px;
-  font-size: 13.5px;
-  font-weight: 600;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
   border: none;
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
-  color: var(--text-inverse);
-  box-shadow: 0 6px 16px var(--color-primary-soft);
+  background: var(--color-primary);
+  color: #ffffff;
 }
 
 .btn-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px var(--color-primary-soft);
+  background: var(--color-primary-hover);
 }
 
 .btn-secondary {
@@ -2722,173 +2672,6 @@ onUnmounted(() => {
 .btn-secondary:hover:not(:disabled) {
   background: var(--bg-surface-alt);
   color: var(--text-inverse);
-}
-
-.tabs-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  background: var(--bg-surface);
-  padding: 12px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--bg-surface-hover);
-}
-
-.tabs-pills {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.tab-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 15px;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-muted);
-  border: 1px solid transparent;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.tab-pill:hover {
-  color: var(--bg-surface-alt);
-  background: var(--bg-surface-hover);
-}
-
-.tab-pill.active {
-  background: var(--color-primary-soft);
-  color: var(--color-info);
-  border-color: var(--color-info-border);
-}
-
-.pill-count {
-  background: var(--bg-surface-hover);
-  color: var(--text-secondary);
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
-}
-
-.filters-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.search-box {
-  position: relative;
-  min-width: 270px;
-}
-
-.search-ic {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-muted);
-}
-
-.search-box input {
-  width: 100%;
-  padding: 9px 12px 9px 36px;
-  border-radius: 10px;
-  border: 1px solid var(--bg-surface-hover);
-  background: var(--bg-app);
-  color: var(--color-neutral-bg);
-  font-size: 13px;
-}
-
-.filter-select {
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--bg-surface-hover);
-  background: var(--bg-app);
-  color: var(--color-neutral-bg);
-  font-size: 13px;
-}
-
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-}
-
-.kpi-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: var(--bg-surface);
-  border: 1px solid var(--bg-surface-hover);
-  border-radius: 14px;
-  padding: 16px 18px;
-}
-
-.kpi-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.kpi-icon.blue {
-  background: var(--color-primary-soft);
-  color: var(--color-info);
-}
-.kpi-icon.green {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-.kpi-icon.purple {
-  background: var(--color-indigo-bg);
-  color: var(--color-indigo);
-}
-.kpi-icon.amber {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-}
-
-.kpi-label {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.kpi-val {
-  margin: 3px 0 0;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--bg-surface-alt);
-}
-
-.feedback-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 16px;
-  border-radius: 10px;
-  font-size: 13.5px;
-  font-weight: 500;
-}
-
-.feedback-banner.success {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-  border: 1px solid var(--color-success-border);
-}
-
-.feedback-banner.error {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-  border: 1px solid var(--color-danger-border);
 }
 
 .info-alert-box {
@@ -2906,63 +2689,6 @@ onUnmounted(() => {
 
 .info-alert-box strong {
   color: var(--color-info);
-}
-
-.table-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--bg-surface-hover);
-  border-radius: 14px;
-  position: relative;
-  overflow: visible;
-}
-
-.table-scroll {
-  min-height: 400px;
-  max-height: calc(100vh - 290px);
-  overflow-y: auto !important;
-  overflow-x: auto !important;
-  position: relative;
-  padding-bottom: 6rem;
-}
-
-.erp-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: 13.5px;
-}
-
-.erp-table thead {
-  position: sticky;
-  top: 0;
-  z-index: 15;
-}
-
-.erp-table th {
-  position: sticky;
-  top: 0;
-  z-index: 15;
-  text-align: left;
-  padding: 13px 16px;
-  background: var(--bg-surface) !important;
-  color: var(--text-muted);
-  font-weight: 600;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  border-bottom: 1px solid var(--bg-surface-hover);
-  box-shadow: inset 0 -1px 0 var(--bg-surface-hover);
-  white-space: nowrap;
-}
-
-.erp-table td {
-  padding: 13px 16px;
-  border-bottom: 1px solid var(--bg-surface-hover);
-  vertical-align: middle;
-}
-
-.erp-table tbody tr:hover {
-  background: var(--bg-surface-hover);
 }
 
 .empty-cell {
@@ -3112,83 +2838,6 @@ onUnmounted(() => {
   color: var(--text-muted);
 }
 
-.row-actions {
-  display: inline-flex;
-  gap: 6px;
-}
-
-.act-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  border: 1px solid var(--bg-surface-hover);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.act-btn.edit:hover {
-  background: var(--color-primary-soft);
-  color: var(--color-info);
-}
-
-.act-btn.delete:hover {
-  background: var(--color-danger-border);
-  color: var(--color-danger);
-}
-
-/* Modal */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: var(--bg-backdrop);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 16px;
-}
-
-.modal-card {
-  width: 100%;
-  max-width: 680px;
-  background: var(--bg-surface);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 20px 50px var(--bg-backdrop);
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding: 18px 22px;
-  border-bottom: 1px solid var(--bg-surface-hover);
-}
-
-.modal-header h3 {
-  margin: 6px 0 0;
-  font-size: 18px;
-  color: var(--bg-surface-alt);
-}
-
-.close-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.modal-body {
-  padding: 20px 22px;
-}
-
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3232,15 +2881,6 @@ onUnmounted(() => {
   background: var(--bg-surface-hover);
 }
 
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid var(--bg-surface-hover);
-}
-
 .text-right {
   text-align: right !important;
 }
@@ -3251,140 +2891,9 @@ onUnmounted(() => {
   font-family: monospace;
 }
 
-/* Formularios de registro/edición como página (no modal): al abrirse reemplazan al listado */
-.form-open > :not(.form-page):not(.keep-in-form) {
-  display: none !important;
-}
-.form-page {
-  width: 100%;
-  scroll-margin-top: 110px; /* deja libre la barra superior fija */
-  animation: fadeIn 0.2s ease-in-out;
-}
-.form-page-card {
-  width: 100%;
-  max-width: none;
-  margin: 0 auto;
-}
-.form-page-card-lg {
-  width: 100%;
-  max-width: none;
-}
-.modal-card.form-page-card {
-  width: 100%;
-  max-width: none;
-  margin: 0 auto;
-  box-shadow: 0 16px 40px var(--border-strong);
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* ==========================================================================
-   ESTILOS ADAPTATIVOS PARA MODO CLARO (Spike Light Theme)
-   ========================================================================== */
+/* Modo claro */
 [data-bs-theme='light'] .inventory-page {
   color: var(--text-secondary);
-}
-
-[data-bs-theme='light'] .page-title {
-  color: var(--bg-surface);
-}
-
-[data-bs-theme='light'] .page-subtitle {
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .tabs-bar {
-  background: var(--bg-surface);
-  border-color: var(--bg-surface-alt);
-  box-shadow: 0 2px 8px var(--bg-surface-hover);
-}
-
-[data-bs-theme='light'] .tab-pill {
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .tab-pill:hover {
-  background: var(--bg-app);
-  color: var(--bg-surface);
-}
-
-[data-bs-theme='light'] .tab-pill.active {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  border-color: var(--color-primary-soft);
-}
-
-[data-bs-theme='light'] .pill-count {
-  background: var(--bg-surface-alt);
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .search-box input,
-[data-bs-theme='light'] .filter-select {
-  background: var(--bg-surface);
-  border-color: var(--border-subtle);
-  color: var(--bg-surface);
-}
-
-[data-bs-theme='light'] .search-box input::placeholder {
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .search-ic {
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .kpi-card {
-  background: var(--bg-surface);
-  border-color: var(--bg-surface-alt);
-  box-shadow: 0 2px 8px var(--bg-surface-hover);
-}
-
-[data-bs-theme='light'] .kpi-label {
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .kpi-val {
-  color: var(--bg-surface);
-}
-
-[data-bs-theme='light'] .table-card {
-  background: var(--bg-surface);
-  border-color: var(--bg-surface-alt);
-  box-shadow: 0 2px 8px var(--bg-surface-hover);
-}
-
-[data-bs-theme='light'] .erp-table th {
-  background: var(--bg-table-head) !important;
-  color: var(--color-primary-hover) !important;
-  border-color: var(--border-strong) !important;
-  box-shadow: inset 0 -1px 0 var(--border-strong) !important;
-}
-
-[data-bs-theme='light'] .erp-table td {
-  border-color: var(--bg-surface-alt);
-  color: var(--text-secondary);
-}
-
-[data-bs-theme='light'] .erp-table tr:hover td {
-  background: var(--bg-surface-alt);
-}
-
-[data-bs-theme='light'] .cell-sub {
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .empty-state {
-  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .btn-secondary {
@@ -3395,31 +2904,6 @@ onUnmounted(() => {
 
 [data-bs-theme='light'] .btn-secondary:hover:not(:disabled) {
   background: var(--bg-surface-alt);
-  color: var(--bg-surface);
-}
-
-[data-bs-theme='light'] .act-btn {
-  background: var(--bg-app);
-  border-color: var(--border-subtle);
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .act-btn:hover {
-  background: var(--bg-surface-alt);
-  color: var(--bg-surface);
-}
-
-[data-bs-theme='light'] .modal-card {
-  background: var(--bg-surface);
-  border-color: var(--bg-surface-alt);
-  box-shadow: 0 10px 40px var(--bg-surface-hover);
-}
-
-[data-bs-theme='light'] .modal-header {
-  border-color: var(--bg-surface-alt);
-}
-
-[data-bs-theme='light'] .modal-header h3 {
   color: var(--bg-surface);
 }
 
@@ -3444,14 +2928,6 @@ onUnmounted(() => {
   background: var(--bg-app);
   border: 1px solid var(--bg-surface-alt);
   color: var(--text-secondary);
-}
-
-[data-bs-theme='light'] .modal-footer {
-  border-color: var(--bg-surface-alt);
-}
-
-[data-bs-theme='light'] .close-btn {
-  color: var(--text-muted);
 }
 
 [data-bs-theme='light'] .info-alert-box {

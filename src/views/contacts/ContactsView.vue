@@ -21,6 +21,8 @@ import {
   type SellerItem,
 } from '@/services/contacts.service'
 import { getDocumentTypes, type DocumentTypeItem } from '@/services/document-types.service'
+import FormHeader from '@/components/common/FormHeader.vue'
+import ActionMenu from '@/components/common/ActionMenu.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -2205,48 +2207,26 @@ const paymentLabel = (p: string) => {
 
               <!-- Acciones -->
               <td class="cell-actions">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end action-dropdown-menu">
-                    <li>
-                      <a class="dropdown-item action-dropdown-item" href="javascript:void(0)" @click="openViewCustomer(c)">
-                        <iconify-icon icon="solar:eye-line-duotone" class="fs-5 text-info"></iconify-icon>
-                        <span>Ver Detalle</span>
-                      </a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item action-dropdown-item" href="javascript:void(0)" @click="openEditCustomer(c)">
-                        <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar</span>
-                      </a>
-                    </li>
-                    <li>
-                      <hr class="dropdown-divider my-1">
-                      <a
-                        class="dropdown-item action-dropdown-item"
-                        :class="[c.estado === 'activo' ? 'is-danger' : 'text-success', { disabled: actionProcessingId === c.id }]"
-                        href="javascript:void(0)"
-                        @click="handleToggleCustomerStatus(c)"
-                      >
-                        <span v-if="actionProcessingId === c.id" class="spinner-grow spinner-grow-sm text-warning" role="status"></span>
-                        <iconify-icon
-                          v-else
-                          :icon="c.estado === 'activo' ? 'solar:pause-circle-line-duotone' : 'solar:play-circle-line-duotone'"
-                          class="fs-5"
-                        ></iconify-icon>
-                        <span>{{ c.estado === 'activo' ? 'Desactivar' : 'Activar' }}</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',                      onClick: () => openViewCustomer(c),
+                    },
+                    {
+                      label: 'Editar',
+                      icon: 'solar:pen-2-line-duotone',                      onClick: () => openEditCustomer(c),
+                    },
+                    { divider: true },
+                    {
+                      label: c.estado === 'activo' ? 'Desactivar' : 'Activar',
+                      icon: c.estado === 'activo' ? 'solar:pause-circle-line-duotone' : 'solar:play-circle-line-duotone',
+                      itemClass: c.estado === 'activo' ? 'text-danger' : 'text-success',
+                      disabled: actionProcessingId === c.id,
+                      onClick: () => handleToggleCustomerStatus(c),
+                    },
+                  ]"
+                />
               </td>
             </tr>
           </tbody>
@@ -2267,7 +2247,7 @@ const paymentLabel = (p: string) => {
           <small class="text-secondary">Administración y control de proveedores de bienes y servicios</small>
         </div>
         <button
-          class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2"
+          class="btn btn-primary px-4 d-flex align-items-center gap-2"
           @click="openCreateProvider"
         >
           <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
@@ -2505,49 +2485,26 @@ const paymentLabel = (p: string) => {
                 </button>
               </td>
               <td class="text-end">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openViewProvider(p)">
-                        <iconify-icon icon="solar:eye-line-duotone" class="fs-5 text-info"></iconify-icon>
-                        <span>Ver Detalle</span>
-                      </a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditProvider(p)">
-                        <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar</span>
-                      </a>
-                    </li>
-                    <li>
-                      <hr class="dropdown-divider">
-                      <a
-                        class="dropdown-item py-2"
-                        :class="[p.estado === 'activo' ? 'text-danger' : 'text-success', { disabled: actionProcessingId === p.id }]"
-                        href="javascript:void(0)"
-                        @click="handleToggleProviderStatus(p)"
-                      >
-                        <span v-if="actionProcessingId === p.id" class="spinner-grow spinner-grow-sm text-warning" role="status"></span>
-                        <iconify-icon
-                          v-else
-                          :icon="p.estado === 'activo' ? 'solar:pause-circle-line-duotone' : 'solar:play-circle-line-duotone'"
-                          class="fs-5"
-                        ></iconify-icon>
-                        <span>{{ p.estado === 'activo' ? 'Desactivar' : 'Activar' }}</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',                      onClick: () => openViewProvider(p),
+                    },
+                    {
+                      label: 'Editar',
+                      icon: 'solar:pen-2-line-duotone',                      onClick: () => openEditProvider(p),
+                    },
+                    { divider: true },
+                    {
+                      label: p.estado === 'activo' ? 'Desactivar' : 'Activar',
+                      icon: p.estado === 'activo' ? 'solar:pause-circle-line-duotone' : 'solar:play-circle-line-duotone',
+                      itemClass: p.estado === 'activo' ? 'text-danger' : 'text-success',
+                      disabled: actionProcessingId === p.id,
+                      onClick: () => handleToggleProviderStatus(p),
+                    },
+                  ]"
+                />
               </td>
             </tr>
           </tbody>
@@ -2568,7 +2525,7 @@ const paymentLabel = (p: string) => {
           <small class="text-secondary">Gestión de asesores comerciales y comisiones de venta</small>
         </div>
         <button
-          class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2"
+          class="btn btn-primary px-4 d-flex align-items-center gap-2"
           @click="openCreateSeller"
         >
           <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
@@ -2810,49 +2767,26 @@ const paymentLabel = (p: string) => {
                 </button>
               </td>
               <td class="text-end">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openViewSeller(s)">
-                        <iconify-icon icon="solar:eye-line-duotone" class="fs-5 text-info"></iconify-icon>
-                        <span>Ver Detalle</span>
-                      </a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditSeller(s)">
-                        <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar</span>
-                      </a>
-                    </li>
-                    <li>
-                      <hr class="dropdown-divider">
-                      <a
-                        class="dropdown-item py-2"
-                        :class="[s.estado === 'activo' ? 'text-danger' : 'text-success', { disabled: actionProcessingId === s.id }]"
-                        href="javascript:void(0)"
-                        @click="handleToggleSellerStatus(s)"
-                      >
-                        <span v-if="actionProcessingId === s.id" class="spinner-grow spinner-grow-sm text-warning" role="status"></span>
-                        <iconify-icon
-                          v-else
-                          :icon="s.estado === 'activo' ? 'solar:pause-circle-line-duotone' : 'solar:play-circle-line-duotone'"
-                          class="fs-5"
-                        ></iconify-icon>
-                        <span>{{ s.estado === 'activo' ? 'Desactivar' : 'Activar' }}</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',                      onClick: () => openViewSeller(s),
+                    },
+                    {
+                      label: 'Editar',
+                      icon: 'solar:pen-2-line-duotone',                      onClick: () => openEditSeller(s),
+                    },
+                    { divider: true },
+                    {
+                      label: s.estado === 'activo' ? 'Desactivar' : 'Activar',
+                      icon: s.estado === 'activo' ? 'solar:pause-circle-line-duotone' : 'solar:play-circle-line-duotone',
+                      itemClass: s.estado === 'activo' ? 'text-danger' : 'text-success',
+                      disabled: actionProcessingId === s.id,
+                      onClick: () => handleToggleSellerStatus(s),
+                    },
+                  ]"
+                />
               </td>
             </tr>
           </tbody>
@@ -2865,21 +2799,12 @@ const paymentLabel = (p: string) => {
     <!-- ============================================================= -->
     <div v-if="showCustomerModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card card bg-navy-card border border-secondary-subtle rounded-4 p-4 shadow-sm">
-        <div class="d-flex justify-content-between align-items-center pb-3 border-bottom border-dark-subtle mb-3">
-          <div class="d-flex align-items-center gap-2">
-            <span class="p-2 bg-primary-subtle text-primary rounded-3">
-              <iconify-icon :icon="isReadOnly ? 'solar:eye-line-duotone' : isEditMode ? 'solar:pen-new-square-line-duotone' : 'solar:user-plus-line-duotone'" class="fs-5"></iconify-icon>
-            </span>
-            <h5 class="fw-bold text-white mb-0">
-              {{ isReadOnly ? 'Detalle de Cliente' : isEditMode ? 'Editar Cliente' : 'Registrar Nuevo Cliente' }}
-            </h5>
-            <span v-if="isReadOnly" class="badge-readonly">Solo Lectura</span>
-          </div>
-          <button v-if="!isReadOnly" type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="closeContactForms">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-            <span>Volver</span>
-          </button>
-        </div>
+        <FormHeader
+          badge="CONTACTOS • CLIENTES"
+          :title="isReadOnly ? 'Detalle de Cliente' : isEditMode ? 'Editar Cliente' : 'Registrar Nuevo Cliente'"
+          :is-read-only="isReadOnly"
+          @back="closeContactForms"
+        />
 
         <form @submit.prevent="saveCustomer">
           <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
@@ -3020,21 +2945,12 @@ const paymentLabel = (p: string) => {
     <!-- ============================================================= -->
     <div v-if="showProviderModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card card bg-navy-card border border-secondary-subtle rounded-4 p-4 shadow-sm">
-        <div class="d-flex justify-content-between align-items-center pb-3 border-bottom border-dark-subtle mb-3">
-          <div class="d-flex align-items-center gap-2">
-            <span class="p-2 bg-warning-subtle text-warning rounded-3">
-              <iconify-icon :icon="isReadOnly ? 'solar:eye-line-duotone' : isEditMode ? 'solar:pen-new-square-line-duotone' : 'solar:box-minimalistic-line-duotone'" class="fs-5"></iconify-icon>
-            </span>
-            <h5 class="fw-bold text-white mb-0">
-              {{ isReadOnly ? 'Detalle de Proveedor' : isEditMode ? 'Editar Proveedor' : 'Registrar Nuevo Proveedor' }}
-            </h5>
-            <span v-if="isReadOnly" class="badge-readonly">Solo Lectura</span>
-          </div>
-          <button v-if="!isReadOnly" type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="closeContactForms">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-            <span>Volver</span>
-          </button>
-        </div>
+        <FormHeader
+          badge="CONTACTOS • PROVEEDORES"
+          :title="isReadOnly ? 'Detalle de Proveedor' : isEditMode ? 'Editar Proveedor' : 'Registrar Nuevo Proveedor'"
+          :is-read-only="isReadOnly"
+          @back="closeContactForms"
+        />
 
         <form @submit.prevent="saveProvider">
           <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
@@ -3200,21 +3116,12 @@ const paymentLabel = (p: string) => {
     <!-- ============================================================= -->
     <div v-if="showSellerModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card card bg-navy-card border border-secondary-subtle rounded-4 p-4 shadow-sm">
-        <div class="d-flex justify-content-between align-items-center pb-3 border-bottom border-dark-subtle mb-3">
-          <div class="d-flex align-items-center gap-2">
-            <span class="p-2 bg-success-subtle text-success rounded-3">
-              <iconify-icon :icon="isReadOnly ? 'solar:eye-line-duotone' : isEditMode ? 'solar:pen-new-square-line-duotone' : 'solar:user-id-line-duotone'" class="fs-5"></iconify-icon>
-            </span>
-            <h5 class="fw-bold text-white mb-0">
-              {{ isReadOnly ? 'Detalle de Vendedor' : isEditMode ? 'Editar Vendedor' : 'Registrar Nuevo Vendedor' }}
-            </h5>
-            <span v-if="isReadOnly" class="badge-readonly">Solo Lectura</span>
-          </div>
-          <button v-if="!isReadOnly" type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="closeContactForms">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-            <span>Volver</span>
-          </button>
-        </div>
+        <FormHeader
+          badge="CONTACTOS • VENDEDORES"
+          :title="isReadOnly ? 'Detalle de Vendedor' : isEditMode ? 'Editar Vendedor' : 'Registrar Nuevo Vendedor'"
+          :is-read-only="isReadOnly"
+          @back="closeContactForms"
+        />
 
         <form @submit.prevent="saveSeller">
           <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
@@ -3389,61 +3296,5 @@ const paymentLabel = (p: string) => {
   border: 1px solid var(--border-subtle) !important;
   box-shadow: 0 4px 20px var(--bg-surface-hover) !important;
   color: var(--text-secondary) !important;
-}
-
-.hover-tab {
-  transition: all 0.2s ease;
-}
-
-.hover-tab:hover {
-  background-color: var(--bg-surface-hover);
-  color: var(--text-inverse) !important;
-}
-
-/* Modales personalizados */
-.modal-backdrop-custom {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: var(--bg-backdrop);
-  backdrop-filter: blur(4px);
-  z-index: 1050;
-  padding: 1rem;
-}
-
-.modal-dialog-custom {
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 10px 40px var(--bg-backdrop);
-  animation: scaleUp 0.2s ease-out;
-}
-
-@keyframes scaleUp {
-  from {
-    transform: scale(0.95);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-/* Formularios de registro/edición como página (no modal): al abrirse reemplazan al listado */
-.form-open > :not(.form-page):not(.keep-in-form) {
-  display: none !important;
-}
-.form-page {
-  width: 100%;
-  scroll-margin-top: 110px; /* deja libre la barra superior fija */
-}
-.form-page-card {
-  max-width: none;
-  margin: 0 auto;
-}
-.form-page-card-lg {
-  max-width: none;
 }
 </style>

@@ -17,7 +17,7 @@
         </p>
       </div>
 
-      <button type="button" class="btn btn-outline-secondary rounded-pill px-4 d-flex align-items-center gap-1" @click="$emit('close')">
+      <button type="button" class="btn btn-outline-secondary px-4 d-flex align-items-center gap-1" @click="$emit('close')">
         <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
         <span>Volver a Inscripciones</span>
       </button>
@@ -81,7 +81,7 @@
           <span>Nómina a Inscribir ({{ rows.length }} futbolistas)</span>
         </h5>
 
-        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 d-flex align-items-center gap-1" @click="addRow">
+        <button type="button" class="btn btn-sm btn-primary px-3 d-flex align-items-center gap-1" @click="addRow">
           <iconify-icon icon="solar:user-plus-bold" class="fs-5"></iconify-icon>
           <span>+ Agregar Futbolista a la Fila</span>
         </button>
@@ -163,12 +163,12 @@
 
     <!-- Botonera de Guardado -->
     <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top" v-if="selectedTeamRegId">
-      <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="$emit('close')">
+      <button type="button" class="btn btn-outline-secondary px-4" @click="$emit('close')">
         Cancelar
       </button>
       <button
         type="button"
-        class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2"
+        class="btn btn-primary px-4 fw-semibold d-flex align-items-center gap-2"
         :disabled="saving || rows.length === 0"
         @click="submitMass"
       >

@@ -554,7 +554,7 @@ onUnmounted(() => {
 
           <button
             type="button"
-            class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3"
+            class="btn btn-outline-secondary d-flex align-items-center gap-1 px-3"
             @click="backToList"
           >
             <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
@@ -648,7 +648,7 @@ onUnmounted(() => {
 
               <!-- Nota informativa sobre secuencias -->
               <div v-if="!editingPoint" class="col-12">
-                <div class="p-3 rounded-3 bg-body-secondary border border-secondary-subtle small text-muted">
+                <div class="p-3 rounded-3 small" style="background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-secondary);">
                   <iconify-icon icon="solar:info-circle-line-duotone" class="text-info me-1 fs-4 align-middle"></iconify-icon>
                   <span>
                     Al registrar este punto de emisión, el sistema insertará automáticamente el detalle de 4 secuencias:
@@ -712,7 +712,7 @@ onUnmounted(() => {
 
           <button
             type="button"
-            class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3"
+            class="btn btn-outline-secondary d-flex align-items-center gap-1 px-3"
             @click="backToList"
           >
             <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
@@ -723,8 +723,7 @@ onUnmounted(() => {
         <div class="form-page-body">
           <!-- TÍTULO DE LA SECCIÓN IGUAL QUE EN LA IMAGEN DE REFERENCIA -->
           <div class="d-flex align-items-center gap-2 mb-3">
-            <span class="text-primary fs-4">•</span>
-            <h5 class="text-info fw-bold mb-0">Secuencias</h5>
+            <h5 class="fw-bold mb-0" style="color: var(--text-primary);">Secuencias</h5>
           </div>
 
           <!-- TABLA DE SECUENCIAS -->
@@ -766,7 +765,7 @@ onUnmounted(() => {
                     </td>
                     <td class="text-end">
                       <button
-                        class="btn btn-sm btn-primary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                        class="btn btn-sm btn-primary px-3 d-inline-flex align-items-center gap-1"
                         :disabled="savingSequenceId === seq.id || editingCorrelative[seq.id] === seq.correlative"
                         @click="saveSequenceCorrelative(seq)"
                         title="Guardar nuevo correlativo"
@@ -788,7 +787,7 @@ onUnmounted(() => {
             </small>
             <button
               type="button"
-              class="btn btn-outline-secondary rounded-pill px-4"
+              class="btn btn-outline-secondary px-4"
               @click="backToList"
             >
               Volver al Listado

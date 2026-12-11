@@ -10,6 +10,8 @@ import {
   type EmployeeCategoryItem,
 } from '@/services/hr.service'
 import { toast } from '@/utils/toastr'
+import FormHeader from '@/components/common/FormHeader.vue'
+import ActionMenu from '@/components/common/ActionMenu.vue'
 
 const authStore = useAuthStore()
 
@@ -33,6 +35,7 @@ const categoriesList = ref<EmployeeCategoryItem[]>([])
 // Modal / Formulario
 const isFormOpen = ref(false)
 const isEditing = ref(false)
+const isReadOnly = ref(false)
 const editingId = ref<number | null>(null)
 
 const form = ref({
@@ -67,6 +70,7 @@ const filteredCategories = computed(() => {
 
 const openCreate = () => {
   isEditing.value = false
+  isReadOnly.value = false
   editingId.value = null
   form.value = {
     name: '',
@@ -79,6 +83,7 @@ const openCreate = () => {
 
 const openEdit = (cat: EmployeeCategoryItem) => {
   isEditing.value = true
+  isReadOnly.value = false
   editingId.value = cat.id
   form.value = {
     name: cat.name,
@@ -89,7 +94,13 @@ const openEdit = (cat: EmployeeCategoryItem) => {
   isFormOpen.value = true
 }
 
+const openView = (cat: EmployeeCategoryItem) => {
+  openEdit(cat)
+  isReadOnly.value = true
+}
+
 const saveCategory = async () => {
+  if (isReadOnly.value) return
   if (!form.value.name.trim()) {
     toast.warning('Ingresa el nombre del cargo o categoría.', 'Requerido')
     return
@@ -241,33 +252,28 @@ onUnmounted(() => {
                   </span>
                 </td>
                 <td class="text-end">
-                  <div class="dropdown">
-                    <button
-                      class="btn btn-action-kebab"
-                      type="button"
-                      data-bs-toggle="dropdown"
-                      data-bs-display="static"
-                      aria-expanded="false"
-                      title="Acciones"
-                    >
-                      <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                      <li>
-                        <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEdit(cat)">
-                          <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Editar Cargo</span>
-                        </a>
-                      </li>
-                      <li><hr class="dropdown-divider"></li>
-                      <li>
-                        <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="onDelete(cat)">
-                          <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                          <span>Eliminar Cargo</span>
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
+                  <ActionMenu
+                    :items="[
+                      {
+                        label: 'Ver Detalle',
+                        icon: 'solar:eye-line-duotone',
+                        onClick: () => openView(cat),
+                      },
+                      {
+                        label: 'Editar Cargo',
+                        icon: 'solar:pen-new-square-line-duotone',
+                        onClick: () => openEdit(cat),
+                      },
+                      { divider: true },
+                      {
+                        label: 'Eliminar Cargo',
+                        icon: 'solar:trash-bin-trash-line-duotone',
+                        iconClass: 'text-danger',
+                        itemClass: 'text-danger',
+                        onClick: () => onDelete(cat),
+                      },
+                    ]"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -277,25 +283,20 @@ onUnmounted(() => {
     </template>
 
     <!-- Formulario en Página -->
-    <div v-if="isFormOpen" class="form-page">
+    <div v-if="isFormOpen" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card" style="max-width: 720px; margin: 0 auto;">
         <form @submit.prevent="saveCategory">
           <div class="form-card">
-            <div class="form-card-header d-flex justify-content-between align-items-center gap-3">
-              <div>
-                <h5 class="form-card-title">
-                  <iconify-icon icon="solar:diploma-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                  <span>{{ isEditing ? 'Editar Cargo' : 'Nuevo Cargo / Especialidad' }}</span>
-                </h5>
-                <p class="form-card-subtitle">Define el nombre del puesto, responsabilidades y comisión sugerida.</p>
-              </div>
-              <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-flex align-items-center gap-1" @click="isFormOpen = false">
-                <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-                <span>Volver</span>
-              </button>
-            </div>
+            <FormHeader
+              badge="RR.HH. • CARGOS Y ESPECIALIDADES"
+              :title="isReadOnly ? 'Detalle de Cargo' : isEditing ? 'Editar Cargo' : 'Nuevo Cargo / Especialidad'"
+              subtitle="Define el nombre del puesto, responsabilidades y comisión sugerida."
+              :is-read-only="isReadOnly"
+              @back="isFormOpen = false"
+            />
 
-            <div class="form-grid">
+            <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
+              <div class="form-grid">
               <div class="col-8">
                 <label class="form-label">Nombre del Cargo / Especialidad <span class="required-mark">*</span></label>
                 <input
@@ -329,14 +330,15 @@ onUnmounted(() => {
                   placeholder="Breve descripción de funciones y responsabilidades..."
                 ></textarea>
               </div>
-            </div>
+              </div>
+            </fieldset>
           </div>
 
           <div class="form-actions-bar">
             <button type="button" class="btn btn-outline-secondary" @click="isFormOpen = false">
-              Cancelar
+              {{ isReadOnly ? 'Volver' : 'Cancelar' }}
             </button>
-            <button type="submit" class="btn btn-primary" :disabled="saving">
+            <button v-if="!isReadOnly" type="submit" class="btn btn-primary" :disabled="saving">
               <span v-if="saving" class="spinner-border spinner-border-sm"></span>
               <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-5"></iconify-icon>
               <span>{{ isEditing ? 'Guardar Cambios' : 'Registrar Cargo' }}</span>

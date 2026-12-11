@@ -25,7 +25,7 @@
           <!-- BOTONES DE EXPORTACIÓN Y ACCIÓN -->
           <div class="d-flex flex-wrap align-items-center gap-2">
             <button
-              class="btn btn-outline-success rounded-pill px-3 py-2 d-flex align-items-center gap-2 fw-semibold"
+              class="btn btn-outline-success px-3 py-2 d-flex align-items-center gap-2 fw-semibold"
               @click="exportToExcel"
               :disabled="loading || !hasSearched || filteredRows.length === 0"
               title="Descargar reporte en formato Excel (.xls)"
@@ -35,7 +35,7 @@
             </button>
 
             <button
-              class="btn btn-primary rounded-pill px-3 py-2 d-flex align-items-center gap-2 fw-semibold"
+              class="btn btn-primary px-3 py-2 d-flex align-items-center gap-2 fw-semibold"
               @click="printReport"
               :disabled="loading || !hasSearched || filteredRows.length === 0"
               title="Imprimir informe oficial membretado"
@@ -165,7 +165,7 @@
         Selecciona el rango de fechas, sucursal o estado SRI en el panel superior y presiona <strong>Buscar / Procesar</strong> para generar el reporte.
       </p>
       <div>
-        <button class="btn btn-primary rounded-pill px-4 py-2 fw-bold d-inline-flex align-items-center gap-2" @click="consultReport" :disabled="loading">
+        <button class="btn btn-primary px-4 py-2 fw-bold d-inline-flex align-items-center gap-2" @click="consultReport" :disabled="loading">
           <iconify-icon icon="solar:magnifer-bold-duotone" class="fs-5"></iconify-icon>
           <span>Buscar / Procesar Ahora</span>
         </button>
@@ -178,7 +178,7 @@
         <ul class="nav nav-pills gap-2" role="tablist">
           <li class="nav-item">
             <button
-              class="nav-link rounded-pill px-3 py-2 fs-2 fw-semibold d-flex align-items-center gap-2"
+              class="nav-link px-3 py-2 fs-2 fw-semibold d-flex align-items-center gap-2"
               :class="{ active: currentTab === 'details' }"
               @click="currentTab = 'details'"
             >
@@ -188,7 +188,7 @@
           </li>
           <li class="nav-item">
             <button
-              class="nav-link rounded-pill px-3 py-2 fs-2 fw-semibold d-flex align-items-center gap-2"
+              class="nav-link px-3 py-2 fs-2 fw-semibold d-flex align-items-center gap-2"
               :class="{ active: currentTab === 'monthly' }"
               @click="currentTab = 'monthly'"
             >
@@ -198,7 +198,7 @@
           </li>
           <li class="nav-item">
             <button
-              class="nav-link rounded-pill px-3 py-2 fs-2 fw-semibold d-flex align-items-center gap-2"
+              class="nav-link px-3 py-2 fs-2 fw-semibold d-flex align-items-center gap-2"
               :class="{ active: currentTab === 'payments' }"
               @click="currentTab = 'payments'"
             >
@@ -208,7 +208,7 @@
           </li>
           <li class="nav-item">
             <button
-              class="nav-link rounded-pill px-3 py-2 fs-2 fw-semibold d-flex align-items-center gap-2"
+              class="nav-link px-3 py-2 fs-2 fw-semibold d-flex align-items-center gap-2"
               :class="{ active: currentTab === 'customers' }"
               @click="currentTab = 'customers'"
             >

@@ -1,47 +1,53 @@
 <template>
   <div
     id="main-wrapper"
-    :class="{ 'mini-sidebar': isMiniSidebar, 'show-sidebar': mobileSidebarOpen }"
+    :class="{
+      'mini-sidebar': isMiniSidebar && !isTopNavMode,
+      'show-sidebar': mobileSidebarOpen,
+      'top-nav-mode': isTopNavMode,
+    }"
   >
     <!-- TELÓN OSCURO DE FONDO EN MÓVIL (BACKDROP) -->
     <div
-      v-if="mobileSidebarOpen"
+      v-if="mobileSidebarOpen && !isTopNavMode"
       class="dark-transparent"
       @click="mobileSidebarOpen = false"
     ></div>
 
-    <!-- SIDEBAR -->
-    <aside class="left-sidebar with-vertical d-flex flex-column justify-content-between">
+    <!-- SIDEBAR VERTICAL (CUANDO visibleModules > 6 O <= 1024px) -->
+    <aside v-if="!isTopNavMode" class="left-sidebar with-vertical d-flex flex-column justify-content-between">
       
       <!-- HEADER DEL SIDEBAR (LOGO) -->
       <div class="d-flex flex-column flex-grow-1" style="min-height: 0;">
         <div class="brand-logo flex-shrink-0 d-flex align-items-center justify-content-between p-3 border-bottom border-translucent">
           <router-link to="/dashboard" class="text-nowrap logo-img d-flex align-items-center text-decoration-none" title="Ir al Dashboard" @click="handleSidebarNavClick('/dashboard')">
-            <img src="/controller/images/logos/logo-dark.svg" class="dark-logo" alt="Deskounta Logo" height="34" />
-            <img src="/controller/images/logos/logo-light.svg" class="light-logo" alt="Deskounta Logo" height="34" />
+            <BrandLogo size="sm" />
           </router-link>
           <button class="btn btn-link text-body p-0 d-xl-none" @click="mobileSidebarOpen = false">
             <iconify-icon icon="solar:close-circle-line-duotone" class="fs-6"></iconify-icon>
           </button>
         </div>
 
-        <!-- LISTA DE NAVEGACIÓN -->
+        <!-- LISTA DE NAVEGACIÓN AGRUPADA -->
         <div class="scroll-sidebar px-2 py-2 flex-grow-1" style="min-height: 0; overflow-y: auto;">
           <nav class="sidebar-nav">
             <ul id="sidebarnav" class="mb-0 list-unstyled">
+              <template v-for="section in groupedSidebarSections" :key="section.label">
+                <li class="nav-small-cap mt-2 mb-1 px-2">
+                  <span class="hide-menu sidebar-section-label">{{ section.label }}</span>
+                </li>
 
-              <!-- MÓDULOS OPERATIVOS DINÁMICOS -->
-              <template v-if="operationalModules.length > 0">
                 <li
-                  v-for="mod in operationalModules"
+                  v-for="mod in section.modules"
                   :key="mod.code"
                   class="sidebar-item"
                 >
                   <!-- CASO A: MÓDULO CON SUBMÓDULOS (ACORDEÓN) -->
-                  <template v-if="mod.children && mod.children.length > 0">
+                  <template v-if="getModuleChildren(mod).length > 0">
                     <a
                       href="javascript:void(0)"
                       class="sidebar-link has-arrow"
+                      :class="{ 'active-menu': isModuleActive(mod) }"
                       @click="toggleModule(mod.code)"
                     >
                       <span class="aside-icon">
@@ -82,7 +88,7 @@
                     <router-link
                       :to="getDirectModuleUrl(mod)"
                       class="sidebar-link"
-                      :class="{ active: route.path === getDirectModuleUrl(mod) || route.path.startsWith(getDirectModuleUrl(mod) + '/') }"
+                      :class="{ 'active-menu': isModuleActive(mod) }"
                       @click="handleSidebarNavClick(getDirectModuleUrl(mod))"
                     >
                       <span class="aside-icon">
@@ -93,55 +99,6 @@
                   </template>
                 </li>
               </template>
-
-              <!-- MÓDULOS DE SISTEMA / CONFIGURACIÓN DINÁMICOS -->
-              <template v-if="systemModules.length > 0">
-                <li
-                  v-for="mod in systemModules"
-                  :key="mod.code"
-                  class="sidebar-item"
-                >
-                  <a
-                    href="javascript:void(0)"
-                    class="sidebar-link has-arrow"
-                    @click="toggleModule(mod.code)"
-                  >
-                    <span class="aside-icon">
-                      <iconify-icon :icon="mod.icon || 'solar:settings-line-duotone'" class="fs-5"></iconify-icon>
-                    </span>
-                    <span class="hide-menu">{{ mod.description }}</span>
-                    <iconify-icon
-                      v-if="mod.children && mod.children.length > 0"
-                      icon="solar:alt-arrow-right-line-duotone"
-                      class="fs-3 ms-auto arrow-toggle-icon"
-                      :class="{ 'is-rotated': isOpen(mod.code) }"
-                    ></iconify-icon>
-                  </a>
-
-                  <ul
-                    v-if="getModuleChildren(mod).length > 0"
-                    v-show="isOpen(mod.code)"
-                    class="list-unstyled ps-2 pt-0 mb-1 first-level"
-                  >
-                    <li
-                      v-for="sub in getModuleChildren(mod)"
-                      :key="sub.code"
-                      class="sidebar-item"
-                    >
-                      <router-link
-                        :to="sub.url"
-                        class="sidebar-sublink"
-                        :class="{ active: isSubActive(sub.url) }"
-                        @click="handleSidebarNavClick(sub.url)"
-                      >
-                        <span class="sidebar-icon"></span>
-                        <span class="hide-menu">{{ sub.description }}</span>
-                      </router-link>
-                    </li>
-                  </ul>
-                </li>
-              </template>
-
             </ul>
           </nav>
         </div>
@@ -151,12 +108,44 @@
 
     <!-- ÁREA PRINCIPAL: HEADER + CONTENIDO -->
     <div class="page-wrapper flex-grow-1 d-flex flex-column" style="min-height: 100dvh;">
-      
-      <!-- CONTENIDO DE LA VISTA CON HEADER SPIKE FLOTANTE -->
-      <div class="body-wrapper flex-grow-1 d-flex flex-column p-2 p-md-3">
-        
-        <!-- HEADER SUPERIOR CONECTADO -->
+      <!-- EN MODO HORIZONTAL: HEADER + SUB-BARRA INTEGRADOS A ANCHO COMPLETO -->
+      <template v-if="isTopNavMode">
         <AppHeader
+          :top-nav-mode="isTopNavMode"
+          :modules="visibleModules"
+          :active-module-code="activeModule?.code || ''"
+          @select-module="handleSelectTopModule"
+          @toggle-sidebar="toggleSidebar"
+          @open-customizer="customizerRef?.openDrawer()"
+        />
+
+        <nav
+          v-if="activeModuleSubItems.length > 0"
+          class="top-subnav-bar d-flex align-items-center gap-1"
+          aria-label="Submódulos"
+        >
+          <router-link
+            v-for="sub in activeModuleSubItems"
+            :key="sub.code"
+            :to="sub.url"
+            class="top-subnav-link"
+            :class="{ active: isSubActive(sub.url) }"
+            @click="handleSidebarNavClick(sub.url)"
+          >
+            <span>{{ sub.description }}</span>
+          </router-link>
+        </nav>
+      </template>
+
+      <!-- CONTENIDO DE LA VISTA -->
+      <div class="body-wrapper flex-grow-1 d-flex flex-column p-2 p-md-3">
+        <!-- HEADER SUPERIOR EN MODO SIDEBAR -->
+        <AppHeader
+          v-if="!isTopNavMode"
+          :top-nav-mode="false"
+          :modules="visibleModules"
+          :active-module-code="activeModule?.code || ''"
+          @select-module="handleSelectTopModule"
           @toggle-sidebar="toggleSidebar"
           @open-customizer="customizerRef?.openDrawer()"
         />
@@ -167,7 +156,6 @@
 
         <AppFooter />
       </div>
-
     </div>
 
     <!-- PANEL LATERAL DE APARIENCIA (CUSTOMIZER ESTILO SPIKE ADMIN) -->
@@ -186,6 +174,7 @@ import { useRouter, useRoute } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
 import AppFooter from '@/components/AppFooter.vue'
 import AppCustomizer from '@/components/AppCustomizer.vue'
+import BrandLogo from '@/components/common/BrandLogo.vue'
 import { useAuthStore } from '@/stores/auth.store'
 
 import { resolveAvatarUrl } from '@/utils/avatar'
@@ -197,6 +186,8 @@ const authStore = useAuthStore()
 const customizerRef = ref<InstanceType<typeof AppCustomizer> | null>(null)
 const isMiniSidebar = ref(false)
 const mobileSidebarOpen = ref(false)
+const MAX_TOP_MODULES = 6
+const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1280)
 
 const handleSidebarNavClick = (url?: string) => {
   mobileSidebarOpen.value = false
@@ -254,6 +245,72 @@ const systemModules = computed(() => {
       m.children &&
       m.children.length > 0
   )
+})
+
+const visibleModules = computed(() => [...operationalModules.value, ...systemModules.value])
+
+const isTopNavMode = computed(
+  () => visibleModules.value.length > 0 && visibleModules.value.length <= MAX_TOP_MODULES && viewportWidth.value > 1024
+)
+
+const isModuleActive = (mod: any): boolean => {
+  const children = getModuleChildren(mod)
+  if (children.length > 0) {
+    return children.some((sub: any) => isSubActive(sub.url))
+  }
+  const directUrl = getDirectModuleUrl(mod).toLowerCase()
+  const currentPath = route.path.toLowerCase()
+  return currentPath === directUrl || currentPath.startsWith(`${directUrl}/`)
+}
+
+const activeModule = computed(() => visibleModules.value.find((m) => isModuleActive(m)) || null)
+
+const activeModuleSubItems = computed(() => {
+  if (!activeModule.value) return []
+  return getModuleChildren(activeModule.value)
+})
+
+const handleSelectTopModule = (mod: any) => {
+  const children = getModuleChildren(mod)
+  const targetUrl = children.length > 0 ? children[0].url : getDirectModuleUrl(mod)
+  if (targetUrl) {
+    handleSidebarNavClick(targetUrl)
+    router.push(targetUrl)
+  }
+}
+
+const groupedSidebarSections = computed(() => {
+  const principal: any[] = []
+  const operations: any[] = []
+  const management: any[] = []
+  const system: any[] = []
+
+  for (const mod of visibleModules.value) {
+    const desc = (mod.description || '').toLowerCase()
+    if (mod.code === 'MOD-006' || desc.includes('configuraci')) {
+      system.push(mod)
+    } else if (mod.code === 'MOD-007' || desc.includes('reporte') || desc.includes('dashboard') || desc.includes('inicio')) {
+      principal.push(mod)
+    } else if (
+      mod.code === 'MOD-HR' ||
+      desc.includes('talento') ||
+      desc.includes('rrhh') ||
+      desc.includes('emplead') ||
+      desc.includes('contab') ||
+      desc.includes('finanz')
+    ) {
+      management.push(mod)
+    } else {
+      operations.push(mod)
+    }
+  }
+
+  return [
+    { label: 'PRINCIPAL', modules: principal },
+    { label: 'OPERACIONES', modules: operations },
+    { label: 'GESTIÓN & FINANZAS', modules: management },
+    { label: 'SISTEMA', modules: system },
+  ].filter((sec) => sec.modules.length > 0)
 })
 
 const isSubActive = (subUrl: string) => {
@@ -551,6 +608,7 @@ const handlePopState = () => {
 
 const handleResize = () => {
   if (typeof window === 'undefined') return
+  viewportWidth.value = window.innerWidth
   if (window.innerWidth >= 1200) {
     mobileSidebarOpen.value = false
     document.body.setAttribute('data-sidebartype', isMiniSidebar.value ? 'mini-sidebar' : 'full')
@@ -615,8 +673,14 @@ const logout = () => {
 
 .active-menu {
   background-color: var(--color-primary-soft) !important;
-  color: var(--text-primary) !important;
-  border-left: 2px solid var(--color-primary);
+  color: var(--color-primary) !important;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.active-menu .hide-menu,
+.active-menu iconify-icon {
+  color: var(--color-primary) !important;
 }
 
 .hover-link:hover {
@@ -627,5 +691,76 @@ const logout = () => {
 .hover-sublink:hover {
   color: var(--text-primary) !important;
   background: var(--bg-surface-hover);
+}
+
+#main-wrapper.top-nav-mode,
+#main-wrapper.top-nav-mode .page-wrapper {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  box-sizing: border-box;
+}
+
+#main-wrapper.top-nav-mode .body-wrapper {
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 24px !important;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  #main-wrapper.top-nav-mode .body-wrapper {
+    padding: 12px !important;
+  }
+}
+
+.sidebar-section-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.top-subnav-bar {
+  width: 100%;
+  background: var(--bg-surface);
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 8px 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.top-subnav-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.top-subnav-link {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.top-subnav-link:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.top-subnav-link.active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 600;
 }
 </style>

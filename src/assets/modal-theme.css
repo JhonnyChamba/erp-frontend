@@ -192,6 +192,29 @@
   border-bottom-right-radius: var(--app-modal-radius);
 }
 
+:is(.app-modal-footer, .modal-footer, .modal-footer-custom, .crud-modal-footer):not(.px-0) :is(.btn-outline-secondary, .btn-secondary) {
+  background: transparent !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+:is(.app-modal-footer, .modal-footer, .modal-footer-custom, .crud-modal-footer):not(.px-0) :is(.btn-outline-secondary, .btn-secondary):hover {
+  background: var(--bg-surface-hover) !important;
+  border-color: var(--border-strong) !important;
+}
+
+:is(.app-modal-footer, .modal-footer, .modal-footer-custom, .crud-modal-footer):not(.px-0) .btn-primary {
+  background-color: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+  color: var(--text-inverse) !important;
+}
+
+:is(.app-modal-footer, .modal-footer, .modal-footer-custom, .crud-modal-footer):not(.px-0) .btn-danger {
+  background-color: var(--color-danger) !important;
+  border-color: var(--color-danger) !important;
+  color: var(--text-inverse) !important;
+}
+
 /* ---------- 9. Patrón 1: Modal de Detalle de Documento (.modal-lg) ---------- */
 .modal-meta-grid {
   display: grid;

@@ -43,6 +43,11 @@
   flex-wrap: wrap;
 }
 
+.crud-header-actions .btn {
+  height: 38px;
+  border-radius: 8px !important;
+}
+
 /* --------------------------------------------------------------------------
    2. Indicadores y Tarjetas KPI
    -------------------------------------------------------------------------- */
@@ -252,22 +257,25 @@
 }
 
 .crud-card-subtitle {
-  color: var(--color-primary);
-  font-size: 0.82rem;
-  font-weight: 500;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 400;
   display: block;
 }
 
 .crud-btn-new {
-  border-radius: 999px !important;
-  padding: 0.48rem 1.25rem !important;
+  border-radius: 8px !important;
+  height: 38px;
+  padding: 0 16px !important;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  font-weight: 600;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
   background-color: var(--color-primary) !important;
   border-color: var(--color-primary) !important;
-  color: var(--text-inverse) !important;
+  color: #ffffff !important;
 }
 
 .crud-btn-new:hover {
@@ -367,22 +375,23 @@
 
 .crud-btn-clear {
   height: 38px;
-  border-radius: 999px !important;
-  padding: 0 0.9rem !important;
+  border-radius: 8px !important;
+  padding: 0 16px !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  font-size: 0.82rem;
+  gap: 8px;
+  font-size: 0.875rem;
   font-weight: 500;
   background: transparent !important;
-  border: 1px solid transparent !important;
-  color: var(--text-secondary) !important;
-  transition: background-color 150ms ease, color 150ms ease;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .crud-btn-clear:hover {
   background-color: var(--bg-surface-hover) !important;
+  border-color: var(--border-strong) !important;
   color: var(--text-primary) !important;
 }
 
@@ -419,13 +428,35 @@
 /* --------------------------------------------------------------------------
    4.3 Formularios Estandarizados (.form-card, .form-grid, .form-actions-bar)
    -------------------------------------------------------------------------- */
-.form-card,
-.form-section {
+.form-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 14px;
   padding: 24px;
   margin-bottom: 1.25rem;
+}
+
+.form-section,
+.form-page .form-section,
+.form-page .form-section-card,
+.form-page .card-section {
+  background-color: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--border-subtle) !important;
+  border-radius: 0 !important;
+  padding: 1.25rem 0 0 0 !important;
+  margin-top: 1.25rem !important;
+  margin-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+.form-section:first-child,
+.form-page .form-section:first-child,
+.form-page .form-section-card:first-child,
+.form-page .card-section:first-child {
+  border-top: 0 !important;
+  padding-top: 0 !important;
+  margin-top: 0 !important;
 }
 
 .form-card-header,
@@ -551,31 +582,30 @@
 }
 
 .form-actions-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 30;
+  position: static;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 24px;
-  margin-top: 1.25rem;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  box-shadow: var(--shadow-md);
+  gap: 12px;
+  padding: 20px 0 0 0;
+  margin-top: 24px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .form-actions-bar .btn {
   height: 38px;
-  border-radius: 999px !important;
-  padding: 0 1.35rem !important;
-  font-weight: 600;
-  font-size: 0.85rem;
+  border-radius: 8px !important;
+  padding: 0 16px !important;
+  font-weight: 500;
+  font-size: 0.875rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 8px;
 }
 
 .form-actions-bar .btn-primary {
@@ -644,27 +674,18 @@
   .form-grid :is(input, select, textarea, .form-control, .form-select) {
     font-size: 16px !important;
   }
-
-  .form-actions-bar {
-    flex-direction: column-reverse;
-    align-items: stretch;
-    padding: 12px 16px;
-    border-radius: 14px 14px 0 0;
-  }
-
-  .form-actions-bar > :is(button, a, .btn) {
-    width: 100%;
-  }
 }
 
 .crud-btn-search {
-  height: var(--input-height);
-  border-radius: 999px !important;
-  padding: 0 1rem !important;
+  height: 38px;
+  border-radius: 8px !important;
+  padding: 0 16px !important;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  font-weight: 600;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
   border: 1px solid var(--color-primary) !important;
   color: var(--color-primary) !important;
   background: transparent !important;
@@ -701,7 +722,8 @@
   .crud-card > .table-responsive,
   .crud-table-card > .table-responsive,
   .table-card > .table-scroll,
-  .table-card > .table-responsive {
+  .table-card > .table-responsive,
+  .form-page-card .table-responsive {
     overflow: visible !important;
     max-height: none !important;
     min-height: unset !important;
@@ -709,14 +731,41 @@
   }
 }
 
-/* Tablas maestro-detalle dentro de formularios (.form-page-card):
-   crecen de forma natural sin barra de scroll vertical interna y permiten que
-   los menús desplegables (Select2) floten por fuera sin recortarse */
-.form-page-card .table-responsive {
-  min-height: unset !important;
-  max-height: none !important;
-  overflow: visible !important;
-  padding-bottom: 0 !important;
+@media (max-width: 768px) {
+  .form-page-card .table-responsive,
+  .form-page-card .table-scroll,
+  .form-page .table-scroll-mobile {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: unset !important;
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    padding-bottom: 0.5rem !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .form-page .nav-pills {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    width: 100% !important;
+    gap: 6px !important;
+  }
+
+  .form-page .btn-add-detail-row {
+    width: 100%;
+    min-height: 38px;
+    justify-content: center;
+  }
+
+  .form-page .input-group {
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .form-page .input-group > .form-control {
+    min-width: 0 !important;
+  }
 }
 
 .form-page-card .table thead,
@@ -760,8 +809,43 @@
   display: none !important;
 }
 
+fieldset,
+form,
+.form-body,
+.form-section {
+  min-width: 0 !important;
+  min-inline-size: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.table-scroll-mobile {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  display: block;
+  -webkit-overflow-scrolling: touch;
+}
+
+.form-page label,
+.form-page .form-label {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: var(--text-secondary) !important;
+  font-size: 0.8125rem !important;
+  font-weight: 500 !important;
+  margin-bottom: 6px !important;
+}
+
+.form-page :is(.section-divider, .form-section-title, .form-card-title) {
+  color: var(--text-primary) !important;
+}
+
 .form-page {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   animation: crudFadeIn 0.2s ease-in-out;
 }
 
@@ -808,11 +892,30 @@
 
 .form-page-header {
   display: flex;
+  flex-direction: row;
   justify-content: space-between;
   align-items: center;
+  gap: 1rem;
   padding: 1.25rem 1.5rem;
   border-bottom: 1px solid var(--border-subtle);
   background-color: var(--bg-surface-hover);
+}
+
+.form-header {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.form-page-header > :is(button, .btn, .btn-back),
+.form-header > :is(button, .btn, .btn-back),
+.form-page .form-card-header > :is(button, .btn, .btn-back),
+.form-page .app-modal-header > :is(button, .btn, .btn-back),
+.form-page .btn-back {
+  width: auto;
+  flex-shrink: 0;
 }
 
 .form-page-body {
@@ -1115,8 +1218,8 @@
   justify-content: center !important;
   border-radius: 8px !important;
   background-color: transparent !important;
-  border: 1px solid transparent !important;
-  color: var(--bs-secondary-color, var(--text-muted)) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
   box-shadow: none !important;
   transition: all 0.15s ease-in-out !important;
   cursor: pointer !important;
@@ -1143,7 +1246,7 @@
   display: none !important;
 }
 
-/* Efecto hover suave idéntico a soccerAdminEC */
+/* Efecto hover neutro y legible */
 .btn-action-kebab:hover,
 .btn-action-kebab:focus,
 .btn-action-kebab[aria-expanded="true"],
@@ -1159,9 +1262,9 @@
 .crud-table td>.dropdown>.btn.dropdown-toggle:hover,
 .crud-table td>.dropdown>.btn.dropdown-toggle:focus,
 .crud-table td>.dropdown>.btn.dropdown-toggle[aria-expanded="true"] {
-  background-color: var(--bg-surface-hover) !important;
-  color: var(--bg-surface) !important;
-  border-color: var(--bg-surface-hover) !important;
+  background-color: var(--bg-app) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-strong, var(--border-subtle)) !important;
 }
 
 [data-bs-theme='light'] .btn-action-kebab:hover,
@@ -1538,8 +1641,8 @@
 .btn-save-action {
   background-color: var(--color-primary) !important;
   border-color: var(--color-primary) !important;
-  color: var(--bg-surface) !important;
-  box-shadow: 0 2px 4px var(--color-primary-soft) !important;
+  color: var(--text-inverse) !important;
+  box-shadow: none !important;
 }
 
 .form-page-footer .btn-primary:hover,
@@ -1547,13 +1650,26 @@
 .btn-save-action:hover {
   background-color: var(--color-primary-hover) !important;
   border-color: var(--color-primary-hover) !important;
-  box-shadow: 0 4px 8px var(--color-primary-soft) !important;
+  box-shadow: none !important;
   transform: translateY(-1px);
 }
 
 .form-page-footer .btn-outline-secondary,
-.form-actions .btn-outline-secondary {
-  border-color: var(--border-subtle) !important;
+.form-actions .btn-outline-secondary,
+.form-actions-bar .btn-outline-secondary,
+.form-page .btn-back {
+  background: transparent !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+.form-page-footer .btn-outline-secondary:hover,
+.form-actions .btn-outline-secondary:hover,
+.form-actions-bar .btn-outline-secondary:hover,
+.form-page .btn-back:hover {
+  background: var(--bg-surface-hover) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text-primary) !important;
 }
 
 /* ==========================================================================
@@ -1578,9 +1694,9 @@
   .invoices-page,
   .contacts-page,
   .inventory-page {
-    padding: 0.55rem !important;
+    padding: 0 !important;
     overflow-x: hidden;
-    max-width: 100vw;
+    max-width: 100%;
   }
 
   /* Títulos y subtítulos de formularios: fluidos en móvil */
@@ -1867,18 +1983,64 @@
   }
 
   /* Modales y Formularios en Página / Card */
-  .crud-modal-card,
-  .modal-card-custom,
-  .form-page-card {
+  .form-page,
+  .form-page-card,
+  .form-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    overflow-x: clip !important;
+  }
+
+  .form-page-card,
+  .modal-card-custom {
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
-    max-height: 94vh !important;
+    max-height: none !important;
     border-radius: 14px !important;
   }
 
-  .form-page-header {
+  .form-page-header,
+  .form-page .app-modal-header {
     padding: 0.85rem 1rem !important;
+  }
+
+  .form-page-header,
+  .form-header,
+  .form-page .form-card-header,
+  .form-page .app-modal-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  .form-page-header > div,
+  .form-header > div,
+  .form-page .form-card-header > div,
+  .form-page .app-modal-header > div {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .form-page-header > :is(button, .btn, .btn-back),
+  .form-header > :is(button, .btn, .btn-back),
+  .form-page .form-card-header > :is(button, .btn, .btn-back),
+  .form-page .app-modal-header > :is(button, .btn, .btn-back),
+  .form-page .btn-back {
+    width: 100% !important;
+    min-height: 38px !important;
+    border-radius: 8px !important;
+    display: inline-flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
   }
 
   .form-page-body {
@@ -1899,17 +2061,30 @@
 
   /* Botonera de pie apilada para toques cómodos con el pulgar */
   .form-page-footer,
-  .form-actions {
+  .form-actions,
+  .form-actions-bar {
+    display: flex !important;
     flex-direction: column-reverse !important;
     align-items: stretch !important;
-    gap: 0.5rem !important;
-    padding: 0.85rem 1rem !important;
+    gap: 10px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 16px 0 0 0 !important;
+    margin-top: 20px !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-top: 1px solid var(--border-subtle) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    position: static !important;
   }
 
   .form-page-footer .btn,
-  .form-actions .btn {
+  .form-actions .btn,
+  .form-actions-bar .btn {
     width: 100% !important;
     justify-content: center !important;
+    text-align: center !important;
     min-height: 40px !important;
     font-size: 0.85rem !important;
   }
@@ -2045,4 +2220,114 @@ input[type="number"] {
 .stat-kpi-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px var(--bg-surface-hover);
+}
+
+/* ==========================================================================
+   Franja de 4 KPIs compactos + Pestañas Segmentadas para Listados CRUD
+   ========================================================================== */
+.crud-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.crud-kpi-tile {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.crud-kpi-tile-label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.crud-kpi-tile-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.crud-kpi-tile-value.is-success {
+  color: var(--color-success);
+}
+
+.crud-kpi-tile-value.is-warning {
+  color: var(--color-warning);
+}
+
+.crud-kpi-tile-value.is-danger {
+  color: var(--color-danger);
+}
+
+.crud-kpi-tile-value.is-primary {
+  color: var(--color-primary);
+}
+
+.crud-segmented-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+.crud-segmented-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.crud-segmented-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.crud-segmented-tab:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.crud-segmented-tab.active {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .crud-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .crud-segmented-tabs {
+    width: 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  .crud-kpi-strip {
+    grid-template-columns: 1fr;
+  }
 }

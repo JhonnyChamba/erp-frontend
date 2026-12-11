@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
 import { toast } from '@/utils/toastr'
+import { calculateDocumentTotals } from '@/utils/tax-calculation'
 import {
   getInvoices,
   createInvoice,
@@ -34,6 +35,8 @@ import {
 } from '@/services/emission-points.service'
 import { getDocumentTypes, type DocumentTypeItem } from '@/services/document-types.service'
 import SriResponseModal from '@/components/common/SriResponseModal.vue'
+import FormHeader from '@/components/common/FormHeader.vue'
+import ActionMenu from '@/components/common/ActionMenu.vue'
 import { printRideDoc, fetchRideIssuer } from '@/utils/sri-ride'
 import { todayLocalISO, toLocalISODate } from '@/utils/local-date'
 
@@ -340,13 +343,45 @@ const customerFilterOptions = computed(() => [
 ])
 
 const statusFilterOptions = [
-  { value: 'TODOS', label: 'Todos' },
-  { value: 'AUTHORIZED', label: 'Autorizadas SRI' },
+  { value: 'TODOS', label: 'Todas' },
+  { value: 'AUTHORIZED', label: 'Autorizadas' },
+  { value: 'NOT_SENT', label: 'Pendientes' },
+  { value: 'RETURNED', label: 'Rechazadas' },
   { value: 'ISSUED', label: 'Emitidas / Válidas' },
-  { value: 'RETURNED', label: 'Devueltas / Rechazadas SRI' },
-  { value: 'NOT_SENT', label: 'Pendientes de envío SRI' },
   { value: 'CANCELED', label: 'Anuladas' },
 ]
+
+const invoiceQuickTabs = [
+  { value: 'TODOS', label: 'Todas' },
+  { value: 'AUTHORIZED', label: 'Autorizadas' },
+  { value: 'NOT_SENT', label: 'Pendientes' },
+  { value: 'RETURNED', label: 'Rechazadas' },
+]
+
+const invoiceKpis = computed(() => {
+  const now = new Date()
+  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  let monthTotal = 0
+  let authorizedCount = 0
+  let pendingCount = 0
+  let rejectedCount = 0
+
+  for (const inv of invoices.value) {
+    if (inv.status !== 'CANCELED' && String(inv.issue_date || '').startsWith(ym)) {
+      monthTotal += Number(inv.total || 0)
+    }
+    if (inv.status === 'CANCELED') continue
+    if (inv.sri_status === 'AUTHORIZED') {
+      authorizedCount++
+    } else if (inv.sri_status === 'RETURNED' || inv.sri_status === 'NOT_AUTHORIZED' || (inv.sri_status as string) === 'DEVUELTA') {
+      rejectedCount++
+    } else {
+      pendingCount++
+    }
+  }
+
+  return { monthTotal, authorizedCount, pendingCount, rejectedCount }
+})
 
 // Filtrar facturas
 const filteredInvoices = computed(() => {
@@ -390,46 +425,15 @@ const filteredInvoices = computed(() => {
 // Mismo cálculo que el backend (invoice.service.ts): IVA por línea con la tarifa de la línea, redondeado
 // a 2 decimales por línea; el total es la suma de bases más la suma de los IVA ya redondeados.
 const calculatedTotals = computed(() => {
-  let subtotalTaxable = 0
-  let subtotal0 = 0
-  let discountTotal = 0
-  let taxTotal = 0
-  const byRate = new Map<number, { base: number; tax: number }>()
-
-  for (const d of form.value.details) {
-    const qty = Number(d.quantity || 0)
-    const price = Number(d.unit_price || 0)
-    const disc = Number(d.discount || 0)
-    const rate = Number(d.tax_rate ?? 15)
-    const lineSubtotal = Math.max(0, qty * price - disc)
-    const lineTax = Number(((lineSubtotal * rate) / 100).toFixed(2))
-    discountTotal += disc
-    taxTotal += lineTax
-
-    if (rate > 0) {
-      subtotalTaxable += lineSubtotal
-      const group = byRate.get(rate) || { base: 0, tax: 0 }
-      group.base += lineSubtotal
-      group.tax += lineTax
-      byRate.set(rate, group)
-    } else {
-      subtotal0 += lineSubtotal
-    }
-  }
-
-  const grandTotal = Number((subtotalTaxable + subtotal0 + taxTotal).toFixed(2))
-
+  const totals = calculateDocumentTotals(form.value.details)
   return {
-    // Desglose por tarifa gravada real (15 %, 5 %...), de mayor a menor
-    taxedByRate: [...byRate.entries()]
-      .sort((a, b) => b[0] - a[0])
-      .map(([rate, g]) => ({ rate, base: Number(g.base.toFixed(2)), tax: Number(g.tax.toFixed(2)) })),
-    subtotalTaxable: Number(subtotalTaxable.toFixed(2)),
-    subtotal0: Number(subtotal0.toFixed(2)),
-    discountTotal: Number(discountTotal.toFixed(2)),
-    subtotalTotal: Number((subtotalTaxable + subtotal0).toFixed(2)),
-    taxTotal: Number(taxTotal.toFixed(2)),
-    grandTotal,
+    taxedByRate: totals.taxedByRate,
+    subtotalTaxable: totals.subtotalTaxable,
+    subtotal0: totals.subtotalZero,
+    discountTotal: totals.discountTotal,
+    subtotalTotal: totals.subtotalTotal,
+    taxTotal: totals.taxTotal,
+    grandTotal: totals.grandTotal,
   }
 })
 
@@ -1013,6 +1017,23 @@ const onSignInvoice = async (inv: InvoiceItem) => {
 // Envío al SRI (recepción + autorización) y consulta posterior cuando quedó "en proceso"
 const sendingSri = ref(false)
 
+const unifiedSriBadgeLabel = (inv: InvoiceItem) => {
+  if (inv.status === 'CANCELED') return 'Anulada'
+  if (inv.sri_status === 'AUTHORIZED' || inv.status === 'AUTHORIZED') return 'Autorizada'
+  if (inv.sri_status === 'NOT_AUTHORIZED' || inv.sri_status === 'RETURNED') return 'Rechazada'
+  return 'Pendiente'
+}
+
+const unifiedSriBadgeClass = (inv: InvoiceItem) => {
+  if (inv.status === 'CANCELED' || inv.sri_status === 'NOT_AUTHORIZED' || inv.sri_status === 'RETURNED') {
+    return 'bg-danger-subtle text-danger border-0'
+  }
+  if (inv.sri_status === 'AUTHORIZED' || inv.status === 'AUTHORIZED') {
+    return 'bg-success-subtle text-success border-0'
+  }
+  return 'bg-warning-subtle text-warning border-0'
+}
+
 const sriStatusLabel = (status?: string) => {
   switch (status) {
     case 'AUTHORIZED':
@@ -1401,29 +1422,41 @@ watch(() => route.path, () => {
 
     <!-- VISTA PRINCIPAL DE FACTURACIÓN ECUADOR -->
     <template v-else>
-      <div v-show="!isFormOpen" class="crud-card">
-        <div class="crud-card-header">
-          <div>
-            <h5 class="crud-card-title">
-              <iconify-icon icon="solar:document-text-line-duotone" class="fs-5"></iconify-icon>
-              <span>Facturas Electrónicas</span>
-            </h5>
-            <small class="crud-card-subtitle">Comprobantes emitidos y autorizados en el SRI</small>
-          </div>
-          <div class="d-flex align-items-center gap-2 flex-wrap">
-            <button class="btn btn-outline-secondary rounded-pill px-3 d-flex align-items-center gap-2" @click="showDailyCashModal = true" title="Cuadre y Cierre de Caja del Día">
-              <iconify-icon icon="solar:calculator-minimalistic-bold-duotone" class="fs-5"></iconify-icon>
-              <span>Cuadre de Caja</span>
-            </button>
-            <button class="btn crud-btn-new" @click="openCreateModal">
-              <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
-              <span>Nueva Factura</span>
-            </button>
-          </div>
+      <!-- Cabecera Estándar -->
+      <div v-show="!isFormOpen" class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <div>
+          <span class="crud-module-badge">VENTAS • COMPROBANTES</span>
+          <h2 class="crud-title mb-0 mt-1">Facturas Electrónicas</h2>
+          <p class="crud-subtitle mb-0">Comprobantes emitidos y autorizados en el SRI</p>
         </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <button type="button" class="btn btn-outline-secondary" @click="showDailyCashModal = true" title="Cuadre y Cierre de Caja del Día">
+            <iconify-icon icon="solar:calculator-minimalistic-bold-duotone" class="fs-5"></iconify-icon>
+            <span>Cuadre de Caja</span>
+          </button>
+          <button type="button" class="btn btn-primary" @click="openCreateModal">
+            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+            <span>Nueva Factura</span>
+          </button>
+        </div>
+      </div>
 
-        <!-- Barra de Filtros y Búsqueda -->
+      <div v-show="!isFormOpen" class="crud-card">
+        <!-- Pestañas Segmentadas + Buscador y Filtros Compactos -->
         <div class="crud-filters">
+          <div class="crud-segmented-tabs" role="tablist" aria-label="Filtrar por estado SRI">
+            <button
+              v-for="tab in invoiceQuickTabs"
+              :key="tab.value"
+              type="button"
+              class="crud-segmented-tab"
+              :class="{ active: statusFilter === tab.value }"
+              @click="statusFilter = tab.value"
+            >
+              {{ tab.label }}
+            </button>
+          </div>
+
           <div>
             <AppSelect2
               v-model="filterCustomerDoc"
@@ -1441,21 +1474,12 @@ watch(() => route.path, () => {
             @keyup.enter="loadData"
           />
 
-          <div>
-            <AppSelect2
-              v-model="statusFilter"
-              :options="statusFilterOptions"
-              placeholder="Todos"
-              search-placeholder="Buscar estado..."
-            />
-          </div>
-
           <div class="crud-filters-actions">
             <button
-              v-if="filterCustomerDoc || searchInvoice || statusFilter"
+              v-if="filterCustomerDoc || searchInvoice || statusFilter !== 'TODOS'"
               type="button"
               class="btn crud-btn-clear"
-              @click="filterCustomerDoc = ''; searchInvoice = ''; statusFilter = ''; loadData()"
+              @click="filterCustomerDoc = ''; searchInvoice = ''; statusFilter = 'TODOS'; loadData()"
             >
               <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
               <span>Limpiar</span>
@@ -1478,20 +1502,19 @@ watch(() => route.path, () => {
           <table class="crud-table app-table">
             <thead>
               <tr>
-                <th>No. Factura (SRI)</th>
+                <th>Comprobante</th>
                 <th>Fecha Emisión</th>
-                <th>Cliente / Razón Social</th>
-                <th>Identificación</th>
+                <th>Cliente</th>
                 <th class="text-end">Subtotal</th>
                 <th class="text-end">IVA</th>
                 <th class="text-end">Total</th>
-                <th class="text-center">Estado</th>
+                <th class="text-center">Estado SRI</th>
                 <th class="text-end">Acciones</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="loading">
-                <td colspan="9" class="text-center py-5">
+                <td colspan="8" class="text-center py-5">
                   <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
                     <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
                     <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
@@ -1501,170 +1524,106 @@ watch(() => route.path, () => {
                 </td>
               </tr>
               <tr v-else-if="filteredInvoices.length === 0">
-                <td colspan="9" class="text-center py-5 text-secondary">
+                <td colspan="8" class="text-center py-5 text-secondary">
                   <iconify-icon icon="solar:bill-cross-bold" class="display-5 mb-2 d-block"></iconify-icon>
-                  No se encontraron facturas registradas. Haz clic en <strong>+ Nueva Factura</strong> para emitir la primera.
+                  No se encontraron facturas registradas para este criterio.
                 </td>
               </tr>
               <tr v-for="inv in filteredInvoices" :key="inv.id">
                 <td>
-                  <span class="font-monospace fw-bold text-info">{{ inv.invoice_number }}</span>
-                  <div class="text-secondary small" title="Sucursal">{{ branchName(inv.branch_id) }}</div>
-                  <div v-if="inv.access_key" class="text-secondary small text-truncate" style="max-width: 180px;" :title="inv.access_key">
-                    Clave: {{ inv.access_key }}
+                  <div class="font-monospace" style="color: var(--text-primary); font-weight: 600;">
+                    <span class="badge bg-primary-subtle text-primary me-1">FACTURA</span>
+                    {{ inv.invoice_number }}
                   </div>
+                  <div class="text-secondary small">{{ branchName(inv.branch_id) }}</div>
                 </td>
                 <td>{{ inv.issue_date }}</td>
                 <td>
-                  <div class="fw-semibold text-white">{{ inv.customer_name }}</div>
-                  <small class="text-secondary">{{ inv.customer_address || 'Sin dirección' }}</small>
-                </td>
-                <td>
-                  <span class="badge bg-secondary-subtle text-light font-monospace">
-                    {{ inv.customer_id_number }}
-                  </span>
+                  <div class="fw-semibold" style="color: var(--text-primary);">{{ inv.customer_name }}</div>
+                  <small class="text-secondary font-monospace">{{ inv.customer_id_number }}</small>
                 </td>
                 <td class="text-end font-monospace">${{ formatNumber(inv.subtotal) }}</td>
                 <td class="text-end font-monospace">${{ formatNumber(inv.tax_total) }}</td>
-                <td class="text-end font-monospace fw-bold text-success fs-3">${{ formatNumber(inv.total) }}</td>
+                <td class="text-end font-monospace fs-3" style="color: var(--text-primary); font-weight: 600;">${{ formatNumber(inv.total) }}</td>
                 <td class="text-center">
-                  <span
-                    class="badge"
-                    :class="inv.status === 'CANCELED' ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-success-subtle text-success border border-success-subtle'"
-                  >
-                    {{ inv.status === 'CANCELED' ? 'Anulada' : inv.status === 'AUTHORIZED' ? 'Autorizada' : 'Emitida / Válida' }}
-                  </span>
-                  <span
-                    v-if="inv.sign_status === 'SIGNED' && inv.status !== 'CANCELED'"
-                    class="badge d-block mt-1"
-                    :class="sriStatusClass(inv.sri_status)"
-                    :title="(inv.sri_messages || []).map((m) => m.mensaje).join(' | ')"
-                    style="cursor: pointer;"
+                  <button
+                    type="button"
+                    class="badge cursor-pointer"
+                    :class="unifiedSriBadgeClass(inv)"
+                    :title="(inv.sri_messages || []).map((m) => m.mensaje).join(' | ') || 'Ver información del SRI'"
                     @click="openSriModalForInvoice(inv)"
                   >
-                    <iconify-icon icon="solar:info-circle-line-duotone" class="me-1"></iconify-icon>
-                    {{ sriStatusLabel(inv.sri_status) }}
-                  </span>
+                    {{ unifiedSriBadgeLabel(inv) }}
+                  </button>
                 </td>
                 <td class="text-end">
-                  <div class="dropdown">
-                    <button
-                      class="btn btn-action-kebab"
-                      type="button"
-                      data-bs-toggle="dropdown"
-                      data-bs-display="static"
-                      aria-expanded="false"
-                      title="Acciones"
-                    >
-                      <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                      <!-- Ver Detalle -->
-                      <li>
-                        <a class="dropdown-item py-2" href="javascript:void(0)" @click="openDetailModal(inv)">
-                          <iconify-icon icon="solar:eye-line-duotone" class="fs-5 text-info"></iconify-icon>
-                          <span>Ver Detalle Factura</span>
-                        </a>
-                      </li>
-
-                      <!-- Firmar XML -->
-                      <li v-if="inv.status === 'ISSUED' && inv.sign_status !== 'SIGNED'">
-                        <a
-                          class="dropdown-item py-2 text-warning"
-                          href="javascript:void(0)"
-                          :class="{ disabled: signingInvoiceId === inv.id }"
-                          @click="onSignInvoice(inv)"
-                        >
-                          <span v-if="signingInvoiceId === inv.id" class="spinner-grow spinner-grow-sm text-warning" role="status"></span>
-                          <iconify-icon v-else icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Firmar XML</span>
-                        </a>
-                      </li>
-
-                      <!-- Enviar al SRI -->
-                      <li v-if="inv.sign_status === 'SIGNED' && inv.status !== 'CANCELED' && (!inv.sri_status || inv.sri_status === 'NOT_SENT' || inv.sri_status === 'RETURNED' || inv.sri_status === 'NOT_AUTHORIZED')">
-                        <a
-                          class="dropdown-item py-2 text-primary"
-                          href="javascript:void(0)"
-                          :class="{ disabled: sendingSriInvoiceId === inv.id || sendingSri }"
-                          @click="onSendToSri(inv)"
-                        >
-                          <span v-if="sendingSriInvoiceId === inv.id" class="spinner-grow spinner-grow-sm text-primary" role="status"></span>
-                          <iconify-icon v-else icon="solar:plain-2-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                          <span>Enviar al SRI</span>
-                        </a>
-                      </li>
-
-                      <!-- Consultar SRI -->
-                      <li v-if="canCheckSri(inv)">
-                        <a
-                          class="dropdown-item py-2 text-warning"
-                          href="javascript:void(0)"
-                          :class="{ disabled: sendingSriInvoiceId === inv.id || sendingSri }"
-                          @click="onCheckSri(inv)"
-                        >
-                          <span v-if="sendingSriInvoiceId === inv.id" class="spinner-grow spinner-grow-sm text-warning" role="status"></span>
-                          <iconify-icon v-else icon="solar:refresh-circle-bold-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Consultar SRI</span>
-                        </a>
-                      </li>
-
-                      <!-- Descargar XML Firmado -->
-                      <li v-if="inv.sign_status === 'SIGNED'">
-                        <a
-                          class="dropdown-item py-2 text-success"
-                          href="javascript:void(0)"
-                          :class="{ disabled: downloadingXmlId === inv.id }"
-                          @click="downloadXml(inv)"
-                        >
-                          <span v-if="downloadingXmlId === inv.id" class="spinner-grow spinner-grow-sm text-success" role="status"></span>
-                          <iconify-icon v-else icon="solar:download-minimalistic-bold" class="fs-5 text-success"></iconify-icon>
-                          <span>Descargar XML Firmado</span>
-                        </a>
-                      </li>
-
-                      <li><hr class="dropdown-divider"></li>
-
-                      <!-- Imprimir RIDE A4 -->
-                      <li>
-                        <a class="dropdown-item py-2" href="javascript:void(0)" @click="onPrintA4(inv)">
-                          <iconify-icon icon="solar:printer-bold-duotone" class="fs-5 text-info"></iconify-icon>
-                          <span>Imprimir RIDE (A4)</span>
-                        </a>
-                      </li>
-
-                      <!-- Imprimir Ticket 80mm -->
-                      <li>
-                        <a class="dropdown-item py-2" href="javascript:void(0)" @click="onPrintTicket(inv)">
-                          <iconify-icon icon="solar:ticket-bold-duotone" class="fs-5 text-secondary"></iconify-icon>
-                          <span>Ticket Térmico (80mm)</span>
-                        </a>
-                      </li>
-
-                      <!-- Emitir Nota de Crédito -->
-                      <li v-if="canIssueCreditNote(inv)">
-                        <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="goToCreditNote(inv)">
-                          <iconify-icon icon="solar:bill-cross-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Emitir Nota de Crédito</span>
-                        </a>
-                      </li>
-
-                      <!-- Anular Factura -->
-                      <li v-if="canCancelInvoice(inv)">
-                        <hr class="dropdown-divider">
-                        <a
-                          class="dropdown-item py-2 text-danger"
-                          href="javascript:void(0)"
-                          :class="{ disabled: cancelingInvoiceId === inv.id }"
-                          @click="onCancelInvoice(inv)"
-                        >
-                          <span v-if="cancelingInvoiceId === inv.id" class="spinner-grow spinner-grow-sm text-danger" role="status"></span>
-                          <iconify-icon v-else icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                          <span>Anular Factura</span>
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
+                  <ActionMenu
+                    :items="[
+                      {
+                        label: 'Ver Detalle Factura',
+                        icon: 'solar:eye-line-duotone',
+                        onClick: () => openDetailModal(inv),
+                      },
+                      {
+                        label: 'Firmar XML',
+                        icon: 'solar:pen-new-square-line-duotone',
+                        visible: inv.status === 'ISSUED' && inv.sign_status !== 'SIGNED',
+                        disabled: signingInvoiceId === inv.id,
+                        onClick: () => onSignInvoice(inv),
+                      },
+                      {
+                        label: 'Enviar al SRI',
+                        icon: 'solar:plain-2-bold-duotone',
+                        visible: inv.sign_status === 'SIGNED' && inv.status !== 'CANCELED' && (!inv.sri_status || inv.sri_status === 'NOT_SENT' || inv.sri_status === 'RETURNED' || inv.sri_status === 'NOT_AUTHORIZED'),
+                        disabled: sendingSriInvoiceId === inv.id || sendingSri,
+                        onClick: () => onSendToSri(inv),
+                      },
+                      {
+                        label: 'Consultar SRI',
+                        icon: 'solar:refresh-circle-bold-duotone',
+                        visible: canCheckSri(inv),
+                        disabled: sendingSriInvoiceId === inv.id || sendingSri,
+                        onClick: () => onCheckSri(inv),
+                      },
+                      {
+                        label: 'Descargar XML Firmado',
+                        icon: 'solar:download-minimalistic-bold',
+                        visible: inv.sign_status === 'SIGNED',
+                        disabled: downloadingXmlId === inv.id,
+                        onClick: () => downloadXml(inv),
+                      },
+                      { divider: true },
+                      {
+                        label: 'Imprimir RIDE (A4)',
+                        icon: 'solar:printer-bold-duotone',
+                        onClick: () => onPrintA4(inv),
+                      },
+                      {
+                        label: 'Ticket Térmico (80mm)',
+                        icon: 'solar:ticket-bold-duotone',
+                        onClick: () => onPrintTicket(inv),
+                      },
+                      {
+                        label: 'Emitir Nota de Crédito',
+                        icon: 'solar:bill-cross-line-duotone',
+                        visible: canIssueCreditNote(inv),
+                        onClick: () => goToCreditNote(inv),
+                      },
+                      {
+                        divider: true,
+                        visible: canCancelInvoice(inv),
+                      },
+                      {
+                        label: 'Anular Factura',
+                        icon: 'solar:trash-bin-trash-line-duotone',
+                        iconClass: 'text-danger',
+                        itemClass: 'text-danger',
+                        visible: canCancelInvoice(inv),
+                        disabled: cancelingInvoiceId === inv.id,
+                        onClick: () => onCancelInvoice(inv),
+                      },
+                    ]"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -1687,90 +1646,84 @@ watch(() => route.path, () => {
               <div class="crud-mobile-card-header">
                 <div class="d-flex align-items-center gap-2 min-w-0">
                   <div class="crud-mobile-card-avatar">
-                    <iconify-icon icon="solar:bill-list-bold-duotone" class="fs-4 text-info"></iconify-icon>
+                    <iconify-icon icon="solar:bill-list-bold-duotone" class="fs-4 text-secondary"></iconify-icon>
                   </div>
                   <div class="min-w-0">
-                    <span class="font-monospace fw-bold text-info d-block text-truncate">{{ inv.invoice_number }}</span>
+                    <span class="font-monospace d-block text-truncate" style="color: var(--text-primary); font-weight: 600;">{{ inv.invoice_number }}</span>
                     <small class="text-secondary d-block text-truncate">{{ branchName(inv.branch_id) }}</small>
                   </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                  <span
-                    class="badge"
-                    :class="inv.status === 'CANCELED' ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-success-subtle text-success border border-success-subtle'"
+                  <button
+                    type="button"
+                    class="badge cursor-pointer"
+                    :class="unifiedSriBadgeClass(inv)"
+                    @click="openSriModalForInvoice(inv)"
                   >
-                    {{ inv.status === 'CANCELED' ? 'Anulada' : inv.status === 'AUTHORIZED' ? 'Autorizada' : 'Emitida' }}
-                  </span>
-                  <div class="dropdown">
-                    <button
-                      class="btn btn-action-kebab"
-                      type="button"
-                      data-bs-toggle="dropdown"
-                      data-bs-display="static"
-                      aria-expanded="false"
-                      title="Acciones"
-                    >
-                      <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                      <li>
-                        <a class="dropdown-item py-2" href="javascript:void(0)" @click="openDetailModal(inv)">
-                          <iconify-icon icon="solar:eye-line-duotone" class="fs-5 text-info"></iconify-icon>
-                          <span>Ver Detalle Factura</span>
-                        </a>
-                      </li>
-                      <li v-if="inv.status === 'ISSUED' && inv.sign_status !== 'SIGNED'">
-                        <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="onSignInvoice(inv)">
-                          <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Firmar XML</span>
-                        </a>
-                      </li>
-                      <li v-if="inv.sign_status === 'SIGNED' && inv.status !== 'CANCELED' && (!inv.sri_status || inv.sri_status === 'NOT_SENT' || inv.sri_status === 'RETURNED' || inv.sri_status === 'NOT_AUTHORIZED')">
-                        <a class="dropdown-item py-2 text-primary" href="javascript:void(0)" @click="onSendToSri(inv)">
-                          <iconify-icon icon="solar:plain-2-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                          <span>Enviar al SRI</span>
-                        </a>
-                      </li>
-                      <li v-if="canCheckSri(inv)">
-                        <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="onCheckSri(inv)">
-                          <iconify-icon icon="solar:refresh-circle-bold-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Consultar SRI</span>
-                        </a>
-                      </li>
-                      <li v-if="inv.sign_status === 'SIGNED'">
-                        <a class="dropdown-item py-2 text-success" href="javascript:void(0)" @click="downloadXml(inv)">
-                          <iconify-icon icon="solar:download-minimalistic-bold" class="fs-5 text-success"></iconify-icon>
-                          <span>Descargar XML</span>
-                        </a>
-                      </li>
-                      <li><hr class="dropdown-divider"></li>
-                      <li>
-                        <a class="dropdown-item py-2" href="javascript:void(0)" @click="onPrintA4(inv)">
-                          <iconify-icon icon="solar:printer-bold-duotone" class="fs-5 text-info"></iconify-icon>
-                          <span>Imprimir RIDE (A4)</span>
-                        </a>
-                      </li>
-                      <li>
-                        <a class="dropdown-item py-2" href="javascript:void(0)" @click="onPrintTicket(inv)">
-                          <iconify-icon icon="solar:ticket-bold-duotone" class="fs-5 text-secondary"></iconify-icon>
-                          <span>Ticket Térmico (80mm)</span>
-                        </a>
-                      </li>
-                      <li v-if="canIssueCreditNote(inv)">
-                        <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="goToCreditNote(inv)">
-                          <iconify-icon icon="solar:bill-cross-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Emitir Nota de Crédito</span>
-                        </a>
-                      </li>
-                      <li v-if="canCancelInvoice(inv)">
-                        <hr class="dropdown-divider">
-                        <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="onCancelInvoice(inv)">
-                          <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                          <span>Anular Factura</span>
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
+                    {{ unifiedSriBadgeLabel(inv) }}
+                  </button>
+                  <ActionMenu
+                    :items="[
+                      {
+                        label: 'Ver Detalle Factura',
+                        icon: 'solar:eye-line-duotone',
+                        onClick: () => openDetailModal(inv),
+                      },
+                      {
+                        label: 'Firmar XML',
+                        icon: 'solar:pen-new-square-line-duotone',
+                        visible: inv.status === 'ISSUED' && inv.sign_status !== 'SIGNED',
+                        onClick: () => onSignInvoice(inv),
+                      },
+                      {
+                        label: 'Enviar al SRI',
+                        icon: 'solar:plain-2-bold-duotone',
+                        visible: inv.sign_status === 'SIGNED' && inv.status !== 'CANCELED' && (!inv.sri_status || inv.sri_status === 'NOT_SENT' || inv.sri_status === 'RETURNED' || inv.sri_status === 'NOT_AUTHORIZED'),
+                        onClick: () => onSendToSri(inv),
+                      },
+                      {
+                        label: 'Consultar SRI',
+                        icon: 'solar:refresh-circle-bold-duotone',
+                        visible: canCheckSri(inv),
+                        onClick: () => onCheckSri(inv),
+                      },
+                      {
+                        label: 'Descargar XML',
+                        icon: 'solar:download-minimalistic-bold',
+                        visible: inv.sign_status === 'SIGNED',
+                        onClick: () => downloadXml(inv),
+                      },
+                      { divider: true },
+                      {
+                        label: 'Imprimir RIDE (A4)',
+                        icon: 'solar:printer-bold-duotone',
+                        onClick: () => onPrintA4(inv),
+                      },
+                      {
+                        label: 'Ticket Térmico (80mm)',
+                        icon: 'solar:ticket-bold-duotone',
+                        onClick: () => onPrintTicket(inv),
+                      },
+                      {
+                        label: 'Emitir Nota de Crédito',
+                        icon: 'solar:bill-cross-line-duotone',
+                        visible: canIssueCreditNote(inv),
+                        onClick: () => goToCreditNote(inv),
+                      },
+                      {
+                        divider: true,
+                        visible: canCancelInvoice(inv),
+                      },
+                      {
+                        label: 'Anular Factura',
+                        icon: 'solar:trash-bin-trash-line-duotone',
+                        iconClass: 'text-danger',
+                        itemClass: 'text-danger',
+                        visible: canCancelInvoice(inv),
+                        onClick: () => onCancelInvoice(inv),
+                      },
+                    ]"
+                  />
                 </div>
               </div>
 
@@ -1790,7 +1743,7 @@ watch(() => route.path, () => {
                 </div>
                 <div class="crud-mobile-field">
                   <span class="crud-mobile-field-label">Total</span>
-                  <span class="crud-mobile-field-value font-monospace fw-bold text-success fs-5">${{ formatNumber(inv.total) }}</span>
+                  <span class="crud-mobile-field-value font-monospace fs-5" style="color: var(--text-primary); font-weight: 600;">${{ formatNumber(inv.total) }}</span>
                 </div>
               </div>
             </div>
@@ -1801,29 +1754,20 @@ watch(() => route.path, () => {
 
     <!-- MODAL 1: EMITIR NUEVA FACTURA (REGLAS SRI ECUADOR) -->
     <div v-if="showCreateModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
-      <div class="modal-card-custom modal-lg-custom form-page-card form-page-card-lg app-modal app-modal-lg">
-        <div class="modal-header-custom d-flex justify-content-between align-items-center app-modal-header">
-          <div>
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">SRI ECUADOR</span>
-            <div class="d-flex align-items-center gap-2 mt-1">
-              <h4 class="text-white fw-bold mb-0">
-                {{ isReadOnly ? `Detalle de Factura ${viewingInvoice?.invoice_number || ''}` : 'Emitir Factura Electrónica Normal' }}
-              </h4>
-              <span v-if="isReadOnly" class="badge-readonly">Solo Lectura</span>
-            </div>
-          </div>
-          <button v-if="!isReadOnly" type="button" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1" @click="closeInvoiceForm">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-            <span>Volver</span>
-          </button>
-        </div>
+      <div class="modal-card-custom modal-lg-custom form-page-card form-page-card-lg app-modal app-modal-lg p-4">
+        <FormHeader
+          badge="VENTAS • FACTURACIÓN SRI ECUADOR"
+          :title="isReadOnly ? `Detalle de Factura ${viewingInvoice?.invoice_number || ''}` : 'Emitir Factura Electrónica Normal'"
+          :is-read-only="isReadOnly"
+          @back="closeInvoiceForm"
+        />
 
         <form @submit.prevent="submitInvoice" class="p-3">
           <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <!-- Datos del Cliente / Comprador -->
           <div class="mb-3 pb-3 border-bottom border-secondary-subtle">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="text-info small fw-bold text-uppercase">Datos del Cliente (Comprador)</span>
+              <span class="text-uppercase" style="color: var(--text-secondary); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em;">Datos del Cliente (Comprador)</span>
             </div>
 
             <div class="mb-3">
@@ -1845,7 +1789,7 @@ watch(() => route.path, () => {
                 <button
                   v-if="!isReadOnly"
                   type="button"
-                  class="btn btn-outline-primary px-3 fw-semibold"
+                  class="btn btn-neutral-outline px-3 fw-semibold"
                   @click="openQuickCustomerModal"
                   title="Registrar nuevo cliente al instante"
                 >
@@ -1931,7 +1875,7 @@ watch(() => route.path, () => {
                 @change="onEmissionPointChange"
                 required
               />
-              <small v-if="nextSequentialPreview" class="text-info font-monospace d-block mt-1 fs-1 fw-semibold">
+              <small v-if="nextSequentialPreview" class="font-monospace d-block mt-1" style="color: var(--text-secondary); font-size: 0.75rem;">
                 Secuencial: #{{ nextSequentialPreview }}
               </small>
             </div>
@@ -1963,67 +1907,56 @@ watch(() => route.path, () => {
           <div class="mt-3">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
               <!-- Nav Tabs por tipo: Artículos / Servicios / Subcontratos -->
-              <ul class="nav nav-pills gap-1" role="tablist">
+              <ul class="nav gap-2 invoice-detail-tabs" role="tablist">
                 <li class="nav-item">
                   <button
                     type="button"
-                    class="nav-link btn-sm rounded-pill px-3 py-1 fs-2 d-flex align-items-center gap-2"
-                    :class="{
-                      'active bg-primary text-white': activeDetailTab === 'ITEM',
-                      'bg-dark-subtle text-secondary border border-secondary-subtle': activeDetailTab !== 'ITEM'
-                    }"
+                    class="invoice-detail-tab"
+                    :class="{ 'is-active': activeDetailTab === 'ITEM' }"
                     @click="activeDetailTab = 'ITEM'"
                   >
                     <iconify-icon icon="solar:box-minimalistic-line-duotone" class="fs-4"></iconify-icon>
                     <span>Artículos Físicos</span>
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">{{ countArticles }}</span>
+                    <span class="invoice-detail-tab-count">{{ countArticles }}</span>
                   </button>
                 </li>
 
                 <li class="nav-item">
                   <button
                     type="button"
-                    class="nav-link btn-sm rounded-pill px-3 py-1 fs-2 d-flex align-items-center gap-2"
-                    :class="{
-                      'active bg-primary text-white': activeDetailTab === 'SERVICE',
-                      'bg-dark-subtle text-secondary border border-secondary-subtle': activeDetailTab !== 'SERVICE'
-                    }"
+                    class="invoice-detail-tab"
+                    :class="{ 'is-active': activeDetailTab === 'SERVICE' }"
                     @click="activeDetailTab = 'SERVICE'"
                   >
                     <iconify-icon icon="solar:wrench-line-duotone" class="fs-4"></iconify-icon>
                     <span>Servicios Propios</span>
-                    <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill">{{ countServices }}</span>
+                    <span class="invoice-detail-tab-count">{{ countServices }}</span>
                   </button>
                 </li>
 
                 <li class="nav-item">
                   <button
                     type="button"
-                    class="nav-link btn-sm rounded-pill px-3 py-1 fs-2 d-flex align-items-center gap-2"
-                    :class="{
-                      'active bg-primary text-white': activeDetailTab === 'SUBCONTRACT',
-                      'bg-dark-subtle text-secondary border border-secondary-subtle': activeDetailTab !== 'SUBCONTRACT'
-                    }"
+                    class="invoice-detail-tab"
+                    :class="{ 'is-active': activeDetailTab === 'SUBCONTRACT' }"
                     @click="activeDetailTab = 'SUBCONTRACT'"
                   >
                     <iconify-icon icon="solar:users-group-two-rounded-line-duotone" class="fs-4"></iconify-icon>
                     <span>Subcontratos / Mano de Obra</span>
-                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">{{ countSubcontracts }}</span>
+                    <span class="invoice-detail-tab-count">{{ countSubcontracts }}</span>
                   </button>
                 </li>
 
                 <li class="nav-item">
                   <button
                     type="button"
-                    class="nav-link btn-sm rounded-pill px-3 py-1 fs-2 d-flex align-items-center gap-2"
-                    :class="{
-                      'active bg-info text-white': activeDetailTab === 'ALL',
-                      'bg-dark-subtle text-secondary border border-secondary-subtle': activeDetailTab !== 'ALL'
-                    }"
+                    class="invoice-detail-tab"
+                    :class="{ 'is-active': activeDetailTab === 'ALL' }"
                     @click="activeDetailTab = 'ALL'"
                   >
                     <iconify-icon icon="solar:list-check-bold" class="fs-4"></iconify-icon>
-                    <span>Todos ({{ form.details.length }})</span>
+                    <span>Todos</span>
+                    <span class="invoice-detail-tab-count">{{ form.details.length }}</span>
                   </button>
                 </li>
               </ul>
@@ -2032,15 +1965,15 @@ watch(() => route.path, () => {
               <button
                 v-if="!isReadOnly"
                 type="button"
-                class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1 rounded-pill px-3 py-1 fw-semibold"
+                class="btn btn-neutral-outline btn-add-detail-row"
                 @click="addDetailRow(activeDetailTab)"
               >
-                <iconify-icon icon="solar:add-circle-line-duotone" class="fs-4"></iconify-icon>
+                <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
                 <span>{{ addRowButtonLabel }}</span>
               </button>
             </div>
 
-            <div class="table-responsive border rounded-3 invoice-details-table-wrapper">
+            <div class="table-responsive table-scroll-mobile border rounded-3 invoice-details-table-wrapper">
               <table class="table table-hover table-sm align-middle mb-0 invoice-items-table app-table">
                 <thead class="table-primary fs-1 text-uppercase">
                   <tr>
@@ -2189,7 +2122,7 @@ watch(() => route.path, () => {
                         <span>
                           No hay {{ activeDetailTab === 'ITEM' ? 'artículos físicos' : (activeDetailTab === 'SERVICE' ? 'servicios propios' : (activeDetailTab === 'SUBCONTRACT' ? 'subcontratos' : 'ítems')) }} en la factura.
                         </span>
-                        <button v-if="!isReadOnly" type="button" class="btn btn-xs btn-outline-primary rounded-pill mt-1" @click="addDetailRow(activeDetailTab)">
+                        <button v-if="!isReadOnly" type="button" class="btn btn-sm btn-neutral-outline mt-1" @click="addDetailRow(activeDetailTab)">
                           + {{ addRowButtonLabel }}
                         </button>
                       </div>
@@ -2207,35 +2140,35 @@ watch(() => route.path, () => {
               <textarea v-model="form.notes" rows="3" class="form-control bg-dark-subtle border-secondary text-white" placeholder="Condiciones de entrega, garantía, etc..."></textarea>
             </div>
             <div class="col-md-5">
-              <div class="card rounded-3 border-secondary p-3 bg-dark-subtle">
-                <div v-for="g in calculatedTotals.taxedByRate" :key="'sub-' + g.rate" class="d-flex justify-content-between text-secondary mb-1">
+              <div class="p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
+                <div v-for="g in calculatedTotals.taxedByRate" :key="'sub-' + g.rate" class="d-flex justify-content-between mb-1" style="color: var(--text-secondary);">
                   <span>Subtotal {{ g.rate }}%:</span>
-                  <span class="font-monospace text-white">${{ formatNumber(g.base) }}</span>
+                  <span class="font-monospace" style="color: var(--text-primary);">${{ formatNumber(g.base) }}</span>
                 </div>
-                <div class="d-flex justify-content-between text-secondary mb-1">
+                <div class="d-flex justify-content-between mb-1" style="color: var(--text-secondary);">
                   <span>Subtotal 0%:</span>
-                  <span class="font-monospace text-white">${{ formatNumber(calculatedTotals.subtotal0) }}</span>
+                  <span class="font-monospace" style="color: var(--text-primary);">${{ formatNumber(calculatedTotals.subtotal0) }}</span>
                 </div>
-                <div v-if="calculatedTotals.discountTotal > 0" class="d-flex justify-content-between text-secondary mb-1">
+                <div v-if="calculatedTotals.discountTotal > 0" class="d-flex justify-content-between mb-1" style="color: var(--text-secondary);">
                   <span>Descuento:</span>
                   <span class="font-monospace text-danger">-${{ formatNumber(calculatedTotals.discountTotal) }}</span>
                 </div>
-                <div v-for="g in calculatedTotals.taxedByRate" :key="'iva-' + g.rate" class="d-flex justify-content-between text-secondary mb-1">
+                <div v-for="g in calculatedTotals.taxedByRate" :key="'iva-' + g.rate" class="d-flex justify-content-between mb-1" style="color: var(--text-secondary);">
                   <span>IVA ({{ g.rate }}%):</span>
-                  <span class="font-monospace text-white">${{ formatNumber(g.tax) }}</span>
+                  <span class="font-monospace" style="color: var(--text-primary);">${{ formatNumber(g.tax) }}</span>
                 </div>
-                <div v-if="calculatedTotals.taxedByRate.length !== 1" class="d-flex justify-content-between text-secondary mb-1">
+                <div v-if="calculatedTotals.taxedByRate.length !== 1" class="d-flex justify-content-between mb-1" style="color: var(--text-secondary);">
                   <span>IVA total:</span>
-                  <span class="font-monospace text-white">${{ formatNumber(calculatedTotals.taxTotal) }}</span>
+                  <span class="font-monospace" style="color: var(--text-primary);">${{ formatNumber(calculatedTotals.taxTotal) }}</span>
                 </div>
-                <hr class="border-secondary my-2" />
+                <hr class="my-2" style="border-color: var(--border-subtle);" />
                 <div class="d-flex justify-content-between align-items-center">
-                  <span class="fw-bold text-white fs-4">VALOR TOTAL:</span>
-                  <span class="font-monospace fw-bold text-success fs-5">${{ formatNumber(calculatedTotals.grandTotal) }}</span>
+                  <span class="fw-bold fs-4" style="color: var(--text-primary);">VALOR TOTAL:</span>
+                  <span class="font-monospace fw-bold fs-5" style="color: var(--text-primary); font-weight: 700;">${{ formatNumber(calculatedTotals.grandTotal) }}</span>
                 </div>
 
                 <!-- Pago en Efectivo y Cálculo de Vuelto (POS) -->
-                <div v-if="form.payment_method === '01'" class="mt-3 pt-2 border-top border-secondary">
+                <div v-if="form.payment_method === '01'" class="mt-3 pt-2" style="border-top: 1px solid var(--border-subtle);">
                   <div class="d-flex justify-content-between align-items-center mb-1">
                     <label class="form-label text-warning small fw-bold mb-0">Efectivo Recibido ($)</label>
                     <div class="d-flex gap-1">
@@ -2251,11 +2184,11 @@ watch(() => route.path, () => {
                     type="number"
                     step="0.01"
                     min="0"
-                    class="form-control form-control-sm bg-dark border-secondary text-white font-monospace text-end fs-4"
+                    class="form-control form-control-sm font-monospace text-end fs-4"
                     placeholder="0.00"
                   />
                   <div class="d-flex justify-content-between align-items-center mt-2">
-                    <span class="small fw-semibold text-secondary">Cambio / Vuelto:</span>
+                    <span class="small fw-semibold" style="color: var(--text-secondary);">Cambio / Vuelto:</span>
                     <span
                       v-if="cashMissing > 0"
                       class="badge bg-danger-subtle text-danger border border-danger-subtle fs-2 font-monospace"
@@ -2268,7 +2201,7 @@ watch(() => route.path, () => {
                     >
                       ${{ formatNumber(cashChange) }}
                     </span>
-                    <span v-else class="text-secondary font-monospace">$0.00</span>
+                    <span v-else class="font-monospace" style="color: var(--text-secondary);">$0.00</span>
                   </div>
                 </div>
               </div>
@@ -2279,7 +2212,7 @@ watch(() => route.path, () => {
           <!-- Footer del Formulario -->
           <div class="form-actions-bar">
             <template v-if="isReadOnly">
-              <button v-if="viewingInvoice" type="button" class="btn btn-outline-info" @click="onPrintA4(viewingInvoice)">
+              <button v-if="viewingInvoice" type="button" class="btn btn-neutral-outline" @click="onPrintA4(viewingInvoice)">
                 <iconify-icon icon="solar:printer-bold-duotone"></iconify-icon>
                 <span>Imprimir RIDE (A4)</span>
               </button>
@@ -2417,19 +2350,19 @@ watch(() => route.path, () => {
             <div class="col-6">
               <div class="p-3 rounded-3 bg-dark-subtle border border-secondary text-center">
                 <span class="text-secondary fs-1 d-block mb-1">💵 Efectivo (01)</span>
-                <span class="font-monospace fs-4 fw-bold text-success">${{ formatNumber(dailyCashSummary.totalCash) }}</span>
+                <span class="font-monospace fs-4 fw-bold" style="color: var(--text-primary);">${{ formatNumber(dailyCashSummary.totalCash) }}</span>
               </div>
             </div>
             <div class="col-6">
               <div class="p-3 rounded-3 bg-dark-subtle border border-secondary text-center">
                 <span class="text-secondary fs-1 d-block mb-1">💳 Tarjetas (16 / 19)</span>
-                <span class="font-monospace fs-4 fw-bold text-info">${{ formatNumber(dailyCashSummary.totalCards) }}</span>
+                <span class="font-monospace fs-4 fw-bold" style="color: var(--text-primary);">${{ formatNumber(dailyCashSummary.totalCards) }}</span>
               </div>
             </div>
             <div class="col-6">
               <div class="p-3 rounded-3 bg-dark-subtle border border-secondary text-center">
                 <span class="text-secondary fs-1 d-block mb-1">🏦 Transferencias (20)</span>
-                <span class="font-monospace fs-4 fw-bold text-warning">${{ formatNumber(dailyCashSummary.totalTransfer) }}</span>
+                <span class="font-monospace fs-4 fw-bold" style="color: var(--text-primary);">${{ formatNumber(dailyCashSummary.totalTransfer) }}</span>
               </div>
             </div>
             <div class="col-6">
@@ -2478,81 +2411,8 @@ watch(() => route.path, () => {
 </template>
 
 <style scoped>
-.alertbox-wrap {
-  position: fixed;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(680px, calc(100vw - 32px));
-  z-index: 3000; /* por encima de los modales */
-}
-.alertbox-text {
-  white-space: pre-line;
-  word-break: break-word;
-}
-.alertbox-enter-active,
-.alertbox-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.alertbox-enter-from,
-.alertbox-leave-to {
-  opacity: 0;
-  transform: translate(-50%, -12px);
-}
 .invoices-page {
   width: 100%;
-}
-
-.modal-backdrop-custom {
-  position: fixed;
-  inset: 0;
-  background: var(--bg-backdrop);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10050 !important;
-  padding: 16px;
-}
-
-.modal-card-custom {
-  background: var(--bs-body-bg);
-  color: var(--bs-body-color);
-  border: 1px solid var(--bs-border-color);
-  border-radius: 16px;
-  width: 100%;
-  max-width: 600px;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 50px var(--bg-backdrop);
-}
-
-.modal-lg-custom {
-  max-width: 860px;
-}
-
-.modal-header-custom {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--bs-border-color);
-}
-
-/* Títulos y valores del modal de detalle siguen el color de énfasis del tema (claro u oscuro) */
-.modal-title-custom,
-.modal-body-custom .fw-bold {
-  color: var(--bs-heading-color);
-}
-
-.modal-body-custom {
-  color: var(--bs-body-color);
-}
-
-.modal-body-custom .text-secondary {
-  color: var(--bs-body-color) !important;
-  opacity: 0.8;
-}
-
-[data-bs-theme='light'] .modal-backdrop-custom {
-  background: var(--bg-surface);
 }
 
 .btn-xs {
@@ -2560,21 +2420,6 @@ watch(() => route.path, () => {
   padding: 0.2rem 0.6rem;
 }
 
-/* Formularios de registro/edición como página (no modal): al abrirse reemplazan al listado */
-.form-open > :not(.form-page):not(.keep-in-form):not(.modal-backdrop-custom):not(.crud-modal-backdrop) {
-  display: none !important;
-}
-.form-page {
-  width: 100%;
-  scroll-margin-top: 110px; /* deja libre la barra superior fija */
-}
-.form-page-card {
-  max-width: none;
-  margin: 0 auto;
-}
-.form-page-card-lg {
-  max-width: none;
-}
 .modal-card-custom.form-page-card {
   max-height: none;
   overflow: visible;
@@ -2583,6 +2428,78 @@ watch(() => route.path, () => {
 }
 .modal-card-custom.form-page-card-lg {
   max-width: none;
+}
+
+/* Pestañas monocromáticas de tipo de ítem */
+.invoice-detail-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.invoice-detail-tab:hover:not(.is-active) {
+  background: var(--bg-app);
+  color: var(--text-primary);
+}
+
+.invoice-detail-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--bg-app);
+  color: var(--text-secondary);
+}
+
+.invoice-detail-tab.is-active {
+  background: var(--color-primary);
+  color: #ffffff !important;
+  border: 1px solid var(--color-primary);
+  font-weight: 600;
+}
+
+.invoice-detail-tab.is-active iconify-icon,
+.invoice-detail-tab.is-active span {
+  color: #ffffff !important;
+}
+
+.invoice-detail-tab.is-active .invoice-detail-tab-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff !important;
+}
+
+/* Botones secundarios neutros (Nuevo, + Agregar Artículo, etc.) */
+.btn-neutral-outline {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+  border-radius: 8px !important;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.btn-neutral-outline:hover {
+  background: var(--bg-app) !important;
+  color: var(--text-primary) !important;
 }
 
 /* Contenedor responsivo del detalle de ítems de la factura */
@@ -2602,58 +2519,84 @@ watch(() => route.path, () => {
   }
 }
 
-.invoice-items-table {
-  min-width: 960px;
-  width: 100%;
+@media (min-width: 769px) {
+  .invoice-items-table {
+    min-width: 960px;
+    width: 100%;
+  }
+
+  .col-item-catalog {
+    min-width: 330px;
+    width: 35%;
+  }
+
+  .col-warehouse {
+    min-width: 150px;
+    width: 16%;
+  }
+
+  .col-qty {
+    min-width: 85px;
+    width: 8%;
+  }
+
+  .col-price {
+    min-width: 110px;
+    width: 11%;
+  }
+
+  .col-desc {
+    min-width: 95px;
+    width: 10%;
+  }
+
+  .col-iva {
+    min-width: 95px;
+    width: 9%;
+  }
+
+  .col-subtotal {
+    min-width: 110px;
+    width: 10%;
+  }
+
+  .col-actions {
+    min-width: 45px;
+    width: 2%;
+  }
 }
 
-.invoice-items-table th {
-  padding: 0.75rem 0.85rem;
-  white-space: nowrap;
-}
+@media (max-width: 768px) {
+  .form-page .invoice-detail-tabs.nav-pills {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    width: 100% !important;
+    gap: 6px !important;
+  }
 
-.invoice-items-table td {
-  padding: 0.75rem 0.85rem;
-  vertical-align: top;
-}
+  .btn-add-detail-row {
+    width: 100%;
+    min-height: 38px;
+  }
 
-.col-item-catalog {
-  min-width: 330px;
-  width: 35%;
-}
+  .invoice-details-table-wrapper {
+    border: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    min-height: auto !important;
+    padding-bottom: 0 !important;
+  }
 
-.col-warehouse {
-  min-width: 150px;
-  width: 16%;
-}
+  .invoice-items-table {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
 
-.col-qty {
-  min-width: 85px;
-  width: 8%;
-}
-
-.col-price {
-  min-width: 110px;
-  width: 11%;
-}
-
-.col-desc {
-  min-width: 95px;
-  width: 10%;
-}
-
-.col-iva {
-  min-width: 95px;
-  width: 9%;
-}
-
-.col-subtotal {
-  min-width: 110px;
-  width: 10%;
-}
-
-.col-actions {
-  min-width: 45px;
-  width: 2%;
+  .invoice-items-table th,
+  .invoice-items-table td {
+    min-width: 0 !important;
+  }
 }
 </style>

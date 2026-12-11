@@ -44,8 +44,8 @@
             class="btn crud-btn-new"
             @click="activeTab === 'schedules' ? openCreateSchedule() : openCreateForm()"
           >
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
-            <span>{{ (isConfigSection || activeTab === 'teams' || activeTab === 'players' || activeTab === 'categories' || activeTab === 'teamRegistrations') ? 'Nuevo' : ('+ Nuevo ' + activeTabLabel) }}</span>
+            <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
+            <span>{{ (isConfigSection || activeTab === 'teams' || activeTab === 'players' || activeTab === 'categories' || activeTab === 'teamRegistrations') ? 'Nuevo' : ('Nuevo ' + activeTabLabel) }}</span>
           </button>
         </div>
       </div>
@@ -57,7 +57,7 @@
         <li v-for="st in visibleConfigSubTabs" :key="st.id" class="nav-item">
           <button
             type="button"
-            class="nav-link rounded-pill px-3 py-1-5 d-flex align-items-center gap-2 fs-2 text-decoration-none fw-semibold"
+            class="nav-link px-3 py-1-5 d-flex align-items-center gap-2 fs-2 text-decoration-none fw-semibold"
             :class="configSubTab === st.id ? 'active bg-primary text-white shadow-sm' : 'text-body-secondary hover-pill'"
             @click="switchConfigSubTab(st.id)"
           >
@@ -715,10 +715,10 @@
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
               <!-- Tabs de Local / Visitante estilo soccerAdminEC -->
-              <div class="btn-group btn-group-sm p-1 rounded-pill bg-body-tertiary border" role="group">
+              <div class="btn-group btn-group-sm p-1 bg-body-tertiary border" role="group">
                 <button
                   type="button"
-                  class="btn btn-sm rounded-pill px-2.5 py-0.5 fw-semibold"
+                  class="btn btn-sm px-2.5 py-0.5 fw-semibold"
                   :class="standingsViewScope === 'general' ? 'btn-primary' : 'btn-link text-body text-decoration-none'"
                   @click="standingsViewScope = 'general'"
                 >
@@ -726,7 +726,7 @@
                 </button>
                 <button
                   type="button"
-                  class="btn btn-sm rounded-pill px-2.5 py-0.5 fw-semibold"
+                  class="btn btn-sm px-2.5 py-0.5 fw-semibold"
                   :class="standingsViewScope === 'home' ? 'btn-primary' : 'btn-link text-body text-decoration-none'"
                   @click="standingsViewScope = 'home'"
                 >
@@ -734,7 +734,7 @@
                 </button>
                 <button
                   type="button"
-                  class="btn btn-sm rounded-pill px-2.5 py-0.5 fw-semibold"
+                  class="btn btn-sm px-2.5 py-0.5 fw-semibold"
                   :class="standingsViewScope === 'away' ? 'btn-primary' : 'btn-link text-body text-decoration-none'"
                   @click="standingsViewScope = 'away'"
                 >
@@ -1082,7 +1082,7 @@
                 <button
                   v-else-if="activeTab === 'teamRegistrations' && (col.key === 'categoriesCount' || col.key === 'teamsCount')"
                   type="button"
-                  class="btn btn-sm rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1 border"
+                  class="btn btn-sm px-3 py-1 d-inline-flex align-items-center gap-1 border"
                   :class="col.key === 'categoriesCount' ? 'bg-info-subtle text-info border-info-subtle' : 'bg-primary-subtle text-primary border-primary-subtle'"
                   @click="openTeamRegModal(col.key === 'categoriesCount' ? 'categories' : 'teams', item)"
                 >
@@ -2056,7 +2056,7 @@
 
           <button
             type="button"
-            class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-flex align-items-center gap-1"
+            class="btn btn-outline-secondary btn-sm px-3 d-flex align-items-center gap-1"
             style="height: 38px;"
             @click="closeForm"
           >
@@ -2096,7 +2096,7 @@
                 </div>
                 <button
                   type="button"
-                  class="btn btn-warning text-dark rounded-pill px-4 fw-semibold d-inline-flex align-items-center gap-2 shadow-sm"
+                  class="btn btn-warning text-dark px-4 fw-semibold d-inline-flex align-items-center gap-2 shadow-sm"
                   @click="openTeamManagementModal(formData)"
                 >
                   <iconify-icon icon="solar:users-group-two-rounded-bold" class="fs-5"></iconify-icon>
@@ -2310,7 +2310,7 @@
                           v-for="sc in availableScenariesForEdition"
                           :key="sc.id"
                           type="button"
-                          class="btn btn-sm rounded-pill d-flex align-items-center gap-2 transition-all"
+                          class="btn btn-sm d-flex align-items-center gap-2 transition-all"
                           :class="selectedCourtId === sc.id ? 'btn-primary shadow-sm text-white' : 'btn-outline-secondary'"
                           @click="selectCourtToConfigure(sc.id)"
                         >
@@ -2734,7 +2734,7 @@
                           <td class="text-center">
                             <button
                               type="button"
-                              class="btn btn-sm rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1 border"
+                              class="btn btn-sm px-3 py-1 d-inline-flex align-items-center gap-1 border"
                               :class="cat.teams.length > 0 ? 'bg-primary-subtle text-primary border-primary-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'"
                               @click="toggleTeamRegCategoryRow(catIdx)"
                             >
@@ -2853,7 +2853,7 @@
                               <div class="d-flex align-items-center gap-2 mt-3">
                                 <button
                                   type="button"
-                                  class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-1 fw-semibold shadow-xs"
+                                  class="btn btn-sm btn-outline-primary px-3 py-1.5 d-inline-flex align-items-center gap-1 fw-semibold shadow-xs"
                                   @click="addEmptyTeamRowToCategoryReg(cat)"
                                 >
                                   <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
@@ -3049,7 +3049,7 @@
                           <td class="text-center">
                             <button
                               type="button"
-                              class="btn btn-sm rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1 border"
+                              class="btn btn-sm px-3 py-1 d-inline-flex align-items-center gap-1 border"
                               :class="cat.players.length > 0 ? 'bg-primary-subtle text-primary border-primary-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'"
                               @click="togglePlayerRegCategoryRow(catIdx)"
                             >
@@ -3241,7 +3241,7 @@
                               <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3">
                                 <button
                                   type="button"
-                                  class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-1 fw-semibold shadow-xs"
+                                  class="btn btn-sm btn-outline-primary px-3 py-1.5 d-inline-flex align-items-center gap-1 fw-semibold shadow-xs"
                                   :disabled="cat.players.length >= (cat.maxPlayers || 25)"
                                   @click="addEmptyPlayerRowToCategory(cat)"
                                 >
@@ -3439,7 +3439,7 @@
               <div
                 id="scenary-map-container"
                 class="border rounded-3 overflow-hidden shadow-sm position-relative mb-3"
-                style="height: 340px; background: #1a2234; min-height: 300px; z-index: 1;"
+                style="height: 340px; background: var(--bg-surface-alt); min-height: 300px; z-index: 1;"
               ></div>
 
               <!-- Campos derivados del mapa (Calles y Puntos Cardinales) -->
@@ -3491,7 +3491,7 @@
                     v-if="formData.googleMapsUrl"
                     :href="formData.googleMapsUrl"
                     target="_blank"
-                    class="btn btn-outline-info btn-sm w-100 rounded-pill d-inline-flex align-items-center justify-content-center gap-1"
+                    class="btn btn-outline-info btn-sm w-100 d-inline-flex align-items-center justify-content-center gap-1"
                   >
                     <iconify-icon icon="solar:map-arrow-up-bold" class="fs-5"></iconify-icon>
                     <span>Ver en Google Maps</span>
@@ -3599,7 +3599,7 @@
                   </span>
                   <button
                     type="button"
-                    class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 rounded-pill px-3 py-1 fw-semibold shadow-sm"
+                    class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 px-3 py-1 fw-semibold shadow-sm"
                     @click="addCategoryToEditionDetail"
                   >
                     <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
@@ -3631,7 +3631,7 @@
                         Aún no se han agregado categorías al detalle de esta edición de torneo.<br/>
                         <button
                           type="button"
-                          class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 mt-2 fw-semibold"
+                          class="btn btn-sm btn-outline-primary px-3 py-1 mt-2 fw-semibold"
                           @click="addCategoryToEditionDetail"
                         >
                           <iconify-icon icon="solar:add-circle-bold" class="fs-5 me-1"></iconify-icon>
@@ -3829,7 +3829,7 @@
                           <div class="d-flex align-items-center justify-content-center gap-1" style="min-width: 110px;">
                             <button
                               type="button"
-                              class="btn btn-sm rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1 border"
+                              class="btn btn-sm px-2 py-1 d-inline-flex align-items-center gap-1 border"
                               :class="item.stages && item.stages.length ? 'bg-info-subtle text-info border-info-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'"
                               @click="toggleCategoryRow(idx)"
                               title="Ver/Ocultar Etapas y Fases"
@@ -3912,7 +3912,7 @@
                                       No se han configurado etapas para esta categoría.<br/>
                                       <button
                                         type="button"
-                                        class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 mt-2 fw-semibold"
+                                        class="btn btn-sm btn-outline-primary px-3 py-1 mt-2 fw-semibold"
                                         @click="addStageToCategoryDirect(item)"
                                       >
                                         <iconify-icon icon="solar:add-circle-bold" class="fs-5 me-1"></iconify-icon>
@@ -3975,7 +3975,7 @@
                                     <td>
                                       <button
                                         type="button"
-                                        class="btn btn-sm rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1 border"
+                                        class="btn btn-sm px-2 py-1 d-inline-flex align-items-center gap-1 border"
                                         :class="stg.tieBreakerCriteria && stg.tieBreakerCriteria.length ? 'bg-info-subtle text-info border-info-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'"
                                         @click="toggleStageCriteria(stg, Number(idx), Number(sIdx))"
                                         title="Ver/Ocultar Criterios de Desempate"
@@ -4205,7 +4205,7 @@
                   <div class="col-12 text-end mt-2">
                     <button
                       type="button"
-                      class="btn btn-primary btn-sm rounded-pill fw-semibold px-4 d-inline-flex align-items-center gap-1 shadow-sm"
+                      class="btn btn-primary btn-sm fw-semibold px-4 d-inline-flex align-items-center gap-1 shadow-sm"
                       @click="addTemplateStageRecord"
                     >
                       <iconify-icon icon="solar:add-circle-bold" class="fs-5"></iconify-icon>
@@ -4285,7 +4285,7 @@
           <div class="border-top border-secondary-subtle pt-3 mt-4 pb-2 px-2 d-flex align-items-center justify-content-end gap-3">
             <button
               type="button"
-              class="btn btn-outline-secondary rounded-pill px-4"
+              class="btn btn-outline-secondary px-4"
               style="height: 40px;"
               @click="closeForm"
             >
@@ -4294,7 +4294,7 @@
             <button
               v-if="activeTab === 'schedules'"
               type="button"
-              class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2 shadow-sm"
+              class="btn btn-primary px-4 fw-semibold d-flex align-items-center gap-2 shadow-sm"
               style="height: 40px;"
               :disabled="savingSchedule"
               @click="saveScheduleConfig"
@@ -4306,7 +4306,7 @@
             <button
               v-else
               type="submit"
-              class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2 shadow-sm"
+              class="btn btn-primary px-4 fw-semibold d-flex align-items-center gap-2 shadow-sm"
               style="height: 40px;"
               :disabled="saving"
             >
@@ -4408,12 +4408,12 @@
             </div>
 
             <div class="modal-footer bg-light app-modal-footer">
-              <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="showFixtureModal = false">
+              <button type="button" class="btn btn-outline-secondary px-4" @click="showFixtureModal = false">
                 Cancelar
               </button>
               <button
                 type="submit"
-                class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2"
+                class="btn btn-primary px-4 fw-semibold d-flex align-items-center gap-2"
                 :disabled="generatingFixture || fixtureReadyStages === 0"
               >
                 <span v-if="generatingFixture" class="spinner-grow spinner-grow-sm text-white"></span>
@@ -4500,7 +4500,7 @@
           </div>
 
           <div class="modal-footer bg-light app-modal-footer">
-            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="showPaymentOrderModal = false">Cerrar</button>
+            <button type="button" class="btn btn-outline-secondary px-4" @click="showPaymentOrderModal = false">Cerrar</button>
           </div>
         </div>
       </div>
@@ -4537,7 +4537,7 @@
               </div>
               <button
                 type="button"
-                class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1"
+                class="btn btn-sm btn-outline-secondary px-3 py-1 d-inline-flex align-items-center gap-1"
                 @click="showCarnetModal = false"
               >
                 <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
@@ -4636,7 +4636,7 @@
             <div class="modal-footer border-top border-secondary-subtle px-4 py-3 d-flex justify-content-end gap-2">
               <button
                 type="button"
-                class="btn btn-outline-secondary rounded-pill px-4"
+                class="btn btn-outline-secondary px-4"
                 style="height: 38px;"
                 @click="showCarnetModal = false"
               >
@@ -4644,7 +4644,7 @@
               </button>
               <button
                 type="button"
-                class="btn btn-primary rounded-pill px-4 fw-semibold d-inline-flex align-items-center gap-2 shadow-sm"
+                class="btn btn-primary px-4 fw-semibold d-inline-flex align-items-center gap-2 shadow-sm"
                 style="height: 38px;"
                 @click="printCarnet"
               >
@@ -4815,7 +4815,7 @@
           </div>
 
           <div class="modal-footer bg-light app-modal-footer">
-            <button type="button" class="btn btn-secondary rounded-pill px-4" @click="showTeamCategoryModal = false">
+            <button type="button" class="btn btn-secondary px-4" @click="showTeamCategoryModal = false">
               Cerrar
             </button>
           </div>
@@ -4862,7 +4862,7 @@
               </div>
               <button
                 type="button"
-                class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1"
+                class="btn btn-sm btn-outline-secondary px-3 py-1 d-inline-flex align-items-center gap-1"
                 @click="teamRegModal = null"
               >
                 <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
@@ -5012,7 +5012,7 @@
             <div class="modal-footer border-top border-secondary-subtle px-4 py-3 d-flex justify-content-end gap-2 app-modal-footer">
               <button
                 type="button"
-                class="btn btn-outline-secondary rounded-pill px-4"
+                class="btn btn-outline-secondary px-4"
                 style="height: 38px;"
                 @click="teamRegModal = null"
               >
@@ -5020,7 +5020,7 @@
               </button>
               <button
                 type="button"
-                class="btn btn-primary rounded-pill px-4 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-sm"
+                class="btn btn-primary px-4 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-sm"
                 style="height: 38px;"
                 @click="() => { const r = teamRegModal?.row; teamRegModal = null; if (r) openEditForm(r); }"
               >
@@ -5151,7 +5151,7 @@
                   <div class="col-12 text-end mt-3">
                     <button
                       type="submit"
-                      class="btn btn-warning text-dark fw-semibold rounded-pill px-4 d-inline-flex align-items-center gap-2"
+                      class="btn btn-warning text-dark fw-semibold px-4 d-inline-flex align-items-center gap-2"
                       :disabled="savingTeamManagement"
                     >
                       <span v-if="savingTeamManagement" class="spinner-grow spinner-grow-sm" role="status"></span>
@@ -5169,7 +5169,7 @@
                 <span class="fw-bold small text-body-emphasis">Directivos Registrados ({{ teamManagementList.length }})</span>
                 <button
                   type="button"
-                  class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0 d-flex align-items-center gap-1"
+                  class="btn btn-sm btn-outline-secondary px-2 py-0 d-flex align-items-center gap-1"
                   @click="loadTeamManagement(selectedTeamForManagement.id)"
                   :disabled="loadingTeamManagement"
                 >
@@ -5249,7 +5249,7 @@
           </div>
 
             <div class="modal-footer bg-body-tertiary app-modal-footer">
-              <button type="button" class="btn btn-secondary rounded-pill px-4" @click="showTeamManagementModal = false">
+              <button type="button" class="btn btn-secondary px-4" @click="showTeamManagementModal = false">
                 Cerrar
               </button>
             </div>
@@ -5380,12 +5380,12 @@
             
 
             <div class="modal-footer bg-light app-modal-footer">
-              <button type="button" class="btn btn-secondary rounded-pill px-4" @click="showTransferModal = false">
+              <button type="button" class="btn btn-secondary px-4" @click="showTransferModal = false">
                 Cancelar
               </button>
               <button
                 type="submit"
-                class="btn btn-info text-white rounded-pill px-4 fw-semibold d-flex align-items-center gap-2"
+                class="btn btn-info text-white px-4 fw-semibold d-flex align-items-center gap-2"
                 :disabled="savingTransfer"
               >
                 <span v-if="savingTransfer" class="spinner-border spinner-border-sm"></span>
@@ -5498,7 +5498,7 @@
           </div>
 
           <div class="modal-footer bg-light app-modal-footer">
-            <button type="button" class="btn btn-secondary rounded-pill px-4" @click="showPlayerTransfersModal = false">
+            <button type="button" class="btn btn-secondary px-4" @click="showPlayerTransfersModal = false">
               Cerrar
             </button>
           </div>
@@ -5646,7 +5646,7 @@
                   <div :class="isExprofessionalSelected || isJuvenileSelected ? 'col-12 text-end mt-2' : 'col-md-2'">
                     <button
                       type="submit"
-                      class="btn btn-primary btn-sm rounded-pill fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-1 shadow-sm"
+                      class="btn btn-primary btn-sm fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-1 shadow-sm"
                       :class="{ 'w-100': !isExprofessionalSelected && !isJuvenileSelected }"
                     >
                       <iconify-icon icon="solar:check-circle-bold" class="fs-5"></iconify-icon>
@@ -5704,7 +5704,7 @@
                       <td class="text-end pe-3">
                         <button
                           type="button"
-                          class="btn btn-outline-danger btn-sm rounded-pill px-2 py-1"
+                          class="btn btn-outline-danger btn-sm px-2 py-1"
                           @click="removeCategoryClassificationRecord(Number(idx))"
                           title="Eliminar clasificación de esta categoría"
                         >
@@ -5719,7 +5719,7 @@
 
             
             <div class="modal-footer border-top border-secondary-subtle app-modal-footer">
-              <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" @click="showCategoryClassificationsModal = false">
+              <button type="button" class="btn btn-primary px-4 fw-semibold" @click="showCategoryClassificationsModal = false">
                 Listo / Aceptar
               </button>
             </div>
@@ -5783,7 +5783,7 @@
                   <button
                     v-if="editingCategoryStageIndex !== null"
                     type="button"
-                    class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1"
+                    class="btn btn-outline-secondary btn-sm px-3 py-1 d-inline-flex align-items-center gap-1"
                     @click="cancelEditCategoryStage"
                   >
                     <iconify-icon icon="solar:close-circle-bold" class="fs-6"></iconify-icon>
@@ -5871,7 +5871,7 @@
                         <div class="col-md-3 col-sm-4">
                           <button
                             type="button"
-                            class="btn btn-outline-primary btn-sm w-100 rounded-pill fw-semibold py-1 d-inline-flex align-items-center justify-content-center gap-1 shadow-sm"
+                            class="btn btn-outline-primary btn-sm w-100 fw-semibold py-1 d-inline-flex align-items-center justify-content-center gap-1 shadow-sm"
                             :disabled="!selectedCriterionToAdd"
                             @click="addCriterionToStage"
                           >
@@ -5964,7 +5964,7 @@
                   <div class="col-12 text-end mt-3">
                     <button
                       type="submit"
-                      class="btn btn-primary btn-sm rounded-pill fw-semibold px-4 d-inline-flex align-items-center gap-1 shadow-sm"
+                      class="btn btn-primary btn-sm fw-semibold px-4 d-inline-flex align-items-center gap-1 shadow-sm"
                     >
                       <iconify-icon :icon="editingCategoryStageIndex !== null ? 'solar:check-circle-bold' : 'solar:add-circle-bold'" class="fs-5"></iconify-icon>
                       <span>{{ editingCategoryStageIndex !== null ? 'Guardar Cambios de la Etapa' : 'Agregar Etapa a la Categoría' }}</span>
@@ -6061,7 +6061,7 @@
 
             
             <div class="modal-footer bg-light app-modal-footer">
-              <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" @click="showCategoryStagesModal = false">
+              <button type="button" class="btn btn-primary px-4 fw-semibold" @click="showCategoryStagesModal = false">
                 Listo / Aceptar
               </button>
             </div>

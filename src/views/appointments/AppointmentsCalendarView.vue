@@ -23,7 +23,7 @@
             <button class="btn btn-sm btn-outline-secondary d-flex align-items-center" @click="changeDate(-1)" title="Día Anterior">
               <iconify-icon icon="solar:arrow-left-line-duotone" class="fs-5"></iconify-icon>
             </button>
-            <button class="btn btn-sm btn-outline-primary fw-medium px-3" @click="setToday()">
+            <button class="btn btn-sm btn-outline-secondary fw-medium px-3" @click="setToday()">
               Hoy
             </button>
             <button class="btn btn-sm btn-outline-secondary d-flex align-items-center" @click="changeDate(1)" title="Día Siguiente">
@@ -289,7 +289,7 @@
                           <td colspan="2" class="text-end">Duración Total: {{ totalDurationMinutes }} min</td>
                           <td class="text-end">${{ calculatedSubtotal.toFixed(2) }}</td>
                           <td class="text-end">${{ calculatedTax.toFixed(2) }}</td>
-                          <td class="text-end text-success fs-3">${{ calculatedTotal.toFixed(2) }}</td>
+                          <td class="text-end fs-3" style="color: var(--text-primary); font-weight: 600;">${{ calculatedTotal.toFixed(2) }}</td>
                           <td></td>
                         </tr>
                       </tfoot>
@@ -346,7 +346,7 @@
               </div>
               <div class="text-end">
                 <small class="text-muted d-block fs-1">TOTAL ESTIMADO</small>
-                <span class="fs-4 fw-bold text-success">${{ Number(selectedAppointment.total_estimated).toFixed(2) }}</span>
+                <span class="fs-4 fw-bold" style="color: var(--text-primary);">${{ Number(selectedAppointment.total_estimated).toFixed(2) }}</span>
               </div>
             </div>
 

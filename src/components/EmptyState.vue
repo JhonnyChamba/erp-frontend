@@ -35,16 +35,16 @@ withDefaults(
 }
 
 .empty-state-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 9999px;
-  background-color: var(--bg-app);
-  border: 1px solid var(--border-subtle);
+  width: 44px;
+  height: 44px;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
   color: var(--text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.25rem;
 }
 
 .empty-state-title {

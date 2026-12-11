@@ -2,6 +2,9 @@
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from '@/utils/toastr'
+import FormHeader from '@/components/common/FormHeader.vue'
+import ActionMenu from '@/components/common/ActionMenu.vue'
+import BrandLogo from '@/components/common/BrandLogo.vue'
 import {
   getCompanies,
   createCompany,
@@ -283,6 +286,7 @@ const editingPlanId = ref<number | null>(null)
 const showBranchModal = ref(false)
 const showTaxModal = ref(false)
 const showDocTypeModal = ref(false)
+const isReadOnly = ref(false)
 
 // Mientras un formulario de registro/edición está abierto se muestra como página y se oculta el listado
 const isFormOpen = computed(
@@ -338,6 +342,7 @@ const filteredTaxes = computed(() => {
 })
 
 const openCreateTaxModal = () => {
+  isReadOnly.value = false
   isEditingTax.value = false
   editingTaxId.value = null
   formTax.value = {
@@ -351,6 +356,7 @@ const openCreateTaxModal = () => {
 }
 
 const openEditTaxModal = (t: TaxItem) => {
+  isReadOnly.value = false
   isEditingTax.value = true
   editingTaxId.value = t.id
   formTax.value = {
@@ -363,7 +369,13 @@ const openEditTaxModal = (t: TaxItem) => {
   showTaxModal.value = true
 }
 
+const openViewTaxModal = (t: TaxItem) => {
+  openEditTaxModal(t)
+  isReadOnly.value = true
+}
+
 const submitTax = async () => {
+  if (isReadOnly.value) return
   if (!formTax.value.code.trim()) {
     toast.warning('El código del impuesto es obligatorio', 'Validación')
     return
@@ -467,6 +479,7 @@ const filteredDocTypes = computed(() => {
 })
 
 const openCreateDocTypeModal = () => {
+  isReadOnly.value = false
   isEditingDocType.value = false
   editingDocTypeId.value = null
   formDocType.value = {
@@ -479,6 +492,7 @@ const openCreateDocTypeModal = () => {
 }
 
 const openEditDocTypeModal = (dt: DocumentTypeItem) => {
+  isReadOnly.value = false
   isEditingDocType.value = true
   editingDocTypeId.value = dt.id
   formDocType.value = {
@@ -490,7 +504,13 @@ const openEditDocTypeModal = (dt: DocumentTypeItem) => {
   showDocTypeModal.value = true
 }
 
+const openViewDocTypeModal = (dt: DocumentTypeItem) => {
+  openEditDocTypeModal(dt)
+  isReadOnly.value = true
+}
+
 const submitDocType = async () => {
+  if (isReadOnly.value) return
   if (!formDocType.value.name.trim()) {
     toast.warning('El nombre del tipo de documento es obligatorio', 'Validación')
     return
@@ -894,6 +914,7 @@ const submitManageCompanySubscription = async () => {
 }
 
 const openCreateCompany = async () => {
+  isReadOnly.value = false
   isEditingCompany.value = false
   editingCompanyId.value = null
   companyLogoFile.value = null
@@ -930,6 +951,7 @@ const openCreateCompany = async () => {
 }
 
 const openEditCompany = async (comp: CompanyItem) => {
+  isReadOnly.value = false
   const f = comp.fiscal || {}
   isEditingCompany.value = true
   editingCompanyId.value = comp.id
@@ -1156,7 +1178,13 @@ const onToggleUserCompany = async (compId: number) => {
   }
 }
 
+const openViewCompany = async (comp: CompanyItem) => {
+  await openEditCompany(comp)
+  isReadOnly.value = true
+}
+
 const openCreateUser = async () => {
+  isReadOnly.value = false
   isEditingUser.value = false
   editingUserId.value = null
   userPhotoFile.value = null
@@ -1196,6 +1224,7 @@ const openCreateUser = async () => {
 }
 
 const openEditUser = async (user: UserItem) => {
+  isReadOnly.value = false
   isEditingUser.value = true
   editingUserId.value = user.id
   userPhotoFile.value = null
@@ -1539,7 +1568,13 @@ onUnmounted(() => {
 })
 
 // =================== GUARDAR EMPRESA ===================
+const openViewUser = async (user: UserItem) => {
+  await openEditUser(user)
+  isReadOnly.value = true
+}
+
 const submitCompany = async () => {
+  if (isReadOnly.value) return
   loading.value = true
   errorMsg.value = ''
   try {
@@ -1691,6 +1726,7 @@ const nextBranchCode = () => {
 }
 
 const openCreateBranch = () => {
+  isReadOnly.value = false
   isEditingBranch.value = false
   editingBranchId.value = null
   errorMsg.value = ''
@@ -1707,6 +1743,7 @@ const openCreateBranch = () => {
 }
 
 const openEditBranch = (b: BranchItem) => {
+  isReadOnly.value = false
   isEditingBranch.value = true
   editingBranchId.value = b.id
   errorMsg.value = ''
@@ -1730,7 +1767,13 @@ const branchErrorMessage = (err: any, fallback: string) => {
   return (Array.isArray(m) ? m.join('. ') : m) || fallback
 }
 
+const openViewBranch = (b: BranchItem) => {
+  openEditBranch(b)
+  isReadOnly.value = true
+}
+
 const submitBranch = async () => {
+  if (isReadOnly.value) return
   loading.value = true
   errorMsg.value = ''
   try {
@@ -1825,6 +1868,7 @@ const removeBranch = async (b: BranchItem) => {
 
 // =================== GUARDAR USUARIO ===================
 const submitUser = async () => {
+  if (isReadOnly.value) return
   loading.value = true
   errorMsg.value = ''
   try {
@@ -2278,6 +2322,7 @@ const computeNextSequentialCode = (
 }
 
 const openCreateModule = () => {
+  isReadOnly.value = false
   isEditingModule.value = false
   editingModuleId.value = null
   formModule.value = {
@@ -2291,6 +2336,7 @@ const openCreateModule = () => {
 }
 
 const openEditModule = (mod: ModuleItem) => {
+  isReadOnly.value = false
   isEditingModule.value = true
   editingModuleId.value = mod.id
   formModule.value = {
@@ -2303,7 +2349,13 @@ const openEditModule = (mod: ModuleItem) => {
   showModuleModal.value = true
 }
 
+const openViewModule = (mod: ModuleItem) => {
+  openEditModule(mod)
+  isReadOnly.value = true
+}
+
 const submitModule = async () => {
+  if (isReadOnly.value) return
   loading.value = true
   errorMsg.value = ''
   try {
@@ -2335,6 +2387,7 @@ const submitModule = async () => {
 }
 
 const openCreateSubModule = (preselectedModuleId?: number) => {
+  isReadOnly.value = false
   isEditingSubModule.value = false
   editingSubModuleId.value = null
   const defaultModId =
@@ -2442,6 +2495,7 @@ const submitReorderSubModules = async () => {
 }
 
 const openEditSubModule = (subMod: SubModuleItem) => {
+  isReadOnly.value = false
   isEditingSubModule.value = true
   editingSubModuleId.value = subMod.id
   formSubModule.value = {
@@ -2456,7 +2510,13 @@ const openEditSubModule = (subMod: SubModuleItem) => {
   showSubModuleModal.value = true
 }
 
+const openViewSubModule = (subMod: SubModuleItem) => {
+  openEditSubModule(subMod)
+  isReadOnly.value = true
+}
+
 const submitSubModule = async () => {
+  if (isReadOnly.value) return
   if (!formSubModule.value.moduleId) {
     errorMsg.value = 'Debes seleccionar un módulo principal para el submódulo.'
     return
@@ -2518,7 +2578,37 @@ const getModuleIconById = (modId?: number) => {
   return found?.desc_icon || 'solar:widget-4-line-duotone'
 }
 
+const planModuleSearch = ref('')
+const expandedPlanModules = ref<Record<number, boolean>>({})
+
+const isPlanModuleExpanded = (modId: number) => {
+  if (planModuleSearch.value.trim().length > 0) return true
+  return Boolean(expandedPlanModules.value[modId])
+}
+
+const togglePlanModuleAccordion = (modId: number) => {
+  expandedPlanModules.value = {
+    ...expandedPlanModules.value,
+    [modId]: !expandedPlanModules.value[modId],
+  }
+}
+
+const populatePlanForm = (plan: PlanItem) => {
+  formPlan.value = {
+    price: String(plan.price ?? '0'),
+    billing_cycle: plan.billing_cycle || 'monthly',
+    description: plan.description || '',
+    max_users: plan.max_users ?? 5,
+    max_branches: plan.max_branches ?? 2,
+    moduleIds: Array.isArray(plan.moduleIds) ? [...plan.moduleIds] : [],
+    subModuleIds: Array.isArray(plan.subModuleIds) ? [...plan.subModuleIds] : [],
+  }
+}
+
 const openCreatePlan = () => {
+  isReadOnly.value = false
+  planModuleSearch.value = ''
+  expandedPlanModules.value = {}
   editingPlanId.value = null
   formPlan.value = {
     price: '29.99',
@@ -2532,17 +2622,21 @@ const openCreatePlan = () => {
   showPlanModal.value = true
 }
 
-const openEditPlan = (plan: PlanItem) => {
+const openViewPlan = (plan: PlanItem) => {
+  isReadOnly.value = true
+  planModuleSearch.value = ''
+  expandedPlanModules.value = {}
   editingPlanId.value = plan.id
-  formPlan.value = {
-    price: String(plan.price ?? '0'),
-    billing_cycle: plan.billing_cycle || 'monthly',
-    description: plan.description || '',
-    max_users: plan.max_users ?? 5,
-    max_branches: plan.max_branches ?? 2,
-    moduleIds: Array.isArray(plan.moduleIds) ? [...plan.moduleIds] : [],
-    subModuleIds: Array.isArray(plan.subModuleIds) ? [...plan.subModuleIds] : [],
-  }
+  populatePlanForm(plan)
+  showPlanModal.value = true
+}
+
+const openEditPlan = (plan: PlanItem) => {
+  isReadOnly.value = false
+  planModuleSearch.value = ''
+  expandedPlanModules.value = {}
+  editingPlanId.value = plan.id
+  populatePlanForm(plan)
   showPlanModal.value = true
 }
 
@@ -2588,6 +2682,24 @@ const togglePlanSubModule = (subMod: SubModuleItem) => {
 // no pueden entrar a Empresa, Sucursales, Usuarios ni Roles). Lo que no se ofrece son sus submódulos de administración
 // global: ver getSubModulesForModule.
 const planAvailableModules = computed(() => modulesList.value.filter((m) => m.enabled !== false))
+
+const filteredPlanModules = computed(() => {
+  const term = planModuleSearch.value.trim().toLowerCase()
+  if (!term) return planAvailableModules.value
+  return planAvailableModules.value.filter((mod) => {
+    if ((mod.description || '').toLowerCase().includes(term)) return true
+    return getSubModulesForModule(mod.id).some((sm) => (sm.description || '').toLowerCase().includes(term))
+  })
+})
+
+const getPlanModuleSelectedCount = (modId: number) => {
+  const subs = getSubModulesForModule(modId)
+  if (subs.length === 0) {
+    return { selected: formPlan.value.moduleIds.includes(modId) ? 1 : 0, total: 1 }
+  }
+  const selected = subs.filter((sm) => formPlan.value.subModuleIds.includes(sm.id)).length
+  return { selected, total: subs.length }
+}
 
 const toggleAllPlanModulesAndSubModules = (select: boolean) => {
   if (select) {
@@ -2696,8 +2808,7 @@ const toggleSidebar = () => {
       <div class="d-flex flex-column flex-grow-1" style="min-height: 0;">
         <div class="brand-logo flex-shrink-0 d-flex align-items-center justify-content-between p-3 border-bottom border-translucent">
           <router-link to="/companies?cambiar=true" class="text-nowrap logo-img d-flex align-items-center text-decoration-none">
-            <img src="/controller/images/logos/logo-dark.svg" class="dark-logo" alt="Deskounta Logo" height="34" />
-            <img src="/controller/images/logos/logo-light.svg" class="light-logo" alt="Deskounta Logo" height="34" />
+            <BrandLogo size="sm" />
           </router-link>
           <!-- Botón cerrar en móvil -->
           <button class="btn btn-link text-body p-0 d-xl-none" @click="mobileSidebarOpen = false" title="Cerrar panel">
@@ -2713,53 +2824,36 @@ const toggleSidebar = () => {
           </button>
         </div>
 
-        <!-- Perfil Super Admin -->
+        <!-- Navegación Lateral Limpia -->
         <div class="scroll-sidebar p-3 flex-grow-1" style="min-height: 0; overflow-y: auto;">
-          <div class="text-center mb-3">
-            <img
-              :src="profilePhoto"
-              @error="handleAvatarError"
-              alt="Foto de perfil"
-              :width="isMiniSidebar ? 38 : 84"
-              :height="isMiniSidebar ? 38 : 84"
-              class="rounded-circle border border-primary border-3 mb-2 profile-avatar"
-              style="object-fit: cover; transition: all 0.25s;"
-            />
-            <h5 class="fw-bold mb-1 text-body-emphasis hide-menu">{{ profileFullName }}</h5>
-            <span class="badge bg-danger-subtle text-danger border border-danger-subtle hide-menu">
-              <iconify-icon icon="solar:crown-line-duotone" class="me-1"></iconify-icon>Super Administrador
-            </span>
-          </div>
-
-          <!-- MENÚ DE NAVEGACIÓN SUPER ADMIN (SUBMÓDULOS EN PANEL LATERAL EXCLUSIVO) -->
-          <div class="d-flex flex-column gap-1 mt-3 pt-3 border-top border-secondary-subtle">
-            <small class="text-secondary fw-bold text-uppercase fs-1 px-2 hide-menu">Plataforma & SaaS</small>
+          <div class="d-flex flex-column gap-1">
+            <span class="sidebar-section-label px-2 mb-1 hide-menu">Plataforma & SaaS</span>
             
             <button
               v-for="sub in platformSubmodules"
               :key="sub.id"
               type="button"
-              class="btn text-start w-100 py-2 d-inline-flex align-items-center px-3 gap-2 fw-semibold sidebar-action-btn transition-all"
-              :class="activeTab === sub.id ? 'btn-primary text-white shadow-sm' : 'btn-outline-secondary text-body-emphasis border-0'"
+              class="sidebar-nav-item w-100 d-inline-flex align-items-center px-3 gap-2 sidebar-action-btn"
+              :class="{ active: activeTab === sub.id }"
               @click="switchTab(sub.id)"
               :title="isMiniSidebar ? sub.label : undefined"
             >
-              <iconify-icon :icon="sub.icon" class="fs-5 flex-shrink-0" :class="activeTab === sub.id ? 'text-white' : 'text-primary'"></iconify-icon>
+              <iconify-icon :icon="sub.icon" class="fs-5 flex-shrink-0"></iconify-icon>
               <span class="hide-menu text-truncate">{{ sub.label }}</span>
             </button>
 
-            <small class="text-secondary fw-bold text-uppercase fs-1 px-2 hide-menu mt-2">Catálogos Deportivos</small>
+            <span class="sidebar-section-label px-2 mt-3 mb-1 hide-menu">Catálogos Deportivos</span>
             
             <button
               v-for="cat in sportsSubmodules"
               :key="cat.id"
               type="button"
-              class="btn text-start w-100 py-2 d-inline-flex align-items-center px-3 gap-2 fw-semibold sidebar-action-btn transition-all"
-              :class="activeTab === cat.id ? 'btn-primary text-white shadow-sm' : 'btn-outline-secondary text-body-emphasis border-0'"
+              class="sidebar-nav-item w-100 d-inline-flex align-items-center px-3 gap-2 sidebar-action-btn"
+              :class="{ active: activeTab === cat.id }"
               @click="switchTab(cat.id)"
               :title="isMiniSidebar ? cat.label : undefined"
             >
-              <iconify-icon :icon="cat.icon" class="fs-5 flex-shrink-0" :class="activeTab === cat.id ? 'text-white' : 'text-info'"></iconify-icon>
+              <iconify-icon :icon="cat.icon" class="fs-5 flex-shrink-0"></iconify-icon>
               <span class="hide-menu text-truncate">{{ cat.label }}</span>
             </button>
           </div>
@@ -2768,7 +2862,7 @@ const toggleSidebar = () => {
         <!-- Botón Inferior: Cerrar Sesión -->
         <div class="p-3 border-top border-translucent">
           <button
-            class="btn btn-danger-subtle text-danger w-100 rounded-pill py-2 d-flex align-items-center justify-content-center gap-2 fw-semibold sidebar-action-btn"
+            class="btn btn-outline-danger w-100 d-flex align-items-center justify-content-center gap-2 sidebar-action-btn"
             @click="logout"
             :title="isMiniSidebar ? 'Cerrar Sesión' : undefined"
           >
@@ -2781,43 +2875,40 @@ const toggleSidebar = () => {
 
     <!-- Page Wrapper -->
     <div class="page-wrapper flex-grow-1" style="min-width: 0; min-height: 100vh;">
-      <div class="body-wrapper p-3 p-md-4">
-        <!-- Barra Superior Flotante -->
-        <div class="card rounded-4 border shadow-sm p-3 mb-4 bg-navy-card d-flex flex-row justify-content-between align-items-center">
-          <div class="d-flex align-items-center gap-2">
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-secondary p-1 d-flex align-items-center justify-content-center me-1"
-              @click="toggleSidebar"
-              :title="isMiniSidebar ? 'Expandir menú lateral' : 'Colapsar menú lateral'"
-              style="width: 34px; height: 34px;"
-            >
-              <iconify-icon :icon="isMiniSidebar ? 'solar:sidebar-minimalistic-line-duotone' : 'solar:hamburger-menu-linear'" class="fs-5 text-body"></iconify-icon>
-            </button>
-            <span class="p-2 bg-primary-subtle text-primary rounded-3 d-inline-flex">
-              <iconify-icon icon="solar:shield-user-bold-duotone" class="fs-6"></iconify-icon>
-            </span>
-            <div>
-              <h5 class="fw-bold text-body-emphasis mb-0">Configuración General del Sistema</h5>
-              <small class="text-secondary">Administración maestra independiente de empresas del ERP</small>
-            </div>
-          </div>
-          <div class="d-flex align-items-center gap-2">
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-secondary rounded-circle p-2 d-flex align-items-center justify-content-center border-0"
-              @click="themeStore.toggleTheme"
-              :title="themeStore.themeMode === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-              style="width: 36px; height: 36px;"
-            >
-              <iconify-icon :icon="themeStore.themeMode === 'dark' ? 'solar:sun-bold-duotone' : 'solar:moon-bold-duotone'" class="fs-5 text-body"></iconify-icon>
-            </button>
-            <router-link to="/companies?cambiar=true" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-1 d-flex align-items-center gap-1">
-              <iconify-icon icon="solar:arrow-left-line-duotone"></iconify-icon>
-              <span>Volver a Empresas</span>
-            </router-link>
+      <!-- Topbar Continuo de Ancho Completo -->
+      <header class="global-topbar d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary p-1 d-flex align-items-center justify-content-center me-1"
+            @click="toggleSidebar"
+            :title="isMiniSidebar ? 'Expandir menú lateral' : 'Colapsar menú lateral'"
+            style="width: 34px; height: 34px;"
+          >
+            <iconify-icon :icon="isMiniSidebar ? 'solar:sidebar-minimalistic-line-duotone' : 'solar:hamburger-menu-linear'" class="fs-5"></iconify-icon>
+          </button>
+          <div>
+            <h5 class="fw-bold mb-0" style="color: var(--text-primary);">Configuración General del Sistema</h5>
+            <small style="color: var(--text-secondary);">Administración maestra independiente de empresas del ERP</small>
           </div>
         </div>
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            class="gs-theme-toggle"
+            @click="themeStore.toggleTheme"
+            :title="themeStore.themeMode === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+          >
+            <iconify-icon :icon="themeStore.themeMode === 'dark' ? 'solar:sun-bold-duotone' : 'solar:moon-bold-duotone'" class="fs-5"></iconify-icon>
+          </button>
+          <router-link to="/companies?cambiar=true" class="btn btn-outline-secondary d-flex align-items-center gap-2">
+            <iconify-icon icon="solar:arrow-left-line-duotone"></iconify-icon>
+            <span>Volver a Empresas</span>
+          </router-link>
+        </div>
+      </header>
+
+      <div class="body-wrapper p-3 p-md-4">
 
         <div class="crud-page settings-page" :class="{ 'form-open': isFormOpen }">
     
@@ -2835,14 +2926,15 @@ const toggleSidebar = () => {
     <!-- ======================================================== -->
     <!-- TAB 1: EMPRESAS                                          -->
     <!-- ======================================================== -->
-    <div v-if="activeTab === 'companies'" class="card rounded-4 border-0 shadow-sm p-4 bg-navy-card">
-      <div class="d-flex justify-content-between align-items-center mb-4">
+    <div v-if="activeTab === 'companies'" class="card rounded-4 border-0 p-4 bg-navy-card">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-          <h5 class="fw-bold text-white mb-1">Listado de Empresas</h5>
-          <small class="text-secondary">Empresas registradas en la plataforma</small>
+          <span class="form-module-badge d-inline-block mb-1">MOD-006 • EMPRESAS</span>
+          <h2 class="crud-title mb-1">Listado de Empresas</h2>
+          <p class="crud-subtitle mb-0">Empresas registradas en la plataforma</p>
         </div>
-        <button class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2" @click="openCreateCompany">
-          <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+        <button class="btn btn-primary d-flex align-items-center gap-2" @click="openCreateCompany">
+          <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
           <span>Nueva Empresa</span>
         </button>
       </div>
@@ -2850,7 +2942,7 @@ const toggleSidebar = () => {
       <div v-if="loading" class="text-center py-5">
         <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
           <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-          <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
+          <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
           <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
         </div>
         <p class="text-muted mt-2">Cargando empresas...</p>
@@ -2871,21 +2963,21 @@ const toggleSidebar = () => {
           </thead>
           <tbody>
             <tr v-for="comp in companies" :key="comp.id">
-              <td><span class="badge bg-dark-subtle text-white">{{ comp.id }}</span></td>
-              <td class="fw-semibold text-white">{{ comp.ruc }}</td>
-              <td class="text-white">
+              <td><span class="gs-neutral-badge">{{ comp.id }}</span></td>
+              <td class="fw-semibold gs-text-primary">{{ comp.ruc }}</td>
+              <td class="gs-text-primary">
                 <div class="d-flex align-items-center gap-2">
                   <img
                     v-if="comp.logo_url || comp.fiscal?.logo_url"
                     :src="(comp.logo_url || comp.fiscal?.logo_url) || ''"
                     alt="Logo"
-                    class="rounded border border-secondary-subtle"
-                    style="width: 28px; height: 28px; object-fit: contain; background: #000;"
+                    class="rounded border"
+                    style="width: 28px; height: 28px; object-fit: contain; background: var(--bg-app); border-color: var(--border-subtle) !important;"
                   />
                   <span>{{ comp.business_name }}</span>
                 </div>
               </td>
-              <td class="text-secondary">{{ comp.trade_name }}</td>
+              <td class="gs-text-secondary">{{ comp.trade_name }}</td>
               <td>
                 <span
                   class="badge d-inline-flex align-items-center gap-1 px-2 py-1"
@@ -2901,32 +2993,25 @@ const toggleSidebar = () => {
                 </span>
               </td>
               <td class="text-end">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openEditCompany(comp)">
-                        <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Empresa</span>
-                      </a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openManageCompanySubscription(comp)">
-                        <iconify-icon icon="solar:card-recive-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                        <span>Cambiar Suscripción</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewCompany(comp),
+                    },
+                    {
+                      label: 'Editar Empresa',
+                      icon: 'solar:pen-2-line-duotone',
+                      onClick: () => openEditCompany(comp),
+                    },
+                    {
+                      label: 'Cambiar Suscripción',
+                      icon: 'solar:card-recive-bold-duotone',
+                      onClick: () => openManageCompanySubscription(comp),
+                    },
+                  ]"
+                />
               </td>
             </tr>
             <tr v-if="companies.length === 0">
@@ -2940,14 +3025,15 @@ const toggleSidebar = () => {
     <!-- ======================================================== -->
     <!-- TAB: SUCURSALES (ESTABLECIMIENTOS)                       -->
     <!-- ======================================================== -->
-    <div v-if="activeTab === 'branches'" class="card rounded-4 border-0 shadow-sm p-4 bg-navy-card">
-      <div class="d-flex justify-content-between align-items-center mb-4">
+    <div v-if="activeTab === 'branches'" class="card rounded-4 border-0 p-4 bg-navy-card">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-          <h5 class="fw-bold text-white mb-1">Sucursales de {{ selectedCompany?.razon_social || selectedCompany?.nombre_comercial || 'la Empresa Activa' }}</h5>
-          <small class="text-secondary">Establecimientos y puntos de emisión con los que se factura (número de factura: establecimiento-punto de emisión-secuencial)</small>
+          <span class="form-module-badge d-inline-block mb-1">MOD-006 • SUCURSALES</span>
+          <h2 class="crud-title mb-1">Sucursales de {{ selectedCompany?.razon_social || selectedCompany?.nombre_comercial || 'la Empresa Activa' }}</h2>
+          <p class="crud-subtitle mb-0">Establecimientos y puntos de emisión con los que se factura (número de factura: establecimiento-punto de emisión-secuencial)</p>
         </div>
-        <button class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2" @click="openCreateBranch">
-          <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+        <button class="btn btn-primary d-flex align-items-center gap-2" @click="openCreateBranch">
+          <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
           <span>Nueva Sucursal</span>
         </button>
       </div>
@@ -2955,7 +3041,7 @@ const toggleSidebar = () => {
       <div v-if="loading" class="text-center py-5">
         <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
           <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-          <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
+          <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
           <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
         </div>
         <p class="text-muted mt-2">Cargando sucursales...</p>
@@ -2977,28 +3063,28 @@ const toggleSidebar = () => {
           </thead>
           <tbody>
             <tr v-for="b in branches" :key="b.id">
-              <td><span class="badge bg-primary text-white fw-bold font-monospace">{{ b.code }}</span></td>
-              <td><span class="badge bg-dark-subtle text-white font-monospace">{{ b.emissionPoint }}</span></td>
-              <td class="text-white fw-semibold">
+              <td><span class="gs-neutral-badge fw-bold font-monospace">{{ b.code }}</span></td>
+              <td><span class="gs-neutral-badge font-monospace">{{ b.emissionPoint }}</span></td>
+              <td class="gs-text-primary fw-semibold">
                 <div class="d-flex align-items-center gap-2">
                   <img
                     v-if="b.logo_url"
                     :src="b.logo_url || ''"
                     alt="Logo"
-                    class="rounded border border-secondary-subtle"
-                    style="width: 28px; height: 28px; object-fit: contain; background: #000;"
+                    class="rounded border"
+                    style="width: 28px; height: 28px; object-fit: contain; background: var(--bg-app); border-color: var(--border-subtle) !important;"
                   />
                   <span>{{ b.name }}</span>
                 </div>
               </td>
-              <td class="text-white">{{ b.address }}</td>
-              <td class="text-white">
+              <td class="gs-text-primary">{{ b.address }}</td>
+              <td class="gs-text-primary">
                 <div v-if="b.phone">{{ b.phone }}</div>
-                <div v-if="b.email" class="fs-2 text-secondary">{{ b.email }}</div>
-                <span v-if="!b.phone && !b.email" class="text-secondary fst-italic fs-2">Sin datos</span>
+                <div v-if="b.email" class="fs-2 gs-text-secondary">{{ b.email }}</div>
+                <span v-if="!b.phone && !b.email" class="gs-text-secondary fst-italic fs-2">Sin datos</span>
               </td>
               <td>
-                <span class="badge" :class="b.isMatrix ? 'bg-info-subtle text-info border border-info-subtle' : 'bg-secondary-subtle text-secondary'">
+                <span class="badge" :class="b.isMatrix ? 'bg-primary-subtle text-primary border border-primary-subtle' : 'bg-secondary-subtle text-secondary'">
                   {{ b.isMatrix ? 'Matriz' : 'Sucursal' }}
                 </span>
               </td>
@@ -3008,45 +3094,44 @@ const toggleSidebar = () => {
                 </span>
               </td>
               <td class="text-end">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openEditBranch(b)">
-                        <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Sucursal</span>
-                      </a>
-                    </li>
-                    <li v-if="!b.isMatrix && b.enabled">
-                      <a class="dropdown-item py-2 text-success" href="javascript:void(0)" @click="markAsMatrix(b)">
-                        <iconify-icon icon="solar:crown-line-duotone" class="fs-5 text-success"></iconify-icon>
-                        <span>Marcar como Matriz</span>
-                      </a>
-                    </li>
-                    <li v-if="!b.isMatrix">
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="toggleBranch(b)">
-                        <iconify-icon :icon="b.enabled ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone'" class="fs-5 text-info"></iconify-icon>
-                        <span>{{ b.enabled ? 'Deshabilitar' : 'Habilitar' }}</span>
-                      </a>
-                    </li>
-                    <li v-if="!b.isMatrix">
-                      <hr class="dropdown-divider">
-                      <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="removeBranch(b)">
-                        <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                        <span>Eliminar Sucursal</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewBranch(b),
+                    },
+                    {
+                      label: 'Editar Sucursal',
+                      icon: 'solar:pen-2-line-duotone',
+                      onClick: () => openEditBranch(b),
+                    },
+                    {
+                      label: 'Marcar como Matriz',
+                      icon: 'solar:crown-line-duotone',
+                      visible: !b.isMatrix && Boolean(b.enabled),
+                      onClick: () => markAsMatrix(b),
+                    },
+                    {
+                      label: b.enabled ? 'Deshabilitar' : 'Habilitar',
+                      icon: b.enabled ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone',
+                      visible: !b.isMatrix,
+                      onClick: () => toggleBranch(b),
+                    },
+                    {
+                      divider: true,
+                      visible: !b.isMatrix,
+                    },
+                    {
+                      label: 'Eliminar Sucursal',
+                      icon: 'solar:trash-bin-trash-line-duotone',
+                      iconClass: 'text-danger',
+                      itemClass: 'text-danger',
+                      visible: !b.isMatrix,
+                      onClick: () => removeBranch(b),
+                    },
+                  ]"
+                />
               </td>
             </tr>
             <tr v-if="branches.length === 0">
@@ -3062,20 +3147,21 @@ const toggleSidebar = () => {
     <!-- ======================================================== -->
     <!-- TAB 2: USUARIOS GLOBALES (CRUD Y FILTRO POR EMPRESA)    -->
     <!-- ======================================================== -->
-    <div v-if="activeTab === 'users'" class="card rounded-4 border-0 shadow-sm p-4 bg-navy-card">
+    <div v-if="activeTab === 'users'" class="card rounded-4 border-0 p-4 bg-navy-card">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div>
-          <h5 class="fw-bold text-white mb-1">Usuarios Globales del Sistema</h5>
-          <small class="text-secondary">Inventario general de usuarios con filtro por empresa y asignación de credenciales</small>
+          <span class="form-module-badge d-inline-block mb-1">MOD-006 • USUARIOS</span>
+          <h2 class="crud-title mb-1">Usuarios Globales del Sistema</h2>
+          <p class="crud-subtitle mb-0">Inventario general de usuarios con filtro por empresa y asignación de credenciales</p>
         </div>
-        <button class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2" style="height: 40px;" @click="openCreateUser">
-          <iconify-icon icon="solar:user-plus-line-duotone" class="fs-5"></iconify-icon>
+        <button class="btn btn-primary d-flex align-items-center gap-2" @click="openCreateUser">
+          <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
           <span>Nuevo Usuario</span>
         </button>
       </div>
 
-      <!-- Barra de Filtros por Empresa y Búsqueda -->
-      <div class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
+      <!-- Barra de Filtros por Empresa y Búsqueda (sin caja anidada) -->
+      <div class="gs-filter-bar mb-3">
         <div style="width: 280px;" class="flex-shrink-0">
           <AppSelect2
             v-model="userFilterCompanyId"
@@ -3083,27 +3169,24 @@ const toggleSidebar = () => {
             placeholder="Todas las empresas"
           />
         </div>
-        <div class="input-group flex-grow-1" style="max-width: 380px;">
-          <span class="input-group-text bg-dark border-secondary-subtle text-secondary" style="height: 40px;">
-            <iconify-icon icon="solar:magnifer-line-duotone"></iconify-icon>
-          </span>
+        <div class="gs-search-wrap" style="max-width: 380px;">
+          <iconify-icon icon="solar:magnifer-line-duotone" class="gs-search-icon"></iconify-icon>
           <input
             v-model="userSearch"
             type="text"
-            class="form-control bg-dark border-secondary-subtle text-white"
-            style="height: 40px;"
+            class="gs-search-input"
             placeholder="Buscar usuario por nombre, email o cédula..."
           />
         </div>
-        <div class="ms-auto pe-2 text-secondary fs-2 d-none d-sm-block">
-          Mostrando <span class="text-white fw-bold">{{ filteredUsers.length }}</span> usuario(s)
+        <div class="ms-auto gs-text-secondary fs-2 d-none d-sm-block">
+          Mostrando <span class="gs-text-primary fw-bold">{{ filteredUsers.length }}</span> usuario(s)
         </div>
       </div>
 
       <div v-if="loading" class="text-center py-5">
         <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
           <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-          <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
+          <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
           <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
         </div>
         <p class="text-muted mt-2">Cargando usuarios...</p>
@@ -3126,9 +3209,9 @@ const toggleSidebar = () => {
           </thead>
           <tbody>
             <tr v-for="user in filteredUsers" :key="user.id">
-              <td><span class="badge bg-dark-subtle text-white">{{ user.id }}</span></td>
-              <td class="fw-semibold text-white">{{ user.num_document || 'S/D' }}</td>
-              <td class="text-white">
+              <td><span class="gs-neutral-badge">{{ user.id }}</span></td>
+              <td class="fw-semibold gs-text-primary">{{ user.num_document || 'S/D' }}</td>
+              <td class="gs-text-primary">
                 <div class="d-flex align-items-center gap-2">
                   <img
                     v-if="user.photo_url"
@@ -3140,12 +3223,12 @@ const toggleSidebar = () => {
                   <span>{{ user.name_user }} {{ user.last_name_user }}</span>
                 </div>
               </td>
-              <td class="text-info">{{ user.email }}</td>
+              <td class="gs-text-secondary">{{ user.email }}</td>
               <td>
                 <span v-if="user.super_admin || user.developer" class="badge bg-danger-subtle text-danger border border-danger-subtle">
                   <iconify-icon icon="solar:shield-star-bold" class="me-1"></iconify-icon>Acceso Global
                 </span>
-                <span v-else-if="user.company_id || user.companyId || (user.companyIds && user.companyIds.length > 0)" class="badge bg-dark-subtle text-white border border-secondary-subtle">
+                <span v-else-if="user.company_id || user.companyId || (user.companyIds && user.companyIds.length > 0)" class="gs-neutral-badge">
                   <iconify-icon icon="solar:buildings-bold" class="me-1 text-primary"></iconify-icon>
                   {{ getCompanyNameById(user.company_id || user.companyId || user.companyIds?.[0]) }}
                 </span>
@@ -3165,7 +3248,7 @@ const toggleSidebar = () => {
                     <span
                       v-for="cr in user.companyRoles"
                       :key="cr.companyId"
-                      class="badge bg-dark-subtle text-info border border-info-subtle fs-1"
+                      class="gs-neutral-badge fs-1"
                     >
                       {{ getCompanyNameById(cr.companyId) }}: <strong>{{ cr.roleName || 'Sin rol' }}</strong>
                     </span>
@@ -3180,11 +3263,11 @@ const toggleSidebar = () => {
               </td>
               <td>
                 <div class="d-flex flex-column gap-1">
-                  <span class="badge d-inline-flex align-items-center gap-2 px-2 py-1 rounded-pill" :style="getThemeBadgeStyle(user.theme_color)">
+                  <span class="badge d-inline-flex align-items-center gap-2 px-2 py-1" :style="getThemeBadgeStyle(user.theme_color)">
                     <span class="theme-mini-dot" :style="{ backgroundColor: getThemeColorHex(user.theme_color) }"></span>
                     <span>{{ getThemeName(user.theme_color) }}</span>
                   </span>
-                  <span class="badge d-inline-flex align-items-center gap-1 px-2 py-0 fs-1" :class="user.theme_mode === 'light' ? 'bg-light text-dark border' : 'bg-dark text-white border border-secondary'">
+                  <span class="gs-neutral-badge d-inline-flex align-items-center gap-1 px-2 py-0 fs-1">
                     <iconify-icon :icon="user.theme_mode === 'light' ? 'solar:sun-2-line-duotone' : 'solar:moon-line-duotone'"></iconify-icon>
                     <span>{{ user.theme_mode === 'light' ? 'Claro' : 'Oscuro' }}</span>
                   </span>
@@ -3196,26 +3279,20 @@ const toggleSidebar = () => {
                 </span>
               </td>
               <td class="text-end">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openEditUser(user)">
-                        <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Usuario</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewUser(user),
+                    },
+                    {
+                      label: 'Editar Usuario',
+                      icon: 'solar:pen-2-line-duotone',
+                      onClick: () => openEditUser(user),
+                    },
+                  ]"
+                />
               </td>
             </tr>
             <tr v-if="filteredUsers.length === 0">
@@ -3232,17 +3309,15 @@ const toggleSidebar = () => {
     <div v-if="activeTab === 'modules'" class="d-flex flex-column gap-4">
       
       <!-- MÓDULOS PRINCIPALES (tab_module) -->
-      <div class="card rounded-4 border-0 shadow-sm p-4 bg-navy-card">
+      <div class="card rounded-4 border-0 p-4 bg-navy-card">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
           <div>
-            <h5 class="fw-bold text-white mb-1 d-flex align-items-center gap-2">
-              <iconify-icon icon="solar:widget-4-line-duotone" class="text-primary fs-5"></iconify-icon>
-              <span>Módulos Principales del Sistema</span>
-            </h5>
-            <small class="text-secondary">Agrupadores principales del menú lateral (Ej. Ventas, Compras, Contabilidad, Inventario)</small>
+            <span class="form-module-badge d-inline-block mb-1">MOD-006 • MÓDULOS</span>
+            <h2 class="crud-title mb-1">Módulos Principales del Sistema</h2>
+            <p class="crud-subtitle mb-0">Agrupadores principales del menú lateral (Ej. Ventas, Compras, Contabilidad, Inventario)</p>
           </div>
-          <button class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2" @click="openCreateModule">
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+          <button class="btn btn-primary d-flex align-items-center gap-2" @click="openCreateModule">
+            <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
             <span>Nuevo Módulo</span>
           </button>
         </div>
@@ -3250,7 +3325,7 @@ const toggleSidebar = () => {
         <div v-if="loading" class="text-center py-4">
           <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
             <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-            <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
+            <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
             <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
           </div>
           <p class="text-muted mt-2">Cargando módulos...</p>
@@ -3271,17 +3346,17 @@ const toggleSidebar = () => {
             </thead>
             <tbody>
               <tr v-for="mod in modulesList" :key="mod.id">
-                <td><span class="badge bg-dark-subtle text-white">{{ mod.id }}</span></td>
+                <td><span class="gs-neutral-badge">{{ mod.id }}</span></td>
                 <td>
-                  <div class="d-inline-flex align-items-center gap-2 bg-dark-subtle px-2 py-1 rounded border border-secondary-subtle">
+                  <div class="gs-neutral-badge d-inline-flex align-items-center gap-2 px-2 py-1">
                     <iconify-icon :icon="mod.desc_icon || 'solar:widget-4-line-duotone'" class="fs-5 text-primary"></iconify-icon>
-                    <small class="text-secondary font-monospace d-none d-lg-inline">{{ mod.desc_icon }}</small>
+                    <small class="gs-text-secondary font-monospace d-none d-lg-inline">{{ mod.desc_icon }}</small>
                   </div>
                 </td>
-                <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle fw-bold">{{ mod.code }}</span></td>
-                <td class="text-white fw-semibold">{{ mod.description }}</td>
+                <td><span class="gs-neutral-badge fw-bold font-monospace">{{ mod.code }}</span></td>
+                <td class="gs-text-primary fw-semibold">{{ mod.description }}</td>
                 <td>
-                  <span class="badge bg-info-subtle text-info fw-bold font-monospace fs-2 px-2 py-1">
+                  <span class="gs-neutral-badge fw-bold font-monospace fs-2 px-2 py-1">
                     {{ mod.order_index ?? 0 }}
                   </span>
                 </td>
@@ -3291,38 +3366,30 @@ const toggleSidebar = () => {
                   </span>
                 </td>
                 <td class="text-end">
-                  <div class="dropdown">
-                    <button
-                      class="btn btn-action-kebab"
-                      type="button"
-                      data-bs-toggle="dropdown"
-                      data-bs-display="static"
-                      aria-expanded="false"
-                      title="Acciones"
-                    >
-                      <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                      <li>
-                        <a class="dropdown-item py-2 text-primary" href="javascript:void(0)" @click="openCreateSubModule(mod.id)">
-                          <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5 text-primary"></iconify-icon>
-                          <span>Agregar Submódulo</span>
-                        </a>
-                      </li>
-                      <li>
-                        <a class="dropdown-item py-2" href="javascript:void(0)" @click="openReorderSubModules(mod)">
-                          <iconify-icon icon="solar:sort-vertical-line-duotone" class="fs-5 text-info"></iconify-icon>
-                          <span>Editar orden de submódulos</span>
-                        </a>
-                      </li>
-                      <li>
-                        <a class="dropdown-item py-2" href="javascript:void(0)" @click="openEditModule(mod)">
-                          <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Editar Módulo</span>
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
+                  <ActionMenu
+                    :items="[
+                      {
+                        label: 'Ver Detalle',
+                        icon: 'solar:eye-line-duotone',
+                        onClick: () => openViewModule(mod),
+                      },
+                      {
+                        label: 'Agregar Submódulo',
+                        icon: 'solar:add-circle-line-duotone',
+                        onClick: () => openCreateSubModule(mod.id),
+                      },
+                      {
+                        label: 'Editar orden de submódulos',
+                        icon: 'solar:sort-vertical-line-duotone',
+                        onClick: () => openReorderSubModules(mod),
+                      },
+                      {
+                        label: 'Editar Módulo',
+                        icon: 'solar:pen-2-line-duotone',
+                        onClick: () => openEditModule(mod),
+                      },
+                    ]"
+                  />
                 </td>
               </tr>
               <tr v-if="modulesList.length === 0">
@@ -3342,24 +3409,22 @@ const toggleSidebar = () => {
     <!-- ======================================================== -->
     <div v-if="activeTab === 'submodules'" class="d-flex flex-column gap-4">
 
-      <div class="card rounded-4 border-0 shadow-sm p-4 bg-navy-card">
+      <div class="card rounded-4 border-0 p-4 bg-navy-card">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
           <div>
-            <h5 class="fw-bold text-white mb-1 d-flex align-items-center gap-2">
-              <iconify-icon icon="solar:layers-minimalistic-line-duotone" class="text-info fs-5"></iconify-icon>
-              <span>Submódulos (Vistas y Rutas Hijas)</span>
-            </h5>
-            <small class="text-secondary">Opciones internas asociadas a cada módulo principal y su ruta URL</small>
+            <span class="form-module-badge d-inline-block mb-1">MOD-006 • SUBMÓDULOS</span>
+            <h2 class="crud-title mb-1">Submódulos (Vistas y Rutas Hijas)</h2>
+            <p class="crud-subtitle mb-0">Opciones internas asociadas a cada módulo principal y su ruta URL</p>
           </div>
 
           <div class="d-flex flex-wrap align-items-center gap-2">
             <!-- Filtro por Módulo Padre -->
             <div class="d-flex align-items-center gap-2">
-              <small class="text-secondary text-nowrap">Filtrar por módulo:</small>
+              <small class="gs-text-secondary text-nowrap">Filtrar por módulo:</small>
               <select
                 v-model="filterModuleId"
-                class="form-select form-select-sm bg-dark-subtle border-secondary text-white rounded-pill px-3"
-                style="min-width: 200px;"
+                class="form-select form-select-sm gs-control px-3"
+                style="min-width: 200px; height: 38px; border-radius: 8px;"
                 @change="onFilterModuleChange"
               >
                 <option :value="undefined">Todos los módulos</option>
@@ -3370,11 +3435,11 @@ const toggleSidebar = () => {
             </div>
 
             <button
-              class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2"
+              class="btn btn-primary d-flex align-items-center gap-2"
               :disabled="modulesList.length === 0"
               @click="openCreateSubModule()"
             >
-              <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+              <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
               <span>Nuevo Submódulo</span>
             </button>
           </div>
@@ -3397,22 +3462,22 @@ const toggleSidebar = () => {
             </thead>
             <tbody>
               <tr v-for="subMod in subModulesList" :key="subMod.id">
-                <td><span class="badge bg-dark-subtle text-white">{{ subMod.id }}</span></td>
+                <td><span class="gs-neutral-badge">{{ subMod.id }}</span></td>
                 <td>
                   <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
                     {{ getModuleNameById(subMod.moduleId) }}
                   </span>
                 </td>
                 <td>
-                  <span class="d-inline-flex align-items-center justify-content-center p-1 bg-dark-subtle rounded border border-secondary-subtle">
-                    <iconify-icon :icon="subMod.desc_icon || 'solar:round-alt-arrow-right-line-duotone'" class="fs-5 text-info"></iconify-icon>
+                  <span class="gs-neutral-badge d-inline-flex align-items-center justify-content-center p-1">
+                    <iconify-icon :icon="subMod.desc_icon || 'solar:round-alt-arrow-right-line-duotone'" class="fs-5 text-primary"></iconify-icon>
                   </span>
                 </td>
-                <td><span class="badge bg-info-subtle text-info border border-info-subtle fw-bold">{{ subMod.code }}</span></td>
-                <td class="text-white fw-semibold">{{ subMod.description }}</td>
-                <td><code class="text-warning bg-dark-subtle px-2 py-1 rounded">{{ subMod.url_desc }}</code></td>
+                <td><span class="gs-neutral-badge fw-bold font-monospace">{{ subMod.code }}</span></td>
+                <td class="gs-text-primary fw-semibold">{{ subMod.description }}</td>
+                <td><code class="gs-neutral-badge px-2 py-1">{{ subMod.url_desc }}</code></td>
                 <td>
-                  <span class="badge bg-info-subtle text-info fw-bold font-monospace fs-2 px-2 py-1">
+                  <span class="gs-neutral-badge fw-bold font-monospace fs-2 px-2 py-1">
                     {{ subMod.order_index ?? 0 }}
                   </span>
                 </td>
@@ -3422,33 +3487,28 @@ const toggleSidebar = () => {
                   </span>
                 </td>
                 <td class="text-end">
-                  <div class="dropdown">
-                    <button
-                      class="btn btn-action-kebab"
-                      type="button"
-                      data-bs-toggle="dropdown"
-                      data-bs-display="static"
-                      aria-expanded="false"
-                      title="Acciones"
-                    >
-                      <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                      <li>
-                        <a class="dropdown-item py-2" href="javascript:void(0)" @click="openEditSubModule(subMod)">
-                          <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Editar Submódulo</span>
-                        </a>
-                      </li>
-                      <li><hr class="dropdown-divider"></li>
-                      <li>
-                        <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="handleDeleteSubModule(subMod)">
-                          <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                          <span>Eliminar Submódulo</span>
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
+                  <ActionMenu
+                    :items="[
+                      {
+                        label: 'Ver Detalle',
+                        icon: 'solar:eye-line-duotone',
+                        onClick: () => openViewSubModule(subMod),
+                      },
+                      {
+                        label: 'Editar Submódulo',
+                        icon: 'solar:pen-2-line-duotone',
+                        onClick: () => openEditSubModule(subMod),
+                      },
+                      { divider: true },
+                      {
+                        label: 'Eliminar Submódulo',
+                        icon: 'solar:trash-bin-trash-line-duotone',
+                        iconClass: 'text-danger',
+                        itemClass: 'text-danger',
+                        onClick: () => handleDeleteSubModule(subMod),
+                      },
+                    ]"
+                  />
                 </td>
               </tr>
               <tr v-if="subModulesList.length === 0">
@@ -3469,35 +3529,36 @@ const toggleSidebar = () => {
     <div v-if="activeTab === 'subscriptions'" class="d-flex flex-column gap-4">
       
       <!-- SUBSECTION 1: PLANES SAAS -->
-      <div class="card rounded-4 border-0 shadow-sm p-4 bg-navy-card">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+      <div class="card rounded-4 border-0 p-4 bg-navy-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
           <div>
-            <h5 class="fw-bold text-white mb-1">Catálogo de Planes SaaS</h5>
-            <small class="text-secondary">Planes configurados con límites de usuarios y sucursales</small>
+            <span class="form-module-badge d-inline-block mb-1">MOD-006 • PLANES SAAS</span>
+            <h2 class="crud-title mb-1">Catálogo de Planes SaaS</h2>
+            <p class="crud-subtitle mb-0">Planes configurados con límites de usuarios y sucursales</p>
           </div>
-          <button class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2" @click="openCreatePlan">
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+          <button class="btn btn-primary d-flex align-items-center gap-2" @click="openCreatePlan">
+            <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
             <span>Crear Plan</span>
           </button>
         </div>
 
         <div class="row g-3">
           <div v-for="plan in plans" :key="plan.id" class="col-md-4">
-            <div class="card border border-dark-subtle p-3 rounded-4 bg-dark-subtle h-100 d-flex flex-column justify-content-between">
+            <div class="gs-subcard p-3 h-100 d-flex flex-column justify-content-between">
               <div>
                 <div class="d-flex justify-content-between align-items-start mb-2">
-                  <h5 class="text-white fw-bold mb-0">{{ plan.description }}</h5>
+                  <h5 class="gs-text-primary fw-bold mb-0">{{ plan.description }}</h5>
                   <span class="badge bg-primary-subtle text-primary text-uppercase">{{ plan.billing_cycle }}</span>
                 </div>
-                <h3 class="fw-bold text-white mb-3">${{ plan.price }} <span class="fs-2 text-secondary fw-normal">/ ciclo</span></h3>
-                <ul class="list-unstyled text-secondary fs-2 mb-3">
+                <h3 class="fw-bold gs-text-primary mb-3">${{ plan.price }} <span class="fs-2 gs-text-secondary fw-normal">/ ciclo</span></h3>
+                <ul class="list-unstyled gs-text-secondary fs-2 mb-3">
                   <li class="mb-1"><iconify-icon icon="solar:check-circle-line-duotone" class="text-success me-1"></iconify-icon> Hasta {{ plan.max_users }} usuarios</li>
                   <li class="mb-1"><iconify-icon icon="solar:check-circle-line-duotone" class="text-success me-1"></iconify-icon> Hasta {{ plan.max_branches }} sucursales</li>
                 </ul>
-                <div class="mt-2 pt-2 border-top border-dark-subtle">
+                <div class="mt-2 pt-2" style="border-top: 1px solid var(--border-subtle);">
                   <div class="d-flex justify-content-between align-items-center mb-1">
-                    <small class="text-secondary fw-semibold">Funcionalidades:</small>
-                    <span class="badge bg-dark-subtle text-white fs-1">
+                    <small class="gs-text-secondary fw-semibold">Funcionalidades:</small>
+                    <span class="gs-neutral-badge fs-1">
                       {{ (plan.moduleIds || []).length }} módulos · {{ (plan.subModuleIds || []).length }} submódulos
                     </span>
                   </div>
@@ -3510,14 +3571,22 @@ const toggleSidebar = () => {
                       {{ getModuleNameById(mId) }}
                     </span>
                   </div>
-                  <span v-else class="text-secondary fs-1 fst-italic">Todos los módulos</span>
+                  <span v-else class="gs-text-secondary fs-1 fst-italic">Todos los módulos</span>
                 </div>
               </div>
 
-              <div class="mt-3 pt-3 border-top border-dark-subtle d-flex justify-content-end align-items-center">
+              <div class="mt-3 pt-3 d-flex justify-content-end align-items-center gap-2" style="border-top: 1px solid var(--border-subtle);">
                 <button
                   type="button"
-                  class="btn btn-sm btn-outline-primary rounded-pill px-3 d-flex align-items-center gap-1 shadow-sm"
+                  class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1"
+                  @click="openViewPlan(plan)"
+                >
+                  <iconify-icon icon="solar:eye-line-duotone" class="fs-5"></iconify-icon>
+                  <span>Ver Detalle</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1"
                   @click="openEditPlan(plan)"
                 >
                   <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5"></iconify-icon>
@@ -3537,39 +3606,36 @@ const toggleSidebar = () => {
     <!-- ======================================================== -->
     <!-- TAB 5: IMPUESTOS (CRUD)                                  -->
     <!-- ======================================================== -->
-    <div v-if="activeTab === 'taxes'" class="card rounded-4 border-0 shadow-sm p-4 bg-navy-card">
+    <div v-if="activeTab === 'taxes'" class="card rounded-4 border-0 p-4 bg-navy-card">
       <!-- Encabezado con Botón de Acción -->
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div>
-          <h5 class="fw-bold text-white mb-1">Catálogo de Impuestos y Tarifas</h5>
-          <small class="text-secondary">Gestión de tarifas tributarias (IVA, ICE) aplicables a artículos y servicios</small>
+          <span class="form-module-badge d-inline-block mb-1">MOD-006 • IMPUESTOS</span>
+          <h2 class="crud-title mb-1">Catálogo de Impuestos y Tarifas</h2>
+          <p class="crud-subtitle mb-0">Gestión de tarifas tributarias (IVA, ICE) aplicables a artículos y servicios</p>
         </div>
         <button
-          class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2 text-nowrap"
-          style="height: 40px;"
+          class="btn btn-primary d-flex align-items-center gap-2 text-nowrap"
           @click="openCreateTaxModal"
         >
-          <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+          <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
           <span>Nuevo Impuesto</span>
         </button>
       </div>
 
-      <!-- Barra de Filtros y Búsqueda Alineada -->
-      <div class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
-        <div class="input-group flex-grow-1" style="max-width: 360px;">
-          <span class="input-group-text bg-dark border-secondary-subtle text-secondary" style="height: 40px;">
-            <iconify-icon icon="solar:magnifer-line-duotone"></iconify-icon>
-          </span>
+      <!-- Barra de Filtros y Búsqueda Alineada (sin caja anidada) -->
+      <div class="gs-filter-bar mb-3">
+        <div class="gs-search-wrap" style="max-width: 360px;">
+          <iconify-icon icon="solar:magnifer-line-duotone" class="gs-search-icon"></iconify-icon>
           <input
             v-model="taxSearch"
             type="text"
-            class="form-control bg-dark border-secondary-subtle text-white"
-            style="height: 40px;"
+            class="gs-search-input"
             placeholder="Buscar impuesto..."
           />
         </div>
-        <div class="ms-auto pe-2 text-secondary fs-2 d-none d-sm-block">
-          Mostrando <span class="text-white fw-bold">{{ filteredTaxes.length }}</span> tarifa(s)
+        <div class="ms-auto gs-text-secondary fs-2 d-none d-sm-block">
+          Mostrando <span class="gs-text-primary fw-bold">{{ filteredTaxes.length }}</span> tarifa(s)
         </div>
       </div>
 
@@ -3586,17 +3652,17 @@ const toggleSidebar = () => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="tax in filteredTaxes" :key="tax.id" class="border-bottom border-dark-subtle">
+            <tr v-for="tax in filteredTaxes" :key="tax.id">
               <td>
-                <span class="badge bg-dark-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+                <span class="gs-neutral-badge font-monospace px-2 py-1">
                   {{ tax.code }}
                 </span>
               </td>
               <td>
-                <span class="text-white fw-bold">{{ tax.description }}</span>
+                <span class="gs-text-primary fw-bold">{{ tax.description }}</span>
               </td>
               <td class="text-center">
-                <span class="badge bg-info-subtle text-info border border-info-subtle px-3 py-1 fs-2 font-monospace fw-bold">
+                <span class="gs-neutral-badge px-2 py-1 fs-2 font-monospace fw-bold">
                   {{ Number(tax.percentage) }}%
                 </span>
               </td>
@@ -3609,7 +3675,7 @@ const toggleSidebar = () => {
               <td class="text-center">
                 <button
                   type="button"
-                  class="badge px-3 py-1 rounded-pill border-0 cursor-pointer transition-all"
+                  class="badge px-3 py-1 rounded-2 border-0 cursor-pointer transition-all"
                   :class="tax.status === 'ACTIVO' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'"
                   @click="onToggleTaxStatus(tax)"
                   title="Click para cambiar estado"
@@ -3618,39 +3684,33 @@ const toggleSidebar = () => {
                 </button>
               </td>
               <td class="text-end">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openEditTaxModal(tax)">
-                        <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Impuesto</span>
-                      </a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="onToggleTaxStatus(tax)">
-                        <iconify-icon :icon="tax.status === 'ACTIVO' ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone'" class="fs-5 text-info"></iconify-icon>
-                        <span>{{ tax.status === 'ACTIVO' ? 'Desactivar' : 'Activar' }}</span>
-                      </a>
-                    </li>
-                    <li>
-                      <hr class="dropdown-divider">
-                      <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="onDeleteTax(tax)">
-                        <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                        <span>Eliminar Impuesto</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewTaxModal(tax),
+                    },
+                    {
+                      label: 'Editar Impuesto',
+                      icon: 'solar:pen-2-line-duotone',
+                      onClick: () => openEditTaxModal(tax),
+                    },
+                    {
+                      label: tax.status === 'ACTIVO' ? 'Desactivar' : 'Activar',
+                      icon: tax.status === 'ACTIVO' ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone',
+                      onClick: () => onToggleTaxStatus(tax),
+                    },
+                    { divider: true },
+                    {
+                      label: 'Eliminar Impuesto',
+                      icon: 'solar:trash-bin-trash-line-duotone',
+                      iconClass: 'text-danger',
+                      itemClass: 'text-danger',
+                      onClick: () => onDeleteTax(tax),
+                    },
+                  ]"
+                />
               </td>
             </tr>
             <tr v-if="filteredTaxes.length === 0">
@@ -3666,25 +3726,25 @@ const toggleSidebar = () => {
     <!-- ======================================================== -->
     <!-- TAB 6: TIPOS DE DOCUMENTO (CRUD)                         -->
     <!-- ======================================================== -->
-    <div v-if="activeTab === 'document_types'" class="card rounded-4 border-0 shadow-sm p-4 bg-navy-card">
+    <div v-if="activeTab === 'document_types'" class="card rounded-4 border-0 p-4 bg-navy-card">
       <!-- Encabezado con Botón de Acción -->
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div>
-          <h5 class="fw-bold text-white mb-1">Catálogo de Tipos de Documentos</h5>
-          <small class="text-secondary">Documentos de identidad y tributarios para clientes, proveedores y vendedores</small>
+          <span class="form-module-badge d-inline-block mb-1">MOD-006 • TIPOS DE DOCUMENTO</span>
+          <h2 class="crud-title mb-1">Catálogo de Tipos de Documentos</h2>
+          <p class="crud-subtitle mb-0">Documentos de identidad y tributarios para clientes, proveedores y vendedores</p>
         </div>
         <button
-          class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2 text-nowrap"
-          style="height: 40px;"
+          class="btn btn-primary d-flex align-items-center gap-2 text-nowrap"
           @click="openCreateDocTypeModal"
         >
-          <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+          <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
           <span>Nuevo Tipo Documento</span>
         </button>
       </div>
 
-      <!-- Barra de Filtros y Búsqueda Alineada -->
-      <div class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
+      <!-- Barra de Filtros y Búsqueda Alineada (sin caja anidada) -->
+      <div class="gs-filter-bar mb-3">
         <div style="width: 220px;" class="flex-shrink-0">
           <AppSelect2
             v-model="docTypeFilterType"
@@ -3692,20 +3752,17 @@ const toggleSidebar = () => {
             placeholder="Filtrar por tipo..."
           />
         </div>
-        <div class="input-group flex-grow-1" style="max-width: 360px;">
-          <span class="input-group-text bg-dark border-secondary-subtle text-secondary" style="height: 40px;">
-            <iconify-icon icon="solar:magnifer-line-duotone"></iconify-icon>
-          </span>
+        <div class="gs-search-wrap" style="max-width: 360px;">
+          <iconify-icon icon="solar:magnifer-line-duotone" class="gs-search-icon"></iconify-icon>
           <input
             v-model="docTypeSearch"
             type="text"
-            class="form-control bg-dark border-secondary-subtle text-white"
-            style="height: 40px;"
+            class="gs-search-input"
             placeholder="Buscar tipo de documento..."
           />
         </div>
-        <div class="ms-auto pe-2 text-secondary fs-2 d-none d-sm-block">
-          Mostrando <span class="text-white fw-bold">{{ filteredDocTypes.length }}</span> tipo(s)
+        <div class="ms-auto gs-text-secondary fs-2 d-none d-sm-block">
+          Mostrando <span class="gs-text-primary fw-bold">{{ filteredDocTypes.length }}</span> tipo(s)
         </div>
       </div>
 
@@ -3721,21 +3778,20 @@ const toggleSidebar = () => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="dt in filteredDocTypes" :key="dt.id" class="border-bottom border-dark-subtle">
+            <tr v-for="dt in filteredDocTypes" :key="dt.id">
               <td>
-                <span class="badge bg-dark-subtle text-info border border-info-subtle font-monospace px-2 py-1">
+                <span class="gs-neutral-badge font-monospace px-2 py-1">
                   {{ dt.code }}
                 </span>
               </td>
               <td>
-                <span class="text-white fw-bold">{{ dt.name }}</span>
+                <span class="gs-text-primary fw-bold">{{ dt.name }}</span>
               </td>
               <td class="text-center">
                 <span
-                  class="badge px-3 py-1 rounded-pill fs-1 fw-bold"
+                  class="badge px-3 py-1 rounded-2 fs-1 fw-bold"
                   :class="{
-                    'bg-primary-subtle text-primary border border-primary-subtle': dt.type === 'TODOS',
-                    'bg-info-subtle text-info border border-info-subtle': dt.type === 'CLIENTE',
+                    'bg-primary-subtle text-primary border border-primary-subtle': dt.type === 'TODOS' || dt.type === 'CLIENTE',
                     'bg-warning-subtle text-warning border border-warning-subtle': dt.type === 'PROVEEDOR',
                     'bg-success-subtle text-success border border-success-subtle': dt.type === 'VENDEDOR'
                   }"
@@ -3746,7 +3802,7 @@ const toggleSidebar = () => {
               <td class="text-center">
                 <button
                   type="button"
-                  class="badge px-3 py-1 rounded-pill border-0 cursor-pointer transition-all"
+                  class="badge px-3 py-1 rounded-2 border-0 cursor-pointer transition-all"
                   :class="dt.status === 'ACTIVO' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'"
                   @click="onToggleDocTypeStatus(dt)"
                   title="Click para cambiar estado"
@@ -3755,39 +3811,33 @@ const toggleSidebar = () => {
                 </button>
               </td>
               <td class="text-end">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openEditDocTypeModal(dt)">
-                        <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Documento</span>
-                      </a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="onToggleDocTypeStatus(dt)">
-                        <iconify-icon :icon="dt.status === 'ACTIVO' ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone'" class="fs-5 text-info"></iconify-icon>
-                        <span>{{ dt.status === 'ACTIVO' ? 'Desactivar' : 'Activar' }}</span>
-                      </a>
-                    </li>
-                    <li>
-                      <hr class="dropdown-divider">
-                      <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="onDeleteDocType(dt)">
-                        <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                        <span>Eliminar Documento</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewDocTypeModal(dt),
+                    },
+                    {
+                      label: 'Editar Documento',
+                      icon: 'solar:pen-2-line-duotone',
+                      onClick: () => openEditDocTypeModal(dt),
+                    },
+                    {
+                      label: dt.status === 'ACTIVO' ? 'Desactivar' : 'Activar',
+                      icon: dt.status === 'ACTIVO' ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone',
+                      onClick: () => onToggleDocTypeStatus(dt),
+                    },
+                    { divider: true },
+                    {
+                      label: 'Eliminar Documento',
+                      icon: 'solar:trash-bin-trash-line-duotone',
+                      iconClass: 'text-danger',
+                      itemClass: 'text-danger',
+                      onClick: () => onDeleteDocType(dt),
+                    },
+                  ]"
+                />
               </td>
             </tr>
             <tr v-if="filteredDocTypes.length === 0">
@@ -3805,20 +3855,17 @@ const toggleSidebar = () => {
     <!-- ======================================================== -->
 
     <!-- 0. FORMULARIO NUEVA / EDITAR SUCURSAL -->
-      <div v-if="showBranchModal" id="form-page" class="form-page">
+      <div v-if="showBranchModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
         <div class="form-page-card">
-          <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm">
-            <div class="modal-header d-flex justify-content-between align-items-center px-4 py-3 border-bottom border-dark-subtle app-modal-header">
-              <div class="d-flex align-items-center gap-2">
-                <span class="p-2 bg-primary-subtle text-primary rounded-3 d-inline-flex"><iconify-icon icon="solar:shop-2-line-duotone" class="fs-5"></iconify-icon></span>
-                <h5 class="fw-bold text-white mb-0">{{ isEditingBranch ? 'Editar Sucursal' : 'Registrar Nueva Sucursal' }}</h5>
-              </div>
-              <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="showBranchModal = false">
-                <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-                <span>Volver</span>
-              </button>
-            </div>
+          <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm p-4">
+            <FormHeader
+              badge="CONFIGURACIÓN • SUCURSALES"
+              :title="isReadOnly ? 'Detalle de Sucursal' : isEditingBranch ? 'Editar Sucursal' : 'Registrar Nueva Sucursal'"
+              :is-read-only="isReadOnly"
+              @back="showBranchModal = false"
+            />
             <form @submit.prevent="submitBranch">
+              <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
               <div class="modal-body p-4 app-modal-body">
                 <!-- LOGOTIPO DE LA SUCURSAL (SOCCERADMIN STYLE - CROP & WEBP) -->
                 <div class="mb-4">
@@ -3842,10 +3889,10 @@ const toggleSidebar = () => {
 
                 <div class="row">
                   <div class="col-md-5 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Empresa a la que pertenece *</label>
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Empresa a la que pertenece *</label>
                     <select
                       v-model="formBranch.companyId"
-                      class="form-select bg-dark-subtle border-secondary-subtle text-white"
+                      class="form-select gs-control"
                       required
                       :disabled="isEditingBranch"
                     >
@@ -3855,28 +3902,28 @@ const toggleSidebar = () => {
                     </select>
                   </div>
                   <div class="col-md-3 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Establecimiento (3 dígitos) *</label>
-                    <input v-model="formBranch.code" @input="formBranch.code = onlyDigits3(formBranch.code)" type="text" inputmode="numeric" maxlength="3" minlength="3" pattern="[0-9]{3}" class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace text-center" placeholder="001" required />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Establecimiento (3 dígitos) *</label>
+                    <input v-model="formBranch.code" @input="formBranch.code = onlyDigits3(formBranch.code)" type="text" inputmode="numeric" maxlength="3" minlength="3" pattern="[0-9]{3}" class="form-control gs-control font-monospace text-center" placeholder="001" required />
                   </div>
                   <div class="col-md-4 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Nombre de la sucursal *</label>
-                    <input v-model="formBranch.name" type="text" maxlength="150" class="form-control bg-dark-subtle border-secondary-subtle text-white" placeholder="Ej. Sucursal Norte" required />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Nombre de la sucursal *</label>
+                    <input v-model="formBranch.name" type="text" maxlength="150" class="form-control gs-control" placeholder="Ej. Sucursal Norte" required />
                   </div>
                 </div>
 
                 <div class="mb-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Dirección del establecimiento *</label>
-                  <input v-model="formBranch.address" type="text" maxlength="300" class="form-control bg-dark-subtle border-secondary-subtle text-white" placeholder="Calle principal, número y secundaria, ciudad" required />
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold">Dirección del establecimiento *</label>
+                  <input v-model="formBranch.address" type="text" maxlength="300" class="form-control gs-control" placeholder="Calle principal, número y secundaria, ciudad" required />
                 </div>
 
                 <div class="row">
                   <div class="col-md-6 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Teléfono</label>
-                    <input v-model="formBranch.phone" type="text" maxlength="30" class="form-control bg-dark-subtle border-secondary-subtle text-white" placeholder="Ej. 022998800" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Teléfono</label>
+                    <input v-model="formBranch.phone" type="text" maxlength="30" class="form-control gs-control" placeholder="Ej. 022998800" />
                   </div>
                   <div class="col-md-6 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Correo electrónico</label>
-                    <input v-model="formBranch.email" type="email" maxlength="150" class="form-control bg-dark-subtle border-secondary-subtle text-white" placeholder="sucursal@empresa.com" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Correo electrónico</label>
+                    <input v-model="formBranch.email" type="email" maxlength="150" class="form-control gs-control" placeholder="sucursal@empresa.com" />
                   </div>
                 </div>
 
@@ -3901,9 +3948,10 @@ const toggleSidebar = () => {
                   </div>
                 </div>
               </div>
-              <div class="modal-footer d-flex justify-content-end gap-2 px-4 py-3 border-top border-dark-subtle app-modal-footer">
-                <button type="button" class="btn btn-outline-secondary px-4 rounded-3" @click="showBranchModal = false">Cancelar</button>
-                <button type="submit" class="btn btn-primary px-4 rounded-3 fw-bold" :disabled="loading">
+              </fieldset>
+              <div class="form-actions-bar">
+                <button type="button" class="btn btn-outline-secondary" @click="showBranchModal = false">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
+                <button v-if="!isReadOnly" type="submit" class="btn btn-primary fw-bold" :disabled="loading">
                   <span v-if="loading" class="spinner-grow spinner-grow-sm me-2" role="status" aria-hidden="true"></span>
                   <span>{{ loading ? 'Guardando...' : (isEditingBranch ? 'Guardar Cambios' : 'Guardar Sucursal') }}</span>
                 </button>
@@ -3914,25 +3962,29 @@ const toggleSidebar = () => {
       </div>
 
     <!-- 1. MODAL NUEVA / EDITAR EMPRESA -->
-      <div v-if="showCompanyModal" id="form-page" class="form-page">
+      <div v-if="showCompanyModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
         <div class="form-page-card form-page-card-lg">
-          <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm">
-            <div class="modal-header d-flex justify-content-between align-items-center px-4 py-3 border-bottom border-dark-subtle app-modal-header">
-              <div class="d-flex align-items-center gap-2">
-                <span class="p-2 bg-primary-subtle text-primary rounded-3 d-inline-flex"><iconify-icon icon="solar:buildings-3-line-duotone" class="fs-5"></iconify-icon></span>
-                <h5 class="fw-bold text-white mb-0">{{ isEditingCompany ? 'Editar Empresa' : 'Registrar Nueva Empresa' }}</h5>
-              </div>
-              <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="showCompanyModal = false">
-                <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-                <span>Volver</span>
-              </button>
-            </div>
+          <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm p-4">
+            <FormHeader
+              badge="CONFIGURACIÓN • EMPRESAS"
+              :title="isReadOnly ? 'Detalle de Empresa' : isEditingCompany ? 'Editar Empresa' : 'Registrar Nueva Empresa'"
+              :is-read-only="isReadOnly"
+              @back="showCompanyModal = false"
+            />
             <form @submit.prevent="submitCompany">
-              <ul class="nav nav-pills gap-2 px-4 pt-3">
-                <li class="nav-item" v-for="t in companyTabsList" :key="t.k">
-                  <button type="button" class="nav-link rounded-pill px-4 py-2 fs-3 text-decoration-none" :class="companyFormTab === t.k ? 'active bg-primary text-white' : 'text-white-50'" @click="companyFormTab = t.k as any">{{ t.l }}</button>
-                </li>
-              </ul>
+              <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
+              <div class="crud-segmented-tabs px-4 pt-3">
+                <button
+                  v-for="t in companyTabsList"
+                  :key="t.k"
+                  type="button"
+                  class="crud-segmented-tab"
+                  :class="{ active: companyFormTab === t.k }"
+                  @click="companyFormTab = t.k as any"
+                >
+                  {{ t.l }}
+                </button>
+              </div>
               <div class="modal-body p-4 app-modal-body">
                 <!-- GENERAL -->
                 <div v-show="companyFormTab === 'general'" class="row g-3">
@@ -3949,39 +4001,39 @@ const toggleSidebar = () => {
                     />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">RUC *</label>
-                    <input v-model="formCompany.ruc" type="text" maxlength="13" class="form-control bg-dark-subtle border-secondary-subtle text-white" placeholder="1725620247001" required />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">RUC *</label>
+                    <input v-model="formCompany.ruc" type="text" maxlength="13" class="form-control gs-control" placeholder="1725620247001" required />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Nombre Comercial *</label>
-                    <input v-model="formCompany.trade_name" type="text" class="form-control bg-dark-subtle border-secondary-subtle text-white" required />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Nombre Comercial *</label>
+                    <input v-model="formCompany.trade_name" type="text" class="form-control gs-control" required />
                   </div>
                   <div class="col-12">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Razón Social *</label>
-                    <input v-model="formCompany.business_name" type="text" class="form-control bg-dark-subtle border-secondary-subtle text-white" required />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Razón Social *</label>
+                    <input v-model="formCompany.business_name" type="text" class="form-control gs-control" required />
                   </div>
                   <div class="col-12">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Dirección de Matriz</label>
-                    <input v-model="formCompany.address_matriz" type="text" class="form-control bg-dark-subtle border-secondary-subtle text-white" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Dirección de Matriz</label>
+                    <input v-model="formCompany.address_matriz" type="text" class="form-control gs-control" />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Teléfono</label>
-                    <input v-model="formCompany.phone" type="text" class="form-control bg-dark-subtle border-secondary-subtle text-white" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Teléfono</label>
+                    <input v-model="formCompany.phone" type="text" class="form-control gs-control" />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Correo de la empresa</label>
-                    <input v-model="formCompany.email" type="email" class="form-control bg-dark-subtle border-secondary-subtle text-white" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Correo de la empresa</label>
+                    <input v-model="formCompany.email" type="email" class="form-control gs-control" />
                   </div>
                   <div class="col-12">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Descripción / Actividad económica *</label>
-                    <textarea v-model="formCompany.description" class="form-control bg-dark-subtle border-secondary-subtle text-white" rows="2" required></textarea>
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Descripción / Actividad económica *</label>
+                    <textarea v-model="formCompany.description" class="form-control gs-control" rows="2" required></textarea>
                   </div>
                 </div>
 
                 <!-- SRI -->
                 <div v-show="companyFormTab === 'fiscal'" class="row g-3">
                   <div class="col-12">
-                    <label class="form-label text-secondary fs-2 fw-semibold fw-bold d-flex align-items-center gap-2 mb-2">
+                    <label class="form-label gs-text-secondary fs-2 fw-bold d-flex align-items-center gap-2 mb-2">
                       <iconify-icon icon="solar:server-square-bold-duotone" class="text-primary fs-5"></iconify-icon>
                       Ambiente SRI *
                     </label>
@@ -3989,7 +4041,7 @@ const toggleSidebar = () => {
                       <div class="col-md-6">
                         <div
                           class="p-3 rounded-3 border transition-all d-flex align-items-center gap-3"
-                          :class="formCompany.sri_environment === '1' ? 'border-warning bg-warning-subtle text-warning' : 'border-secondary-subtle bg-dark-subtle text-secondary'"
+                          :class="formCompany.sri_environment === '1' ? 'border-warning bg-warning-subtle' : 'gs-subcard'"
                           @click="formCompany.sri_environment = '1'"
                           style="cursor: pointer;"
                         >
@@ -3997,8 +4049,8 @@ const toggleSidebar = () => {
                             <iconify-icon icon="solar:test-tube-minimalistic-bold-duotone" class="fs-5"></iconify-icon>
                           </div>
                           <div>
-                            <div class="fw-bold fs-3 text-white">1 - Pruebas</div>
-                            <small class="text-white-50 d-block fs-1">Sin validez fiscal real.</small>
+                            <div class="fw-bold fs-3 gs-text-primary">1 - Pruebas</div>
+                            <small class="gs-text-secondary d-block fs-1">Sin validez fiscal real.</small>
                           </div>
                           <iconify-icon v-if="formCompany.sri_environment === '1'" icon="solar:check-circle-bold" class="fs-5 text-warning ms-auto flex-shrink-0"></iconify-icon>
                         </div>
@@ -4006,7 +4058,7 @@ const toggleSidebar = () => {
                       <div class="col-md-6">
                         <div
                           class="p-3 rounded-3 border transition-all d-flex align-items-center gap-3"
-                          :class="formCompany.sri_environment === '2' ? 'border-success bg-success-subtle text-success' : 'border-secondary-subtle bg-dark-subtle text-secondary'"
+                          :class="formCompany.sri_environment === '2' ? 'border-success bg-success-subtle' : 'gs-subcard'"
                           @click="formCompany.sri_environment = '2'"
                           style="cursor: pointer;"
                         >
@@ -4014,8 +4066,8 @@ const toggleSidebar = () => {
                             <iconify-icon icon="solar:shield-check-bold" class="fs-5"></iconify-icon>
                           </div>
                           <div>
-                            <div class="fw-bold fs-3 text-white">2 - Producción</div>
-                            <small class="text-white-50 d-block fs-1">Facturas autorizadas formalmente.</small>
+                            <div class="fw-bold fs-3 gs-text-primary">2 - Producción</div>
+                            <small class="gs-text-secondary d-block fs-1">Facturas autorizadas formalmente.</small>
                           </div>
                           <iconify-icon v-if="formCompany.sri_environment === '2'" icon="solar:check-circle-bold" class="fs-5 text-success ms-auto flex-shrink-0"></iconify-icon>
                         </div>
@@ -4025,7 +4077,7 @@ const toggleSidebar = () => {
 
                   <!-- Modalidad de Envío SRI (Manual / Automático) -->
                   <div class="col-12">
-                    <label class="form-label text-secondary fs-2 fw-semibold fw-bold d-flex align-items-center gap-2 mb-2">
+                    <label class="form-label gs-text-secondary fs-2 fw-bold d-flex align-items-center gap-2 mb-2">
                       <iconify-icon icon="solar:plain-2-bold-duotone" class="text-primary fs-5"></iconify-icon>
                       Modalidad de Envío al SRI *
                     </label>
@@ -4033,7 +4085,7 @@ const toggleSidebar = () => {
                       <div class="col-md-6">
                         <div
                           class="p-3 rounded-3 border transition-all d-flex align-items-center gap-3"
-                          :class="!formCompany.auto_send_sri ? 'border-primary bg-primary-subtle text-primary' : 'border-secondary-subtle bg-dark-subtle text-secondary'"
+                          :class="!formCompany.auto_send_sri ? 'border-primary bg-primary-subtle' : 'gs-subcard'"
                           @click="formCompany.auto_send_sri = false"
                           style="cursor: pointer;"
                         >
@@ -4041,8 +4093,8 @@ const toggleSidebar = () => {
                             <iconify-icon icon="solar:hand-shake-bold-duotone" class="fs-5"></iconify-icon>
                           </div>
                           <div>
-                            <div class="fw-bold fs-3 text-white">Manual</div>
-                            <small class="text-white-50 d-block fs-1">El usuario envía los comprobantes desde el listado.</small>
+                            <div class="fw-bold fs-3 gs-text-primary">Manual</div>
+                            <small class="gs-text-secondary d-block fs-1">El usuario envía los comprobantes desde el listado.</small>
                           </div>
                           <iconify-icon v-if="!formCompany.auto_send_sri" icon="solar:check-circle-bold" class="fs-5 text-primary ms-auto flex-shrink-0"></iconify-icon>
                         </div>
@@ -4050,47 +4102,47 @@ const toggleSidebar = () => {
                       <div class="col-md-6">
                         <div
                           class="p-3 rounded-3 border transition-all d-flex align-items-center gap-3"
-                          :class="formCompany.auto_send_sri ? 'border-info bg-info-subtle text-info' : 'border-secondary-subtle bg-dark-subtle text-secondary'"
+                          :class="formCompany.auto_send_sri ? 'border-primary bg-primary-subtle' : 'gs-subcard'"
                           @click="formCompany.auto_send_sri = true"
                           style="cursor: pointer;"
                         >
-                          <div class="rounded-circle p-2 bg-info-subtle text-info border border-info-subtle d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                          <div class="rounded-circle p-2 bg-primary-subtle text-primary border border-primary-subtle d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
                             <iconify-icon icon="solar:bolt-circle-bold-duotone" class="fs-5"></iconify-icon>
                           </div>
                           <div>
-                            <div class="fw-bold fs-3 text-white">Automático al registrar</div>
-                            <small class="text-white-50 d-block fs-1">Facturas y notas de crédito se envían y autorizan al instante.</small>
+                            <div class="fw-bold fs-3 gs-text-primary">Automático al registrar</div>
+                            <small class="gs-text-secondary d-block fs-1">Facturas y notas de crédito se envían y autorizan al instante.</small>
                           </div>
-                          <iconify-icon v-if="formCompany.auto_send_sri" icon="solar:check-circle-bold" class="fs-5 text-info ms-auto flex-shrink-0"></iconify-icon>
+                          <iconify-icon v-if="formCompany.auto_send_sri" icon="solar:check-circle-bold" class="fs-5 text-primary ms-auto flex-shrink-0"></iconify-icon>
                         </div>
                       </div>
                     </div>
                   </div>
 
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Régimen tributario</label>
-                    <select v-model="formCompany.tax_regime" class="form-select bg-dark-subtle border-secondary-subtle text-white">
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Régimen tributario</label>
+                    <select v-model="formCompany.tax_regime" class="form-select gs-control">
                       <option value="GENERAL">General</option>
                       <option value="RIMPE_EMPRENDEDOR">RIMPE - Emprendedor</option>
                       <option value="RIMPE_NEGOCIO_POPULAR">RIMPE - Negocio Popular</option>
                     </select>
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Establecimiento por defecto</label>
-                    <input v-model="formCompany.default_establishment" type="text" maxlength="3" class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Establecimiento por defecto</label>
+                    <input v-model="formCompany.default_establishment" type="text" maxlength="3" class="form-control gs-control font-monospace" />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Punto de emisión por defecto</label>
-                    <input v-model="formCompany.default_emission_point" type="text" maxlength="3" class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Punto de emisión por defecto</label>
+                    <input v-model="formCompany.default_emission_point" type="text" maxlength="3" class="form-control gs-control font-monospace" />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Nº Resolución Contribuyente Especial</label>
-                    <input v-model="formCompany.special_taxpayer" type="text" class="form-control bg-dark-subtle border-secondary-subtle text-white" placeholder="Dejar vacío si no aplica" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Nº Resolución Contribuyente Especial</label>
+                    <input v-model="formCompany.special_taxpayer" type="text" class="form-control gs-control" placeholder="Dejar vacío si no aplica" />
                   </div>
                   <div class="col-md-6 d-flex align-items-end">
                     <div class="form-check form-switch">
                       <input v-model="formCompany.obligated_accounting" class="form-check-input" type="checkbox" id="chkContab" />
-                      <label class="form-check-label text-white-50" for="chkContab">Obligado a llevar contabilidad</label>
+                      <label class="form-check-label gs-text-secondary" for="chkContab">Obligado a llevar contabilidad</label>
                     </div>
                   </div>
                 </div>
@@ -4105,29 +4157,29 @@ const toggleSidebar = () => {
                     <div v-else class="alert alert-secondary py-2 mb-0">No hay firma electrónica cargada.</div>
                   </div>
                   <div class="col-12">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Archivo de firma (.p12 / .pfx)</label>
-                    <input type="file" accept=".p12,.pfx" class="form-control bg-dark-subtle border-secondary-subtle text-white" @change="onP12Selected" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Archivo de firma (.p12 / .pfx)</label>
+                    <input type="file" accept=".p12,.pfx" class="form-control gs-control" @change="onP12Selected" />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Contraseña de la firma</label>
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Contraseña de la firma</label>
                     <input
                       v-model="formCompany.cert_password"
                       @blur="onCertPasswordBlur"
                       @keyup.enter="onCertPasswordBlur"
                       type="password"
                       autocomplete="new-password"
-                      class="form-control bg-dark-subtle border-secondary-subtle text-white"
+                      class="form-control gs-control"
                       placeholder="Contraseña del archivo .p12"
                     />
-                    <small class="text-secondary d-block mt-1">Al salir del campo o presionar Enter, se lee automáticamente la fecha de caducidad.</small>
+                    <small class="gs-text-secondary d-block mt-1">Al salir del campo o presionar Enter, se lee automáticamente la fecha de caducidad.</small>
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold mb-1">Fecha de caducidad</label>
-                    <div class="input-group mb-1">
-                      <input v-model="formCompany.cert_expires_at" type="date" class="form-control bg-dark-subtle border-secondary-subtle text-white" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold mb-1">Fecha de caducidad</label>
+                    <div class="d-flex gap-2 mb-1">
+                      <input v-model="formCompany.cert_expires_at" type="date" class="form-control gs-control" />
                       <button
                         type="button"
-                        class="btn btn-outline-info d-inline-flex align-items-center gap-1"
+                        class="btn btn-outline-secondary d-inline-flex align-items-center gap-1 flex-shrink-0"
                         :disabled="inspectingCert || (!formCompany.cert_password && !formCompany.has_certificate && !formCompany.cert_p12_base64)"
                         title="Obtener fecha de caducidad directamente del archivo de firma"
                         @click="handleInspectCert"
@@ -4137,49 +4189,40 @@ const toggleSidebar = () => {
                         <span class="fs-2">Obtener</span>
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      class="btn btn-link p-0 text-info text-decoration-none fs-2 d-inline-flex align-items-center gap-1 mt-1"
-                      :disabled="inspectingCert || (!formCompany.cert_password && !formCompany.has_certificate && !formCompany.cert_p12_base64)"
-                      @click="handleInspectCert"
-                    >
-                      <iconify-icon icon="solar:calendar-date-bold" class="fs-4"></iconify-icon>
-                      <span>Obtener fecha de caducidad del certificado</span>
-                    </button>
                   </div>
-                  <small class="text-secondary">El archivo y su contraseña se guardan cifrados (AES-256) y nunca se devuelven al navegador.</small>
+                  <small class="gs-text-secondary">El archivo y su contraseña se guardan cifrados (AES-256) y nunca se devuelven al navegador.</small>
                 </div>
 
                 <!-- SMTP -->
                 <div v-show="companyFormTab === 'correo'" class="row g-3">
                   <div class="col-md-8">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Servidor SMTP</label>
-                    <input v-model="formCompany.smtp_host" type="text" class="form-control bg-dark-subtle border-secondary-subtle text-white" placeholder="smtp.gmail.com" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Servidor SMTP</label>
+                    <input v-model="formCompany.smtp_host" type="text" class="form-control gs-control" placeholder="smtp.gmail.com" />
                   </div>
                   <div class="col-md-4">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Puerto</label>
-                    <input v-model.number="formCompany.smtp_port" type="number" class="form-control bg-dark-subtle border-secondary-subtle text-white" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Puerto</label>
+                    <input v-model.number="formCompany.smtp_port" type="number" class="form-control gs-control" />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Usuario</label>
-                    <input v-model="formCompany.smtp_user" type="text" class="form-control bg-dark-subtle border-secondary-subtle text-white" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Usuario</label>
+                    <input v-model="formCompany.smtp_user" type="text" class="form-control gs-control" />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Contraseña {{ formCompany.has_smtp_password ? '(guardada, vacío = no cambiar)' : '' }}</label>
-                    <input v-model="formCompany.smtp_password" type="password" autocomplete="new-password" class="form-control bg-dark-subtle border-secondary-subtle text-white" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Contraseña {{ formCompany.has_smtp_password ? '(guardada, vacío = no cambiar)' : '' }}</label>
+                    <input v-model="formCompany.smtp_password" type="password" autocomplete="new-password" class="form-control gs-control" />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Nombre del remitente</label>
-                    <input v-model="formCompany.smtp_from_name" type="text" class="form-control bg-dark-subtle border-secondary-subtle text-white" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Nombre del remitente</label>
+                    <input v-model="formCompany.smtp_from_name" type="text" class="form-control gs-control" />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Correo del remitente</label>
-                    <input v-model="formCompany.smtp_from_email" type="email" class="form-control bg-dark-subtle border-secondary-subtle text-white" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Correo del remitente</label>
+                    <input v-model="formCompany.smtp_from_email" type="email" class="form-control gs-control" />
                   </div>
                   <div class="col-12">
                     <div class="form-check form-switch">
                       <input v-model="formCompany.smtp_secure" class="form-check-input" type="checkbox" id="chkSsl" />
-                      <label class="form-check-label text-white-50" for="chkSsl">Usar SSL/TLS</label>
+                      <label class="form-check-label gs-text-secondary" for="chkSsl">Usar SSL/TLS</label>
                     </div>
                   </div>
                 </div>
@@ -4187,9 +4230,9 @@ const toggleSidebar = () => {
                 <!-- SUSCRIPCIÓN SAAS (AL CREAR O EDITAR EMPRESA) -->
                 <div v-show="companyFormTab === 'suscripcion'" class="row g-3">
                   <div class="col-12">
-                    <div class="alert alert-info py-3 d-flex align-items-center gap-2 mb-2">
-                      <iconify-icon icon="solar:shield-check-bold-duotone" class="fs-4 text-info flex-shrink-0"></iconify-icon>
-                      <span class="fs-2">
+                    <div class="gs-subcard py-3 px-3 d-flex align-items-center gap-2 mb-2">
+                      <iconify-icon icon="solar:shield-check-bold-duotone" class="fs-4 text-primary flex-shrink-0"></iconify-icon>
+                      <span class="fs-2 gs-text-secondary">
                         {{ isEditingCompany
                            ? 'Puedes consultar o cambiar el Plan SaaS asignado a la empresa. Si cambias de plan, los módulos y roles se actualizarán y sincronizarán automáticamente.'
                            : 'Selecciona el Plan SaaS y la vigencia para la nueva empresa. El rol Administrador (ROL-001) se creará automáticamente con acceso completo a los módulos de dicho plan.' }}
@@ -4198,7 +4241,7 @@ const toggleSidebar = () => {
                   </div>
 
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">{{ isEditingCompany ? 'Plan SaaS Asignado *' : 'Plan SaaS Inicial *' }}</label>
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">{{ isEditingCompany ? 'Plan SaaS Asignado *' : 'Plan SaaS Inicial *' }}</label>
                     <AppSelect2
                       v-model="formCompanySubscription.planId"
                       :options="planSelectOptions"
@@ -4210,23 +4253,23 @@ const toggleSidebar = () => {
                     />
                   </div>
                   <div class="col-md-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Fecha de Inicio *</label>
-                    <input v-model="formCompanySubscription.begin_date" type="date" class="form-control bg-dark-subtle border-secondary-subtle text-white" required />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Fecha de Inicio *</label>
+                    <input v-model="formCompanySubscription.begin_date" type="date" class="form-control gs-control" required />
                   </div>
                   <div class="col-md-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Fecha de Fin *</label>
-                    <input v-model="formCompanySubscription.end_date" type="date" class="form-control bg-dark-subtle border-secondary-subtle text-white" required />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Fecha de Fin *</label>
+                    <input v-model="formCompanySubscription.end_date" type="date" class="form-control gs-control" required />
                   </div>
 
                   <!-- VISOR DE MÓDULOS Y SUBMÓDULOS DEL PLAN SELECCIONADO -->
-                  <div class="col-12 mt-2 pt-3 border-top border-dark-subtle">
+                  <div class="col-12 mt-2 pt-3" style="border-top: 1px solid var(--border-subtle);">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                       <div>
-                        <label class="form-label text-white fw-semibold d-flex align-items-center gap-2 mb-0">
+                        <label class="form-label gs-text-primary fw-semibold d-flex align-items-center gap-2 mb-0">
                           <iconify-icon icon="solar:shield-check-bold-duotone" class="text-primary fs-5"></iconify-icon>
                           <span>Módulos y Submódulos incluidos en el {{ selectedPlanForCompanySub?.description || 'Plan SaaS' }}</span>
                         </label>
-                        <small class="text-secondary d-block fs-2">
+                        <small class="gs-text-secondary d-block fs-2">
                           La empresa recibe automáticamente acceso a las funcionalidades configuradas en este plan.
                         </small>
                       </div>
@@ -4242,22 +4285,22 @@ const toggleSidebar = () => {
                         :key="'sub-prev-m-' + mId"
                         class="col-md-6"
                       >
-                        <div class="p-3 rounded-3 bg-dark-subtle border border-secondary-subtle h-100">
+                        <div class="gs-subcard p-3 h-100">
                           <div class="d-flex align-items-center gap-2 mb-2">
                             <iconify-icon :icon="getModuleIconById(mId)" class="fs-4 text-primary"></iconify-icon>
-                            <span class="fw-bold text-white fs-2">{{ getModuleNameById(mId) }}</span>
+                            <span class="fw-bold gs-text-primary fs-2">{{ getModuleNameById(mId) }}</span>
                           </div>
                           <div class="d-flex flex-wrap gap-1 ps-3">
                             <span
                               v-for="smId in getPlanSubModuleIdsForModule(selectedPlanForCompanySub, mId)"
                               :key="'sub-prev-sm-' + smId"
-                              class="badge bg-navy-card text-white border border-secondary-subtle fs-1"
+                              class="gs-neutral-badge fs-1"
                             >
                               {{ getSubModuleNameById(smId) }}
                             </span>
                             <span
                               v-if="getPlanSubModuleIdsForModule(selectedPlanForCompanySub, mId).length === 0"
-                              class="text-secondary fs-1 fst-italic"
+                              class="gs-text-secondary fs-1 fst-italic"
                             >
                               Acceso a nivel de módulo
                             </span>
@@ -4265,15 +4308,16 @@ const toggleSidebar = () => {
                         </div>
                       </div>
                     </div>
-                    <div v-else class="text-center text-muted py-4 bg-dark-subtle rounded-3 border border-secondary-subtle">
+                    <div v-else class="gs-subcard text-center text-muted py-4">
                       {{ selectedPlanForCompanySub ? 'Este plan no tiene módulos específicos configurados.' : 'Selecciona un Plan SaaS para visualizar los módulos y submódulos que se asignarán.' }}
                     </div>
                   </div>
                 </div>
               </div>
-              <div class="modal-footer d-flex justify-content-end gap-2 px-4 py-3 border-top border-dark-subtle app-modal-footer">
-                <button type="button" class="btn btn-outline-secondary px-4 rounded-3" @click="showCompanyModal = false">Cancelar</button>
-                <button type="submit" class="btn btn-primary px-4 rounded-3 fw-bold" :disabled="loading">
+              </fieldset>
+              <div class="form-actions-bar">
+                <button type="button" class="btn btn-outline-secondary" @click="showCompanyModal = false">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
+                <button v-if="!isReadOnly" type="submit" class="btn btn-primary fw-bold" :disabled="loading">
                   <span v-if="loading" class="spinner-grow spinner-grow-sm me-2" role="status" aria-hidden="true"></span>
                   <span>{{ loading ? 'Guardando...' : (isEditingCompany ? 'Guardar Cambios' : 'Guardar Empresa') }}</span>
                 </button>
@@ -4286,64 +4330,49 @@ const toggleSidebar = () => {
     <!-- 1.1 FORMULARIO EN PÁGINA: GESTIONAR SUSCRIPCIÓN DE EMPRESA (OPCIÓN INDEPENDIENTE) -->
     <div v-if="showCompanySubscriptionModal" id="form-page" class="form-page">
       <div class="form-page-card form-page-card-lg">
-        <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm">
-          <div class="modal-header d-flex justify-content-between align-items-center px-4 py-3 border-bottom border-dark-subtle app-modal-header">
-            <div class="d-flex align-items-center gap-2">
-              <span class="p-2 bg-primary-subtle text-primary rounded-3 d-inline-flex">
-                <iconify-icon icon="solar:card-recive-bold-duotone" class="fs-5"></iconify-icon>
-              </span>
-              <div>
-                <h5 class="fw-bold text-white mb-0">Gestión de Suscripción de Empresa</h5>
-                <small class="text-secondary">
-                  {{ selectedCompanyForSub?.business_name || selectedCompanyForSub?.trade_name }} · RUC: {{ selectedCompanyForSub?.ruc }}
-                </small>
-              </div>
-            </div>
-            <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="showCompanySubscriptionModal = false">
-              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-              <span>Volver</span>
+        <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm p-4">
+          <FormHeader
+            badge="EMPRESAS • SUSCRIPCIÓN"
+            title="Gestión de Suscripción de Empresa"
+            :subtitle="`${selectedCompanyForSub?.business_name || selectedCompanyForSub?.trade_name || ''} · RUC: ${selectedCompanyForSub?.ruc || ''}`"
+            @back="showCompanySubscriptionModal = false"
+          />
+
+          <!-- Pestañas Rectangulares: Cambiar Suscripción vs Histórico -->
+          <div class="crud-segmented-tabs mb-3" role="tablist">
+            <button
+              type="button"
+              class="crud-segmented-tab"
+              :class="{ active: companySubscriptionTab === 'change' }"
+              @click="companySubscriptionTab = 'change'"
+            >
+              Cambiar / Renovar Suscripción
+            </button>
+            <button
+              type="button"
+              class="crud-segmented-tab"
+              :class="{ active: companySubscriptionTab === 'history' }"
+              @click="companySubscriptionTab = 'history'"
+            >
+              <span>Historial de Suscripciones</span>
+              <span class="badge bg-secondary-subtle text-body ms-1">{{ companySubscriptionsHistory.length }}</span>
             </button>
           </div>
-
-          <!-- Pestañas: Cambiar Suscripción vs Histórico -->
-          <ul class="nav nav-pills gap-2 px-4 pt-3">
-            <li class="nav-item">
-              <button
-                type="button"
-                class="nav-link rounded-pill px-4 py-2 fs-3 text-decoration-none"
-                :class="companySubscriptionTab === 'change' ? 'active bg-primary text-white' : 'text-white-50'"
-                @click="companySubscriptionTab = 'change'"
-              >
-                Cambiar / Renovar Suscripción
-              </button>
-            </li>
-            <li class="nav-item">
-              <button
-                type="button"
-                class="nav-link rounded-pill px-4 py-2 fs-3 text-decoration-none d-flex align-items-center gap-2"
-                :class="companySubscriptionTab === 'history' ? 'active bg-primary text-white' : 'text-white-50'"
-                @click="companySubscriptionTab = 'history'"
-              >
-                <span>Historial de Suscripciones</span>
-                <span class="badge bg-dark text-white rounded-pill fs-1">{{ companySubscriptionsHistory.length }}</span>
-              </button>
-            </li>
-          </ul>
 
           <!-- CUERPO: CAMBIAR / RENOVAR SUSCRIPCIÓN -->
           <div v-show="companySubscriptionTab === 'change'">
             <form @submit.prevent="submitManageCompanySubscription">
               <div class="modal-body p-4 app-modal-body">
-                <div class="alert alert-info py-2 d-flex align-items-center gap-2 mb-3">
-                  <iconify-icon icon="solar:info-circle-line-duotone" class="fs-4 text-info flex-shrink-0"></iconify-icon>
-                  <span class="fs-2">
+                <div class="gs-subcard py-2 px-3 d-flex align-items-center gap-2 mb-3">
+                  <iconify-icon icon="solar:info-circle-line-duotone" class="fs-4 text-primary flex-shrink-0"></iconify-icon>
+                  <span class="fs-2 gs-text-secondary">
                     Al cambiar o renovar la suscripción, la suscripción anterior se archivará en el <strong>histórico de la empresa</strong> y todos los <strong>roles del sistema</strong> se sincronizarán con los módulos activos del plan seleccionado.
                   </span>
                 </div>
 
                 <div class="row g-3">
                   <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Plan SaaS a Asignar *</label>
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Plan SaaS a Asignar *</label>
                     <AppSelect2
                       v-model="formManageCompanySub.planId"
                       :options="planSelectOptions"
@@ -4355,23 +4384,23 @@ const toggleSidebar = () => {
                     />
                   </div>
                   <div class="col-md-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Fecha de Inicio *</label>
-                    <input v-model="formManageCompanySub.begin_date" type="date" class="form-control bg-dark-subtle border-secondary-subtle text-white" required />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Fecha de Inicio *</label>
+                    <input v-model="formManageCompanySub.begin_date" type="date" class="form-control gs-control" required />
                   </div>
                   <div class="col-md-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Fecha de Fin *</label>
-                    <input v-model="formManageCompanySub.end_date" type="date" class="form-control bg-dark-subtle border-secondary-subtle text-white" required />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Fecha de Fin *</label>
+                    <input v-model="formManageCompanySub.end_date" type="date" class="form-control gs-control" required />
                   </div>
 
                   <!-- VISOR DE MÓDULOS Y SUBMÓDULOS DEL PLAN SELECCIONADO -->
-                  <div class="col-12 mt-2 pt-3 border-top border-dark-subtle">
+                  <div class="col-12 mt-2 pt-3" style="border-top: 1px solid var(--border-subtle);">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                       <div>
-                        <label class="form-label text-white fw-semibold d-flex align-items-center gap-2 mb-0">
+                        <label class="form-label gs-text-primary fw-semibold d-flex align-items-center gap-2 mb-0">
                           <iconify-icon icon="solar:shield-check-bold-duotone" class="text-primary fs-5"></iconify-icon>
                           <span>Módulos y Submódulos incluidos en el {{ selectedPlanForManageCompanySub?.description || 'Plan SaaS' }}</span>
                         </label>
-                        <small class="text-secondary d-block fs-2">
+                        <small class="gs-text-secondary d-block fs-2">
                           Al asignar o cambiar a este plan, la empresa y sus roles se actualizarán automáticamente con estos accesos.
                         </small>
                       </div>
@@ -4387,22 +4416,22 @@ const toggleSidebar = () => {
                         :key="'manage-prev-m-' + mId"
                         class="col-md-6"
                       >
-                        <div class="p-3 rounded-3 bg-dark-subtle border border-secondary-subtle h-100">
+                        <div class="gs-subcard p-3 h-100">
                           <div class="d-flex align-items-center gap-2 mb-2">
                             <iconify-icon :icon="getModuleIconById(mId)" class="fs-4 text-primary"></iconify-icon>
-                            <span class="fw-bold text-white fs-2">{{ getModuleNameById(mId) }}</span>
+                            <span class="fw-bold gs-text-primary fs-2">{{ getModuleNameById(mId) }}</span>
                           </div>
                           <div class="d-flex flex-wrap gap-1 ps-3">
                             <span
                               v-for="smId in getPlanSubModuleIdsForModule(selectedPlanForManageCompanySub, mId)"
                               :key="'manage-prev-sm-' + smId"
-                              class="badge bg-navy-card text-white border border-secondary-subtle fs-1"
+                              class="gs-neutral-badge fs-1"
                             >
                               {{ getSubModuleNameById(smId) }}
                             </span>
                             <span
                               v-if="getPlanSubModuleIdsForModule(selectedPlanForManageCompanySub, mId).length === 0"
-                              class="text-secondary fs-1 fst-italic"
+                              class="gs-text-secondary fs-1 fst-italic"
                             >
                               Acceso a nivel de módulo
                             </span>
@@ -4410,16 +4439,16 @@ const toggleSidebar = () => {
                         </div>
                       </div>
                     </div>
-                    <div v-else class="text-center text-muted py-4 bg-dark-subtle rounded-3 border border-secondary-subtle">
+                    <div v-else class="gs-subcard text-center text-muted py-4">
                       {{ selectedPlanForManageCompanySub ? 'Este plan no tiene módulos específicos configurados.' : 'Selecciona un Plan SaaS para visualizar los módulos y submódulos que se asignarán.' }}
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div class="modal-footer d-flex justify-content-end gap-2 px-4 py-3 border-top border-dark-subtle app-modal-footer">
-                <button type="button" class="btn btn-outline-secondary px-4 rounded-3" @click="showCompanySubscriptionModal = false">Cancelar</button>
-                <button type="submit" class="btn btn-primary px-4 rounded-3 fw-bold" :disabled="savingCompanySubscription">
+              <div class="form-actions-bar">
+                <button type="button" class="btn btn-outline-secondary" @click="showCompanySubscriptionModal = false">Cancelar</button>
+                <button type="submit" class="btn btn-primary fw-bold" :disabled="savingCompanySubscription">
                   <span v-if="savingCompanySubscription" class="spinner-grow spinner-grow-sm me-2" role="status" aria-hidden="true"></span>
                   <span>{{ savingCompanySubscription ? 'Actualizando y Sincronizando...' : 'Guardar y Actualizar Roles' }}</span>
                 </button>
@@ -4431,10 +4460,10 @@ const toggleSidebar = () => {
           <div v-show="companySubscriptionTab === 'history'" class="p-4">
             <div v-if="loadingCompanySubscriptions" class="text-center py-4">
               <div class="spinner-grow text-primary spinner-grow-sm me-2" role="status"></div>
-              <span class="text-secondary">Cargando historial de suscripciones...</span>
+              <span class="gs-text-secondary">Cargando historial de suscripciones...</span>
             </div>
 
-            <div v-else-if="companySubscriptionsHistory.length === 0" class="text-center py-5 text-secondary">
+            <div v-else-if="companySubscriptionsHistory.length === 0" class="text-center py-5 gs-text-secondary">
               <iconify-icon icon="solar:history-bold-duotone" class="fs-9 mb-2 opacity-50"></iconify-icon>
               <p class="mb-0">No se encontraron registros previos de suscripción para esta empresa.</p>
             </div>
@@ -4454,19 +4483,19 @@ const toggleSidebar = () => {
                 <tbody>
                   <tr v-for="sub in companySubscriptionsHistory" :key="sub.id">
                     <td>
-                      <span class="badge bg-dark-subtle text-white font-monospace">#{{ sub.id }}</span>
+                      <span class="gs-neutral-badge font-monospace">#{{ sub.id }}</span>
                     </td>
                     <td>
-                      <div class="fw-bold text-white">
+                      <div class="fw-bold gs-text-primary">
                         {{ sub.plan?.description || ('Plan #' + sub.planId) }}
                       </div>
-                      <small class="text-secondary">
+                      <small class="gs-text-secondary">
                         ${{ sub.plan?.price || '0.00' }} ({{ sub.plan?.billing_cycle || 'mensual' }})
                       </small>
                     </td>
-                    <td class="text-white fs-2 font-monospace">
+                    <td class="gs-text-primary fs-2 font-monospace">
                       <span>{{ sub.begin_date ? String(sub.begin_date).slice(0, 10) : '-' }}</span>
-                      <span class="text-secondary mx-1">➜</span>
+                      <span class="gs-text-secondary mx-1">➜</span>
                       <span>{{ sub.end_date ? String(sub.end_date).slice(0, 10) : '-' }}</span>
                     </td>
                     <td>
@@ -4490,43 +4519,26 @@ const toggleSidebar = () => {
                 </tbody>
               </table>
             </div>
-
-            <div class="d-flex justify-content-end mt-4">
-              <button type="button" class="btn btn-outline-secondary px-4 rounded-3" @click="showCompanySubscriptionModal = false">
-                Cerrar
-              </button>
-            </div>
           </div>
         </div>
       </div>
     </div>
 
     <!-- 2. FORMULARIO EN PÁGINA: NUEVO / EDITAR USUARIO -->
-      <div v-if="showUserModal" id="form-page" class="form-page">
+      <div v-if="showUserModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
         <div class="form-page-card form-page-card-lg">
-          <div class="form-page-header">
-            <div>
-              <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                  MOD-006 · USUARIOS
-                </span>
-                <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                  {{ isEditingUser ? 'MODIFICACIÓN' : 'REGISTRO' }}
-                </span>
-              </div>
-              <h3 class="crud-title mb-0">
-                {{ isEditingUser ? 'Editar Usuario del Sistema' : 'Crear Usuario del Sistema' }}
-              </h3>
-              <p class="crud-subtitle mb-0">
-                Gestiona credenciales, perfil de acceso, roles específicos y asignación de empresas.
-              </p>
-            </div>
-            <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3" @click="closeUserModal">
-              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-              <span>Volver al Listado</span>
-            </button>
+          <div class="p-4 pb-0">
+            <FormHeader
+              badge="MOD-006 · USUARIOS"
+              :title="isReadOnly ? 'Detalle de Usuario' : isEditingUser ? 'Editar Usuario del Sistema' : 'Crear Usuario del Sistema'"
+              subtitle="Gestiona credenciales, perfil de acceso, roles específicos y asignación de empresas."
+              :is-read-only="isReadOnly"
+              back-label="Volver al Listado"
+              @back="closeUserModal"
+            />
           </div>
           <form @submit.prevent="submitUser">
+            <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
             <div class="form-page-body">
                 <!-- FOTOGRAFÍA / AVATAR DEL USUARIO (SOCCERADMIN STYLE - CROP & WEBP) -->
                 <div class="mb-4">
@@ -4542,60 +4554,60 @@ const toggleSidebar = () => {
                 </div>
                 <div class="row">
                   <div class="col-md-6 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Número de Cédula / Documento</label>
-                    <input v-model="formUser.num_document" type="text" class="form-control bg-dark-subtle border-secondary-subtle text-white" placeholder="Ej. 1725620247" required />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Número de Cédula / Documento</label>
+                    <input v-model="formUser.num_document" type="text" class="form-control gs-control" placeholder="Ej. 1725620247" required />
                   </div>
                   <div class="col-md-6 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Fecha de Nacimiento</label>
-                    <input v-model="formUser.birth_date" type="date" :max="new Date().toISOString().slice(0, 10)" class="form-control bg-dark-subtle border-secondary-subtle text-white" />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Fecha de Nacimiento</label>
+                    <input v-model="formUser.birth_date" type="date" :max="new Date().toISOString().slice(0, 10)" class="form-control gs-control" />
                   </div>
                 </div>
                 <div class="row">
                   <div class="col-md-6 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Nombres</label>
-                    <input v-model="formUser.name_user" type="text" class="form-control bg-dark-subtle border-secondary-subtle text-white" placeholder="Nombre" required />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Nombres</label>
+                    <input v-model="formUser.name_user" type="text" class="form-control gs-control" placeholder="Nombre" required />
                   </div>
                   <div class="col-md-6 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Apellidos</label>
-                    <input v-model="formUser.last_name_user" type="text" class="form-control bg-dark-subtle border-secondary-subtle text-white" placeholder="Apellido" required />
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Apellidos</label>
+                    <input v-model="formUser.last_name_user" type="text" class="form-control gs-control" placeholder="Apellido" required />
                   </div>
                 </div>
                 <div class="mb-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Correo Electrónico (Login)</label>
-                  <input v-model="formUser.email" type="email" class="form-control bg-dark-subtle border-secondary-subtle text-white" placeholder="usuario@correo.com" required />
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold">Correo Electrónico (Login)</label>
+                  <input v-model="formUser.email" type="email" class="form-control gs-control" placeholder="usuario@correo.com" required />
                 </div>
                 <div class="mb-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center">
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center">
                     <span>Contraseña</span>
-                    <span v-if="isEditingUser" class="text-secondary fs-2">(Dejar en blanco para mantener la actual)</span>
+                    <span v-if="isEditingUser" class="gs-text-secondary fs-2">(Dejar en blanco para mantener la actual)</span>
                   </label>
                   <input
                     v-model="formUser.password"
                     type="password"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white"
+                    class="form-control gs-control"
                     :placeholder="isEditingUser ? '•••••••• (Sin cambios)' : 'Contraseña segura'"
                     :required="!isEditingUser"
                   />
                 </div>
 
                 <!-- PRIVILEGIOS: SUPER ADMIN, MULTI-EMPRESA Y ROL POR EMPRESA -->
-                <div class="mb-3 pt-3 border-top border-dark-subtle">
-                  <label class="form-label text-white fw-semibold mb-2">Permisos, Empresas y Asignación de Rol</label>
+                <div class="mb-3 pt-3" style="border-top: 1px solid var(--border-subtle);">
+                  <label class="form-label gs-text-primary fw-semibold mb-2">Permisos, Empresas y Asignación de Rol</label>
                   <div class="row g-2 mb-3">
-                    <!-- Switch Super Admin (Visible solo cuando el usuario logueado es Super Admin; deshabilitado si Multi-Empresa está activo) -->
+                    <!-- Switch Super Admin -->
                     <div v-if="isCurrentUserSuperAdmin" :class="formUser.super_admin ? 'col-12' : 'col-md-6'">
                       <div
-                        class="form-check form-switch bg-dark-subtle p-3 rounded border d-flex align-items-center justify-content-between"
+                        class="form-check form-switch gs-subcard p-3 d-flex align-items-center justify-content-between"
                         :class="[
-                          formUser.super_admin ? 'border-danger' : 'border-secondary-subtle',
+                          formUser.super_admin ? 'border-danger' : '',
                           formUser.multi_company ? 'opacity-50' : ''
                         ]"
                       >
-                        <label class="form-check-label text-white ms-0 cursor-pointer" for="switchSuperAdmin">
+                        <label class="form-check-label gs-text-primary ms-0 cursor-pointer" for="switchSuperAdmin">
                           <div class="fw-bold d-flex align-items-center gap-1 text-danger">
                             <iconify-icon icon="solar:shield-star-bold"></iconify-icon> Super Admin
                           </div>
-                          <small class="text-secondary d-block fs-1">
+                          <small class="gs-text-secondary d-block fs-1">
                             {{
                               formUser.multi_company
                                 ? 'Desactivado porque el usuario es Multi-Empresa'
@@ -4614,17 +4626,17 @@ const toggleSidebar = () => {
                       </div>
                     </div>
 
-                    <!-- Switch Multi Empresa (Desaparece si es Super Admin) -->
+                    <!-- Switch Multi Empresa -->
                     <div v-if="!formUser.super_admin" :class="isCurrentUserSuperAdmin ? 'col-md-6' : 'col-12'">
                       <div
-                        class="form-check form-switch bg-dark-subtle p-3 rounded border d-flex align-items-center justify-content-between"
-                        :class="formUser.multi_company ? 'border-warning' : 'border-secondary-subtle'"
+                        class="form-check form-switch gs-subcard p-3 d-flex align-items-center justify-content-between"
+                        :class="formUser.multi_company ? 'border-warning' : ''"
                       >
-                        <label class="form-check-label text-white ms-0 cursor-pointer" for="switchMultiCompany">
+                        <label class="form-check-label gs-text-primary ms-0 cursor-pointer" for="switchMultiCompany">
                           <div class="fw-bold d-flex align-items-center gap-1 text-warning">
                             <iconify-icon icon="solar:buildings-bold"></iconify-icon> Multi-Empresa
                           </div>
-                          <small class="text-secondary d-block fs-1">Asignar varias empresas y un rol distinto en cada una</small>
+                          <small class="gs-text-secondary d-block fs-1">Asignar varias empresas y un rol distinto en cada una</small>
                         </label>
                         <input
                           v-model="formUser.multi_company"
@@ -4637,7 +4649,7 @@ const toggleSidebar = () => {
                     </div>
                   </div>
 
-                  <!-- CASO 1: SI ES SUPER ADMIN -> AVISO DE ACCESO TOTAL -->
+                  <!-- CASO 1: SI ES SUPER ADMIN -->
                   <div v-if="formUser.super_admin" class="p-3 bg-danger-subtle text-danger rounded border border-danger-subtle mb-2 d-flex align-items-center gap-2">
                     <iconify-icon icon="solar:shield-star-bold" class="fs-5 flex-shrink-0"></iconify-icon>
                     <span class="fs-2">
@@ -4645,12 +4657,11 @@ const toggleSidebar = () => {
                     </span>
                   </div>
 
-                  <!-- CASO 2: SI NO ES SUPER ADMIN Y NO ES MULTI-EMPRESA -> SELECTOR DE EMPRESA (SELECT2) Y ROL -->
-                  <div v-else-if="!formUser.multi_company" class="p-3 bg-dark-subtle rounded border border-primary-subtle mb-3">
+                  <!-- CASO 2: SI NO ES SUPER ADMIN Y NO ES MULTI-EMPRESA -->
+                  <div v-else-if="!formUser.multi_company" class="gs-subcard p-3 mb-3">
                     <div class="row g-3">
-                      <!-- SELECT2 EMPRESA A LA QUE PERTENECE -->
                       <div class="col-md-6">
-                        <label class="form-label text-white fw-semibold d-flex align-items-center gap-2 mb-1">
+                        <label class="form-label gs-text-primary fw-semibold d-flex align-items-center gap-2 mb-1">
                           <iconify-icon icon="solar:buildings-2-bold-duotone" class="text-primary fs-5"></iconify-icon>
                           <span>Empresa a la que Pertenece</span>
                           <span class="text-danger">*</span>
@@ -4661,14 +4672,13 @@ const toggleSidebar = () => {
                           placeholder="Selecciona una empresa..."
                           @change="onUserCompanyChange"
                         />
-                        <small class="text-secondary d-block mt-1 fs-1">
+                        <small class="gs-text-secondary d-block mt-1 fs-1">
                           {{ isEditingUser ? 'Empresa asociada a este usuario' : 'Selecciona la empresa donde operará el usuario' }}
                         </small>
                       </div>
 
-                      <!-- SELECTOR DE ROL DE LA EMPRESA (NO OBLIGATORIO) -->
                       <div class="col-md-6">
-                        <label class="form-label text-white fw-semibold d-flex align-items-center justify-content-between mb-1">
+                        <label class="form-label gs-text-primary fw-semibold d-flex align-items-center justify-content-between mb-1">
                           <span class="d-flex align-items-center gap-2">
                             <iconify-icon icon="solar:shield-user-line-duotone" class="text-primary fs-5"></iconify-icon>
                             <span>Rol del Usuario</span>
@@ -4679,7 +4689,7 @@ const toggleSidebar = () => {
                         </label>
                         <select
                           v-model="formUser.roleId"
-                          class="form-select bg-dark border-secondary-subtle text-white"
+                          class="form-select gs-control"
                           style="height: 40px;"
                         >
                           <option :value="null">Sin rol específico / Rol básico</option>
@@ -4697,15 +4707,15 @@ const toggleSidebar = () => {
                         >
                           Esta empresa no tiene roles registrados aún.
                         </small>
-                        <small v-else class="text-secondary d-block mt-1 fs-1">
+                        <small v-else class="gs-text-secondary d-block mt-1 fs-1">
                           Permisos del usuario en esta empresa
                         </small>
                       </div>
                     </div>
                   </div>
 
-                  <!-- CASO 3: SI ES MULTI-EMPRESA -> SELECCIÓN DE EMPRESAS Y ROL ESPECÍFICO POR CADA EMPRESA -->
-                  <div v-else class="p-3 bg-dark-subtle rounded border border-warning-subtle mb-3">
+                  <!-- CASO 3: MULTI-EMPRESA -->
+                  <div v-else class="gs-subcard p-3 mb-3">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                       <label class="form-label text-warning fw-semibold d-flex align-items-center gap-2 mb-0">
                         <iconify-icon icon="solar:checklist-minimalistic-bold" class="fs-4"></iconify-icon>
@@ -4715,7 +4725,7 @@ const toggleSidebar = () => {
                         {{ formUser.companyIds.length }} empresa(s) seleccionada(s)
                       </span>
                     </div>
-                    <p class="text-secondary fs-2 mb-2">
+                    <p class="gs-text-secondary fs-2 mb-2">
                       Marca las empresas a las que tendrá acceso el usuario y elige qué rol desempeñará en cada una (Ej. Contable en una, Ventas en otra):
                     </p>
 
@@ -4726,8 +4736,8 @@ const toggleSidebar = () => {
                         class="p-2 rounded border transition-all"
                         :class="
                           formUser.companyIds.includes(company.id)
-                            ? 'bg-primary-subtle border-primary text-white'
-                            : 'bg-dark border-secondary-subtle text-secondary'
+                            ? 'bg-primary-subtle border-primary gs-text-primary'
+                            : 'gs-subcard gs-text-secondary'
                         "
                       >
                         <div class="row align-items-center g-2">
@@ -4744,16 +4754,15 @@ const toggleSidebar = () => {
                                 <span class="d-block fw-semibold text-truncate fs-2">
                                   {{ company.business_name || company.trade_name }}
                                 </span>
-                                <small class="text-secondary font-monospace fs-1">RUC: {{ company.ruc }}</small>
+                                <small class="gs-text-secondary font-monospace fs-1">RUC: {{ company.ruc }}</small>
                               </div>
                             </label>
                           </div>
 
-                          <!-- Selector de Rol para esta empresa específica -->
                           <div v-if="formUser.companyIds.includes(company.id)" class="col-md-6">
                             <select
                               v-model="formUser.companyRolesMap[company.id]"
-                              class="form-select form-select-sm bg-dark border-primary text-white"
+                              class="form-select form-select-sm gs-control"
                             >
                               <option :value="null">Sin rol específico / Acceso básico</option>
                               <option
@@ -4777,11 +4786,11 @@ const toggleSidebar = () => {
                   </div>
                 </div>
 
-                <!-- SELECTOR DE MODO OSCURO / CLARO (SPIKE ADMIN THEME MODE) -->
-                <div class="mb-3 pt-2 border-top border-dark-subtle">
-                  <label class="form-label text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-semibold text-adaptive-light">Modo de Apariencia</span>
-                    <span class="badge border px-2 py-1 fs-1" :class="formUser.theme_mode === 'dark' ? 'bg-dark text-white border-secondary' : 'bg-light text-dark border-secondary'">
+                <!-- SELECTOR DE MODO OSCURO / CLARO -->
+                <div class="mb-3 pt-2" style="border-top: 1px solid var(--border-subtle);">
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold gs-text-primary">Modo de Apariencia</span>
+                    <span class="gs-neutral-badge px-2 py-1 fs-1">
                       {{ formUser.theme_mode === 'dark' ? 'Modo Oscuro asignado' : 'Modo Claro asignado' }}
                     </span>
                   </label>
@@ -4789,7 +4798,7 @@ const toggleSidebar = () => {
                     <button
                       type="button"
                       class="btn flex-fill d-flex align-items-center justify-content-center gap-2 py-2 rounded-3 border"
-                      :class="formUser.theme_mode === 'light' ? 'btn-primary text-white shadow-sm' : 'btn-outline-secondary text-secondary'"
+                      :class="formUser.theme_mode === 'light' ? 'btn-primary text-white' : 'btn-outline-secondary'"
                       @click="formUser.theme_mode = 'light'"
                     >
                       <iconify-icon icon="solar:sun-2-line-duotone" class="fs-5"></iconify-icon>
@@ -4798,7 +4807,7 @@ const toggleSidebar = () => {
                     <button
                       type="button"
                       class="btn flex-fill d-flex align-items-center justify-content-center gap-2 py-2 rounded-3 border"
-                      :class="formUser.theme_mode === 'dark' ? 'btn-primary text-white shadow-sm' : 'btn-outline-secondary text-secondary'"
+                      :class="formUser.theme_mode === 'dark' ? 'btn-primary text-white' : 'btn-outline-secondary'"
                       @click="formUser.theme_mode = 'dark'"
                     >
                       <iconify-icon icon="solar:moon-line-duotone" class="fs-5"></iconify-icon>
@@ -4807,10 +4816,10 @@ const toggleSidebar = () => {
                   </div>
                 </div>
 
-                <!-- SELECTOR DE COLOR DE TEMA (SPIKE ADMIN THEME COLORS) -->
-                <div class="mb-2 pt-2 border-top border-dark-subtle">
-                  <label class="form-label text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-semibold text-white">Color de Tema de la Interfaz</span>
+                <!-- SELECTOR DE COLOR DE TEMA -->
+                <div class="mb-2 pt-2" style="border-top: 1px solid var(--border-subtle);">
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold gs-text-primary">Color de Tema de la Interfaz</span>
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-1">
                       Se aplicará al iniciar sesión
                     </span>
@@ -4836,17 +4845,18 @@ const toggleSidebar = () => {
                     </div>
                   </div>
 
-                  <small class="text-secondary fs-2 mt-2 d-flex align-items-center gap-1">
-                    <iconify-icon icon="solar:info-circle-line-duotone" class="text-info fs-4"></iconify-icon>
+                  <small class="gs-text-secondary fs-2 mt-2 d-flex align-items-center gap-1">
+                    <iconify-icon icon="solar:info-circle-line-duotone" class="text-primary fs-4"></iconify-icon>
                     <span>Haz clic en un color para previsualizarlo en tiempo real en todo el sistema ERP.</span>
                   </small>
                 </div>
               </div>
-              <div class="form-page-footer">
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="closeUserModal">
-                  Cancelar
+              </fieldset>
+              <div class="form-actions-bar">
+                <button type="button" class="btn btn-outline-secondary" @click="closeUserModal">
+                  {{ isReadOnly ? 'Volver' : 'Cancelar' }}
                 </button>
-                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2" :disabled="loading">
+                <button v-if="!isReadOnly" type="submit" class="btn btn-primary fw-semibold d-flex align-items-center gap-2" :disabled="loading">
                   <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status" aria-hidden="true"></span>
                   <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
                   <span>{{ loading ? 'Guardando...' : (isEditingUser ? 'Actualizar Usuario' : 'Guardar Usuario') }}</span>
@@ -4858,61 +4868,46 @@ const toggleSidebar = () => {
 
     <!-- 3. FORMULARIO EN PÁGINA: NUEVO / EDITAR ROL (CABECERA Y DETALLE DE ACCESOS) -->
       <div v-if="showRoleModal" id="form-page" class="form-page">
-        <div class="form-page-card form-page-card-lg">
-          <div class="form-page-header">
-            <div>
-              <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                  MOD-006 · ROLES Y PERMISOS
-                </span>
-                <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                  {{ isEditingRole ? 'MODIFICACIÓN' : 'REGISTRO' }}
-                </span>
-              </div>
-              <h3 class="crud-title mb-0">
-                {{ isEditingRole ? 'Editar Rol (Cabecera y Detalle de Accesos)' : 'Registrar Nuevo Rol (Cabecera y Detalle)' }}
-              </h3>
-              <p class="crud-subtitle mb-0">
-                Define el código, nombre y la matriz granular de módulos y submódulos autorizados para esta empresa.
-              </p>
-            </div>
-            <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3" @click="showRoleModal = false">
-              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-              <span>Volver al Listado</span>
-            </button>
-          </div>
+        <div class="form-page-card form-page-card-lg p-4">
+          <FormHeader
+            badge="MOD-006 • ROLES Y PERMISOS"
+            :title="isEditingRole ? 'Editar Rol (Cabecera y Detalle de Accesos)' : 'Registrar Nuevo Rol (Cabecera y Detalle)'"
+            subtitle="Define el código, nombre y la matriz granular de módulos y submódulos autorizados para esta empresa."
+            back-label="Volver al Listado"
+            @back="showRoleModal = false"
+          />
           <form @submit.prevent="submitRole">
             <div class="form-page-body">
                 <!-- CABECERA DEL ROL -->
-                <div class="p-3 rounded-3 bg-dark-subtle border border-secondary-subtle mb-3">
+                <div class="gs-subcard p-3 mb-3">
                   <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="fw-bold text-primary mb-0 d-flex align-items-center gap-1">
                       <iconify-icon icon="solar:document-text-line-duotone"></iconify-icon>
                       <span>1. Cabecera del Rol</span>
                     </h6>
-                    <span class="badge bg-dark text-white border border-secondary-subtle">
+                    <span class="gs-neutral-badge">
                       Empresa: {{ getCompanyNameById(selectedRoleCompanyId) }}
                     </span>
                   </div>
                   <div class="row g-3">
                     <div class="col-md-4">
-                      <label class="form-label text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center">
+                      <label class="form-label gs-text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center">
                         <span>Código del Rol</span>
                         <span class="badge bg-primary-subtle text-primary fs-1">Auto (+1)</span>
                       </label>
                       <input
                         v-model="formRole.code"
                         type="text"
-                        class="form-control bg-dark border-secondary-subtle text-info fw-bold font-monospace text-uppercase"
+                        class="form-control gs-control fw-bold font-monospace text-uppercase"
                         readonly
                       />
                     </div>
                     <div class="col-md-8">
-                      <label class="form-label text-secondary fs-2 fw-semibold">Nombre / Descripción del Rol</label>
+                      <label class="form-label gs-text-secondary fs-2 fw-semibold">Nombre / Descripción del Rol</label>
                       <input
                         v-model="formRole.description"
                         type="text"
-                        class="form-control bg-dark border-secondary-subtle text-white"
+                        class="form-control gs-control"
                         placeholder="Ej. Contador General, Vendedor, Administrador de Bodega"
                         required
                       />
@@ -4920,29 +4915,29 @@ const toggleSidebar = () => {
                   </div>
                 </div>
 
-                <!-- DETALLE DEL ROL: MÓDULOS MADRE E HIJAS DE LA EMPRESA CON BOOLEAN TRUE / FALSE -->
-                <div class="p-3 rounded-3 bg-dark-subtle border border-secondary-subtle">
+                <!-- DETALLE DEL ROL -->
+                <div class="p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
                   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <div>
-                      <h6 class="fw-bold text-info mb-0 d-flex align-items-center gap-1">
+                      <h6 class="fw-bold mb-0 d-flex align-items-center gap-1 gs-text-primary">
                         <iconify-icon icon="solar:widget-4-line-duotone"></iconify-icon>
                         <span>2. Detalle del Rol — Módulos Madre y Submódulos Hijas de la Empresa</span>
                       </h6>
-                      <small class="text-secondary fs-1">
+                      <small class="gs-text-secondary fs-1">
                         Activa (<code>true</code>) o desactiva (<code>false</code>) los módulos y submódulos a los que tendrá acceso este rol:
                       </small>
                     </div>
                     <div class="d-flex gap-1">
                       <button
                         type="button"
-                        class="btn btn-sm btn-outline-success rounded-pill px-2 py-1 fs-1"
+                        class="btn btn-sm btn-outline-secondary px-2 py-1 fs-1"
                         @click="setAllRoleAccess(true)"
                       >
                         Todos en true
                       </button>
                       <button
                         type="button"
-                        class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 fs-1"
+                        class="btn btn-sm btn-outline-secondary px-2 py-1 fs-1"
                         @click="setAllRoleAccess(false)"
                       >
                         Todos en false
@@ -4959,11 +4954,7 @@ const toggleSidebar = () => {
                       v-for="mod in companyAccessibleModules"
                       :key="mod.id"
                       class="p-3 rounded-3 border"
-                      :class="
-                        formRole.moduleAccess[mod.id]
-                          ? 'bg-dark border-primary'
-                          : 'bg-dark border-secondary-subtle opacity-75'
-                      "
+                      :style="formRole.moduleAccess[mod.id] ? 'background: var(--bg-app); border-color: var(--color-primary) !important;' : 'background: var(--bg-app); border-color: var(--border-subtle) !important; opacity: 0.8;'"
                     >
                       <!-- Fila Módulo Madre -->
                       <div class="d-flex justify-content-between align-items-center">
@@ -4973,14 +4964,13 @@ const toggleSidebar = () => {
                             class="fs-5 text-primary"
                           ></iconify-icon>
                           <div>
-                            <span class="fw-bold text-white">{{ mod.description }}</span>
-                            <span class="badge bg-dark-subtle text-secondary font-monospace ms-2 fs-1">
+                            <span class="fw-bold gs-text-primary">{{ mod.description }}</span>
+                            <span class="gs-neutral-badge font-monospace ms-2 fs-1">
                               Madre · {{ mod.code }}
                             </span>
                           </div>
                         </div>
 
-                        <!-- Switch Boolean True / False para Módulo Madre -->
                         <div class="d-flex align-items-center gap-2">
                           <span
                             class="badge font-monospace"
@@ -5006,32 +4996,28 @@ const toggleSidebar = () => {
                       <!-- Submódulos Hijas de este Módulo Madre -->
                       <div
                         v-if="getCompanyAccessibleSubModules(mod.id).length > 0"
-                        class="mt-2 ps-4 pt-2 border-top border-secondary-subtle d-flex flex-column gap-1"
+                        class="mt-2 ps-4 pt-2 d-flex flex-column gap-1"
+                        style="border-top: 1px solid var(--border-subtle);"
                       >
                         <div
                           v-for="subMod in getCompanyAccessibleSubModules(mod.id)"
                           :key="subMod.id"
                           class="d-flex justify-content-between align-items-center p-2 rounded border"
-                          :class="
-                            formRole.subModuleAccess[subMod.id]
-                              ? 'bg-dark-subtle border-info-subtle text-white'
-                              : 'bg-dark border-secondary-subtle text-secondary'
-                          "
+                          :style="formRole.subModuleAccess[subMod.id] ? 'background: var(--bg-surface); border-color: var(--color-primary) !important;' : 'background: var(--bg-surface); border-color: var(--border-subtle) !important;'"
                         >
                           <div class="d-flex align-items-center gap-2 text-truncate">
                             <iconify-icon
                               :icon="subMod.desc_icon || 'solar:round-alt-arrow-right-line-duotone'"
-                              class="fs-4 text-info"
+                              class="fs-4 text-primary"
                             ></iconify-icon>
                             <div class="text-truncate">
-                              <span class="fw-semibold fs-2">{{ subMod.description }}</span>
-                              <small class="text-secondary font-monospace ms-2 fs-1">
+                              <span class="fw-semibold fs-2 gs-text-primary">{{ subMod.description }}</span>
+                              <small class="gs-text-secondary font-monospace ms-2 fs-1">
                                 Hija · {{ subMod.code }} ({{ subMod.url_desc }})
                               </small>
                             </div>
                           </div>
 
-                          <!-- Switch Boolean True / False para Submódulo Hija -->
                           <div class="d-flex align-items-center gap-2 flex-shrink-0">
                             <span
                               class="badge font-monospace"
@@ -5055,7 +5041,7 @@ const toggleSidebar = () => {
                         </div>
                       </div>
                       <div v-else class="ps-4 mt-1">
-                        <small class="text-secondary fst-italic fs-1">Sin submódulos hijas asociados.</small>
+                        <small class="gs-text-secondary fst-italic fs-1">Sin submódulos hijas asociados.</small>
                       </div>
                     </div>
                   </div>
@@ -5066,11 +5052,11 @@ const toggleSidebar = () => {
                   </div>
                 </div>
               </div>
-              <div class="form-page-footer">
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="showRoleModal = false">
+              <div class="form-actions-bar">
+                <button type="button" class="btn btn-outline-secondary" @click="showRoleModal = false">
                   Cancelar
                 </button>
-                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2" :disabled="loading || companyAccessibleModules.length === 0">
+                <button type="submit" class="btn btn-primary fw-semibold d-flex align-items-center gap-2" :disabled="loading || companyAccessibleModules.length === 0">
                   <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status" aria-hidden="true"></span>
                   <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
                   <span>{{ loading ? 'Guardando...' : (isEditingRole ? 'Actualizar Rol y Detalle' : 'Guardar Rol y Detalle') }}</span>
@@ -5081,34 +5067,23 @@ const toggleSidebar = () => {
         </div>
 
     <!-- 3.5 FORMULARIO EN PÁGINA: NUEVO / EDITAR MÓDULO -->
-      <div v-if="showModuleModal" id="form-page" class="form-page">
+      <div v-if="showModuleModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
         <div class="form-page-card">
-          <div class="form-page-header">
-            <div>
-              <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                  MOD-006 · MÓDULOS DEL SISTEMA
-                </span>
-                <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                  {{ isEditingModule ? 'MODIFICACIÓN' : 'REGISTRO' }}
-                </span>
-              </div>
-              <h3 class="crud-title mb-0">
-                {{ isEditingModule ? 'Editar Módulo Principal' : 'Crear Nuevo Módulo' }}
-              </h3>
-              <p class="crud-subtitle mb-0">
-                Módulos maestros de la arquitectura ERP (Ventas, Inventario, Compras, etc.).
-              </p>
-            </div>
-            <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3" @click="showModuleModal = false">
-              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-              <span>Volver al Listado</span>
-            </button>
+          <div class="p-4 pb-0">
+            <FormHeader
+              badge="MOD-006 · MÓDULOS DEL SISTEMA"
+              :title="isReadOnly ? 'Detalle de Módulo' : isEditingModule ? 'Editar Módulo Principal' : 'Crear Nuevo Módulo'"
+              subtitle="Módulos maestros de la arquitectura ERP (Ventas, Inventario, Compras, etc.)."
+              :is-read-only="isReadOnly"
+              back-label="Volver al Listado"
+              @back="showModuleModal = false"
+            />
           </div>
           <form @submit.prevent="submitModule">
+            <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
             <div class="form-page-body">
                 <div class="mb-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center">
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center">
                     <span>Código Único del Módulo</span>
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-1">
                       Autogenerado (+1)
@@ -5118,38 +5093,38 @@ const toggleSidebar = () => {
                     v-model="formModule.code"
                     type="text"
                     maxlength="20"
-                    class="form-control bg-dark border-secondary-subtle text-info fw-bold font-monospace text-uppercase"
+                    class="form-control gs-control fw-bold font-monospace text-uppercase"
                     readonly
                   />
-                  <small class="text-secondary fs-1">
+                  <small class="gs-text-secondary fs-1">
                     Se calcula automáticamente tomando el último módulo registrado + 1 para validaciones de acceso.
                   </small>
                 </div>
                 <div class="row g-3 mb-3">
                   <div class="col-md-8">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Nombre / Descripción del Módulo</label>
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Nombre / Descripción del Módulo</label>
                     <input
                       v-model="formModule.description"
                       type="text"
                       maxlength="150"
-                      class="form-control bg-dark-subtle border-secondary-subtle text-white"
+                      class="form-control gs-control"
                       placeholder="Ej. Ventas y Facturación"
                       required
                     />
                   </div>
                   <div class="col-md-4">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Orden en Menú</label>
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Orden en Menú</label>
                     <input
                       v-model.number="formModule.order_index"
                       type="number"
                       min="0"
-                      class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace"
+                      class="form-control gs-control font-monospace"
                       placeholder="1, 2, 3..."
                     />
                   </div>
                 </div>
                 <div class="mb-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center">
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center">
                     <span>Icono del Módulo (Iconify Solar)</span>
                     <span class="d-inline-flex align-items-center gap-1 badge bg-primary-subtle text-primary">
                       <iconify-icon :icon="formModule.desc_icon || 'solar:widget-4-line-duotone'" class="fs-4"></iconify-icon>
@@ -5159,7 +5134,7 @@ const toggleSidebar = () => {
                   <input
                     v-model="formModule.desc_icon"
                     type="text"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace mb-2"
+                    class="form-control gs-control font-monospace mb-2"
                     placeholder="Ej. solar:cart-large-2-line-duotone"
                     required
                   />
@@ -5169,8 +5144,8 @@ const toggleSidebar = () => {
                       v-for="item in suggestedIcons"
                       :key="item.icon"
                       type="button"
-                      class="btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 px-2 py-1"
-                      :class="formModule.desc_icon === item.icon ? 'btn-primary text-white' : 'btn-outline-secondary text-white-50'"
+                      class="btn btn-sm d-inline-flex align-items-center gap-1 px-2 py-1"
+                      :class="formModule.desc_icon === item.icon ? 'btn-primary text-white' : 'btn-outline-secondary'"
                       @click="formModule.desc_icon = item.icon"
                     >
                       <iconify-icon :icon="item.icon" class="fs-4"></iconify-icon>
@@ -5179,10 +5154,10 @@ const toggleSidebar = () => {
                   </div>
                 </div>
 
-                <div v-if="isEditingModule" class="form-check form-switch bg-dark-subtle p-3 rounded border border-secondary-subtle d-flex align-items-center justify-content-between">
-                  <label class="form-check-label text-white ms-0" for="switchModuleEnabled">
+                <div v-if="isEditingModule" class="form-check form-switch gs-subcard p-3 d-flex align-items-center justify-content-between">
+                  <label class="form-check-label gs-text-primary ms-0" for="switchModuleEnabled">
                     <div class="fw-bold">Estado del Módulo</div>
-                    <small class="text-secondary d-block fs-1">Habilitar o deshabilitar este módulo en el sistema</small>
+                    <small class="gs-text-secondary d-block fs-1">Habilitar o deshabilitar este módulo en el sistema</small>
                   </label>
                   <input
                     v-model="formModule.enabled"
@@ -5192,11 +5167,12 @@ const toggleSidebar = () => {
                   />
                 </div>
               </div>
-              <div class="form-page-footer">
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="showModuleModal = false">
-                  Cancelar
+              </fieldset>
+              <div class="form-actions-bar">
+                <button type="button" class="btn btn-outline-secondary" @click="showModuleModal = false">
+                  {{ isReadOnly ? 'Volver' : 'Cancelar' }}
                 </button>
-                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2" :disabled="loading">
+                <button v-if="!isReadOnly" type="submit" class="btn btn-primary fw-semibold d-flex align-items-center gap-2" :disabled="loading">
                   <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status" aria-hidden="true"></span>
                   <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
                   <span>{{ loading ? 'Guardando...' : (isEditingModule ? 'Actualizar Módulo' : 'Guardar Módulo') }}</span>
@@ -5207,37 +5183,26 @@ const toggleSidebar = () => {
         </div>
 
     <!-- 3.6 FORMULARIO EN PÁGINA: NUEVO / EDITAR SUBMÓDULO -->
-      <div v-if="showSubModuleModal" id="form-page" class="form-page">
+      <div v-if="showSubModuleModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
         <div class="form-page-card">
-          <div class="form-page-header">
-            <div>
-              <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                  MOD-006 · SUBMÓDULOS DEL SISTEMA
-                </span>
-                <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                  {{ isEditingSubModule ? 'MODIFICACIÓN' : 'REGISTRO' }}
-                </span>
-              </div>
-              <h3 class="crud-title mb-0">
-                {{ isEditingSubModule ? 'Editar Submódulo' : 'Crear Nuevo Submódulo' }}
-              </h3>
-              <p class="crud-subtitle mb-0">
-                Rutas de acceso, icono, módulo principal y orden en la navegación lateral.
-              </p>
-            </div>
-            <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3" @click="showSubModuleModal = false">
-              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-              <span>Volver al Listado</span>
-            </button>
+          <div class="p-4 pb-0">
+            <FormHeader
+              badge="MOD-006 · SUBMÓDULOS DEL SISTEMA"
+              :title="isReadOnly ? 'Detalle de Submódulo' : isEditingSubModule ? 'Editar Submódulo' : 'Crear Nuevo Submódulo'"
+              subtitle="Rutas de acceso, icono, módulo principal y orden en la navegación lateral."
+              :is-read-only="isReadOnly"
+              back-label="Volver al Listado"
+              @back="showSubModuleModal = false"
+            />
           </div>
           <form @submit.prevent="submitSubModule">
+            <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
             <div class="form-page-body">
                 <div class="mb-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Módulo Principal (Padre)</label>
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold">Módulo Principal (Padre)</label>
                   <select
                     v-model.number="formSubModule.moduleId"
-                    class="form-select bg-dark-subtle border-secondary-subtle text-white"
+                    class="form-select gs-control"
                     required
                   >
                     <option :value="0" disabled>Selecciona un módulo principal...</option>
@@ -5249,56 +5214,56 @@ const toggleSidebar = () => {
 
                 <div class="row">
                   <div class="col-md-4 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center">
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center">
                       <span>Código Único</span>
-                      <span class="badge bg-info-subtle text-info border border-info-subtle fs-1">Auto (+1)</span>
+                      <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-1">Auto (+1)</span>
                     </label>
                     <input
                       v-model="formSubModule.code"
                       type="text"
                       maxlength="20"
-                      class="form-control bg-dark border-secondary-subtle text-info fw-bold font-monospace text-uppercase"
+                      class="form-control gs-control fw-bold font-monospace text-uppercase"
                       readonly
                     />
                   </div>
                   <div class="col-md-5 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Ruta / URL del Submódulo</label>
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Ruta / URL del Submódulo</label>
                     <input
                       v-model="formSubModule.url_desc"
                       type="text"
-                      class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace"
+                      class="form-control gs-control font-monospace"
                       placeholder="Ej. /ventas/facturas"
                       required
                     />
                   </div>
                   <div class="col-md-3 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Orden Submenú</label>
+                    <label class="form-label gs-text-secondary fs-2 fw-semibold">Orden Submenú</label>
                     <input
                       v-model.number="formSubModule.order_index"
                       type="number"
                       min="0"
-                      class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace"
+                      class="form-control gs-control font-monospace"
                       placeholder="1, 2, 3..."
                     />
                   </div>
                 </div>
 
                 <div class="mb-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Nombre / Descripción del Submódulo</label>
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold">Nombre / Descripción del Submódulo</label>
                   <input
                     v-model="formSubModule.description"
                     type="text"
                     maxlength="150"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white"
+                    class="form-control gs-control"
                     placeholder="Ej. Emisión de Facturas Electrónicas"
                     required
                   />
                 </div>
 
                 <div class="mb-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center">
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold d-flex justify-content-between align-items-center">
                     <span>Icono del Submódulo</span>
-                    <span class="d-inline-flex align-items-center gap-1 badge bg-info-subtle text-info">
+                    <span class="d-inline-flex align-items-center gap-1 badge bg-primary-subtle text-primary">
                       <iconify-icon :icon="formSubModule.desc_icon || 'solar:round-alt-arrow-right-line-duotone'" class="fs-4"></iconify-icon>
                       Vista previa
                     </span>
@@ -5306,7 +5271,7 @@ const toggleSidebar = () => {
                   <input
                     v-model="formSubModule.desc_icon"
                     type="text"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace mb-2"
+                    class="form-control gs-control font-monospace mb-2"
                     placeholder="Ej. solar:document-text-line-duotone"
                     required
                   />
@@ -5315,8 +5280,8 @@ const toggleSidebar = () => {
                       v-for="item in suggestedIcons"
                       :key="item.icon"
                       type="button"
-                      class="btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 px-2 py-1"
-                      :class="formSubModule.desc_icon === item.icon ? 'btn-info text-dark fw-semibold' : 'btn-outline-secondary text-white-50'"
+                      class="btn btn-sm d-inline-flex align-items-center gap-1 px-2 py-1"
+                      :class="formSubModule.desc_icon === item.icon ? 'btn-primary text-white fw-semibold' : 'btn-outline-secondary'"
                       @click="formSubModule.desc_icon = item.icon"
                     >
                       <iconify-icon :icon="item.icon" class="fs-4"></iconify-icon>
@@ -5325,10 +5290,10 @@ const toggleSidebar = () => {
                   </div>
                 </div>
 
-                <div v-if="isEditingSubModule" class="form-check form-switch bg-dark-subtle p-3 rounded border border-secondary-subtle d-flex align-items-center justify-content-between">
-                  <label class="form-check-label text-white ms-0" for="switchSubModuleEnabled">
+                <div v-if="isEditingSubModule" class="form-check form-switch gs-subcard p-3 d-flex align-items-center justify-content-between">
+                  <label class="form-check-label gs-text-primary ms-0" for="switchSubModuleEnabled">
                     <div class="fw-bold">Estado del Submódulo</div>
-                    <small class="text-secondary d-block fs-1">Habilitar o deshabilitar este submódulo</small>
+                    <small class="gs-text-secondary d-block fs-1">Habilitar o deshabilitar este submódulo</small>
                   </label>
                   <input
                     v-model="formSubModule.enabled"
@@ -5338,11 +5303,12 @@ const toggleSidebar = () => {
                   />
                 </div>
               </div>
-              <div class="form-page-footer">
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="showSubModuleModal = false">
-                  Cancelar
+              </fieldset>
+              <div class="form-actions-bar">
+                <button type="button" class="btn btn-outline-secondary" @click="showSubModuleModal = false">
+                  {{ isReadOnly ? 'Volver' : 'Cancelar' }}
                 </button>
-                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2" :disabled="loading">
+                <button v-if="!isReadOnly" type="submit" class="btn btn-primary fw-semibold d-flex align-items-center gap-2" :disabled="loading">
                   <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status" aria-hidden="true"></span>
                   <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
                   <span>{{ loading ? 'Guardando...' : (isEditingSubModule ? 'Actualizar Submódulo' : 'Guardar Submódulo') }}</span>
@@ -5354,27 +5320,14 @@ const toggleSidebar = () => {
 
     <!-- 3.7 FORMULARIO EN PÁGINA: EDITAR ORDEN DE SUBMÓDULOS -->
       <div v-if="showReorderSubModulesModal" id="form-page" class="form-page">
-        <div class="form-page-card">
-          <div class="form-page-header">
-            <div>
-              <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                  MOD-006 · SUBMÓDULOS DEL SISTEMA
-                </span>
-                <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                  ORDEN
-                </span>
-              </div>
-              <h3 class="crud-title mb-0">Editar orden de submódulos</h3>
-              <p class="crud-subtitle mb-0">
-                Módulo: <strong>{{ reorderModule?.description }}</strong>. Arrastra las filas o usa las flechas para subir o bajar; al guardar, la posición de cada fila es su orden en el menú lateral.
-              </p>
-            </div>
-            <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3" @click="showReorderSubModulesModal = false">
-              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-              <span>Volver al Listado</span>
-            </button>
-          </div>
+        <div class="form-page-card p-4">
+          <FormHeader
+            badge="MOD-006 • SUBMÓDULOS DEL SISTEMA"
+            title="Editar orden de submódulos"
+            :subtitle="`Módulo: ${reorderModule?.description || ''}. Arrastra las filas o usa las flechas para subir o bajar.`"
+            back-label="Volver al Listado"
+            @back="showReorderSubModulesModal = false"
+          />
           <form @submit.prevent="submitReorderSubModules">
             <div class="form-page-body">
               <div v-if="loadingReorder" class="text-center py-4">
@@ -5412,18 +5365,18 @@ const toggleSidebar = () => {
                     >
                       <td class="text-nowrap">
                         <div class="d-inline-flex align-items-center gap-2">
-                          <iconify-icon icon="solar:hamburger-menu-line-duotone" class="fs-5 text-secondary" style="cursor: grab;" title="Arrastra para mover"></iconify-icon>
-                          <span class="badge bg-info-subtle text-info fw-bold font-monospace fs-2 px-2 py-1">{{ index + 1 }}</span>
+                          <iconify-icon icon="solar:hamburger-menu-line-duotone" class="fs-5 gs-text-secondary" style="cursor: grab;" title="Arrastra para mover"></iconify-icon>
+                          <span class="gs-neutral-badge fw-bold font-monospace fs-2 px-2 py-1">{{ index + 1 }}</span>
                         </div>
                       </td>
                       <td>
-                        <span class="d-inline-flex align-items-center justify-content-center p-1 bg-dark-subtle rounded border border-secondary-subtle">
-                          <iconify-icon :icon="item.desc_icon || 'solar:round-alt-arrow-right-line-duotone'" class="fs-5 text-info"></iconify-icon>
+                        <span class="gs-neutral-badge d-inline-flex align-items-center justify-content-center p-1">
+                          <iconify-icon :icon="item.desc_icon || 'solar:round-alt-arrow-right-line-duotone'" class="fs-5 text-primary"></iconify-icon>
                         </span>
                       </td>
-                      <td><span class="badge bg-info-subtle text-info border border-info-subtle fw-bold">{{ item.code }}</span></td>
-                      <td class="text-white fw-semibold">{{ item.description }}</td>
-                      <td><code class="text-warning bg-dark-subtle px-2 py-1 rounded">{{ item.url_desc }}</code></td>
+                      <td><span class="gs-neutral-badge fw-bold font-monospace">{{ item.code }}</span></td>
+                      <td class="gs-text-primary fw-semibold">{{ item.description }}</td>
+                      <td><code class="gs-neutral-badge px-2 py-1">{{ item.url_desc }}</code></td>
                       <td>
                         <span class="badge" :class="item.enabled !== false ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">
                           {{ item.enabled !== false ? 'Activo' : 'Inactivo' }}
@@ -5431,10 +5384,10 @@ const toggleSidebar = () => {
                       </td>
                       <td class="text-end">
                         <div class="d-inline-flex gap-1">
-                          <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" title="Subir" :disabled="index === 0" @click="moveReorderItem(index, -1)">
+                          <button type="button" class="btn btn-sm btn-outline-secondary" title="Subir" :disabled="index === 0" @click="moveReorderItem(index, -1)">
                             <iconify-icon icon="solar:alt-arrow-up-line-duotone" class="fs-5"></iconify-icon>
                           </button>
-                          <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" title="Bajar" :disabled="index === reorderList.length - 1" @click="moveReorderItem(index, 1)">
+                          <button type="button" class="btn btn-sm btn-outline-secondary" title="Bajar" :disabled="index === reorderList.length - 1" @click="moveReorderItem(index, 1)">
                             <iconify-icon icon="solar:alt-arrow-down-line-duotone" class="fs-5"></iconify-icon>
                           </button>
                         </div>
@@ -5444,11 +5397,11 @@ const toggleSidebar = () => {
                 </table>
               </div>
             </div>
-            <div class="form-page-footer">
-              <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="showReorderSubModulesModal = false">
+            <div class="form-actions-bar">
+              <button type="button" class="btn btn-outline-secondary" @click="showReorderSubModulesModal = false">
                 Cancelar
               </button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2" :disabled="loading || loadingReorder || !reorderHasChanges">
+              <button type="submit" class="btn btn-primary fw-semibold d-flex align-items-center gap-2" :disabled="loading || loadingReorder || !reorderHasChanges">
                 <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status" aria-hidden="true"></span>
                 <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
                 <span>{{ loading ? 'Guardando...' : 'Guardar orden' }}</span>
@@ -5458,173 +5411,267 @@ const toggleSidebar = () => {
         </div>
       </div>
 
-    <!-- 4. FORMULARIO NUEVO / EDITAR PLAN -->
-      <div v-if="showPlanModal" id="form-page" class="form-page">
-        <div class="form-page-card">
-          <div class="form-page-header">
-            <div>
-              <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                  MOD-006 · PLANES SAAS
-                </span>
-                <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                  {{ editingPlanId ? 'MODIFICACIÓN' : 'REGISTRO' }}
-                </span>
-              </div>
-              <h3 class="crud-title mb-0">
-                {{ editingPlanId ? 'Editar Plan SaaS' : 'Crear Plan SaaS' }}
-              </h3>
-              <p class="crud-subtitle mb-0">
-                Paquetes de suscripción, límites de usuarios, sucursales y módulos habilitados.
-              </p>
-            </div>
-            <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3" @click="showPlanModal = false; editingPlanId = null">
-              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-              <span>Volver al Listado</span>
-            </button>
-          </div>
+    <!-- 4. FORMULARIO NUEVO / EDITAR PLAN (WORKSPACE 2 COLUMNAS) -->
+      <div v-if="showPlanModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
+        <div class="plan-workspace-container">
+          <FormHeader
+            badge="MOD-006 • PLANES SAAS"
+            :title="isReadOnly ? 'Detalle de Plan SaaS' : (editingPlanId ? 'Editar Plan SaaS' : 'Crear Plan SaaS')"
+            subtitle="Define los límites operativos y los módulos incluidos en el paquete de suscripción."
+            :is-read-only="isReadOnly"
+            back-label="Volver al Listado"
+            @back="showPlanModal = false; editingPlanId = null; isReadOnly = false"
+          />
+
           <form @submit.prevent="submitPlan">
-            <div class="form-page-body">
-                <div class="mb-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Nombre / Descripción del Plan</label>
-                  <input v-model="formPlan.description" type="text" class="form-control bg-dark-subtle border-secondary-subtle text-white" placeholder="Ej. Plan Emprendedor" required />
-                </div>
-                <div class="row">
-                  <div class="col-md-6 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Precio ($)</label>
-                    <input v-model="formPlan.price" type="number" step="0.01" class="form-control bg-dark-subtle border-secondary-subtle text-white" required />
+            <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0" style="min-inline-size: 0; min-width: 0;">
+              <div class="plan-workspace-grid">
+                <!-- COLUMNA IZQUIERDA: DATOS DEL PLAN (STICKY) -->
+                <div class="plan-card plan-card-sticky">
+                  <div class="plan-card-header">
+                    <h5 class="plan-card-title">Datos del Plan</h5>
+                    <p class="plan-card-subtitle">Configuración básica y límites operativos</p>
                   </div>
-                  <div class="col-md-6 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Ciclo de Facturación</label>
-                    <select v-model="formPlan.billing_cycle" class="form-select bg-dark-subtle border-secondary-subtle text-white">
-                      <option value="monthly">Mensual</option>
-                      <option value="yearly">Anual</option>
-                      <option value="weekly">Semanal</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="row">
-                  <div class="col-md-6 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Máx. Usuarios</label>
-                    <input v-model.number="formPlan.max_users" type="number" class="form-control bg-dark-subtle border-secondary-subtle text-white" required />
-                  </div>
-                  <div class="col-md-6 mb-3">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Máx. Sucursales</label>
-                    <input v-model.number="formPlan.max_branches" type="number" class="form-control bg-dark-subtle border-secondary-subtle text-white" required />
-                  </div>
-                </div>
 
-                <div class="mb-3">
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <div>
-                      <label class="form-label text-secondary fs-2 fw-semibold mb-0">
-                        Módulos y Submódulos Incluidos en este Plan
-                      </label>
-                      <small class="text-secondary d-block fs-1">Selecciona los módulos y submódulos específicos autorizados para este plan</small>
+                  <div class="plan-field-group">
+                    <label class="plan-field-label" for="plan-description">Nombre del Plan</label>
+                    <input
+                      id="plan-description"
+                      v-model="formPlan.description"
+                      type="text"
+                      class="plan-field-input"
+                      placeholder="Ej. Plan Emprendedor"
+                      required
+                    />
+                  </div>
+
+                  <div class="plan-fields-row">
+                    <div class="plan-field-group">
+                      <label class="plan-field-label" for="plan-price">Precio ($)</label>
+                      <input
+                        id="plan-price"
+                        v-model="formPlan.price"
+                        type="number"
+                        step="0.01"
+                        class="plan-field-input"
+                        required
+                      />
                     </div>
-                    <div class="d-flex align-items-center gap-2">
-                      <span class="badge bg-primary-subtle text-primary">
-                        {{ formPlan.moduleIds.length }} módulo(s) · {{ formPlan.subModuleIds.length }} submódulo(s)
-                      </span>
-                      <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 rounded-pill fs-1" @click="toggleAllPlanModulesAndSubModules(true)">Marcar todo</button>
-                      <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 rounded-pill fs-1" @click="toggleAllPlanModulesAndSubModules(false)">Limpiar</button>
+                    <div class="plan-field-group">
+                      <label class="plan-field-label" for="plan-cycle">Ciclo de Facturación</label>
+                      <select id="plan-cycle" v-model="formPlan.billing_cycle" class="plan-field-input">
+                        <option value="monthly">Mensual</option>
+                        <option value="yearly">Anual</option>
+                        <option value="weekly">Semanal</option>
+                      </select>
                     </div>
                   </div>
 
-                  <div class="p-2 bg-dark-subtle rounded-3 border border-dark-subtle" style="max-height: 380px; overflow-y: auto;">
-                    <div class="row g-3">
-                      <div v-for="mod in planAvailableModules" :key="'p-tree-mod-' + mod.id" class="col-md-6">
-                        <div class="p-2 bg-navy-card rounded-3 border border-secondary-subtle h-100">
-                          <!-- Cabecera del módulo -->
-                          <div class="d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom border-dark-subtle">
-                            <label class="form-check-label text-white fs-2 fw-bold mb-0 d-flex align-items-center gap-2 cursor-pointer w-100" :for="'plan-m-' + mod.id">
-                              <iconify-icon :icon="mod.desc_icon || 'solar:widget-4-line-duotone'" class="text-primary fs-4"></iconify-icon>
-                              <span>{{ mod.description }}</span>
-                            </label>
-                            <input
-                              class="form-check-input ms-2"
-                              type="checkbox"
-                              :id="'plan-m-' + mod.id"
-                              :checked="formPlan.moduleIds.includes(mod.id)"
-                              @change="togglePlanModule(mod.id)"
-                            />
-                          </div>
+                  <div class="plan-fields-row">
+                    <div class="plan-field-group">
+                      <label class="plan-field-label" for="plan-max-users">Máx. Usuarios</label>
+                      <input
+                        id="plan-max-users"
+                        v-model.number="formPlan.max_users"
+                        type="number"
+                        min="1"
+                        class="plan-field-input"
+                        required
+                      />
+                    </div>
+                    <div class="plan-field-group">
+                      <label class="plan-field-label" for="plan-max-branches">Máx. Sucursales</label>
+                      <input
+                        id="plan-max-branches"
+                        v-model.number="formPlan.max_branches"
+                        type="number"
+                        min="1"
+                        class="plan-field-input"
+                        required
+                      />
+                    </div>
+                  </div>
 
-                          <!-- Lista de submódulos del módulo -->
-                          <div v-if="getSubModulesForModule(mod.id).length > 0" class="d-flex flex-column gap-1 ps-2">
-                            <div
-                              v-for="subMod in getSubModulesForModule(mod.id)"
-                              :key="'plan-sm-' + subMod.id"
-                              class="d-flex align-items-center justify-content-between py-1 px-2 rounded bg-dark-subtle"
-                            >
-                              <label class="form-check-label text-secondary fs-1 mb-0 d-flex align-items-center gap-1 cursor-pointer w-100" :for="'plan-sm-cb-' + subMod.id">
-                                <iconify-icon :icon="subMod.desc_icon || 'solar:round-alt-arrow-right-line-duotone'" class="text-info fs-2"></iconify-icon>
-                                <span :class="{ 'text-white fw-semibold': formPlan.subModuleIds.includes(subMod.id) }">{{ subMod.description }}</span>
-                              </label>
-                              <input
-                                class="form-check-input m-0"
-                                type="checkbox"
-                                :id="'plan-sm-cb-' + subMod.id"
-                                :checked="formPlan.subModuleIds.includes(subMod.id)"
-                                @change="togglePlanSubModule(subMod)"
-                              />
-                            </div>
-                          </div>
-                          <div v-else class="text-secondary fs-1 fst-italic ps-2">
-                            Sin submódulos (Módulo directo)
-                          </div>
+                  <div class="plan-summary-box">
+                    <div class="plan-summary-title">Resumen de Selección</div>
+                    <div class="plan-summary-count">
+                      {{ formPlan.moduleIds.length }} módulos • {{ formPlan.subModuleIds.length }} submódulos activos
+                    </div>
+                  </div>
+                </div>
+
+                <!-- COLUMNA DERECHA: MÓDULOS Y SUBMÓDULOS -->
+                <div class="plan-card">
+                  <div class="plan-card-header">
+                    <h5 class="plan-card-title">Módulos y Submódulos</h5>
+                    <p class="plan-card-subtitle">Selecciona los módulos y submódulos autorizados para este plan</p>
+                  </div>
+
+                  <div class="plan-modules-toolbar">
+                    <div class="plan-search-wrap">
+                      <iconify-icon icon="lucide:search" class="plan-search-icon"></iconify-icon>
+                      <input
+                        v-model="planModuleSearch"
+                        type="text"
+                        class="plan-search-input"
+                        placeholder="Filtrar módulos..."
+                        :disabled="false"
+                      />
+                    </div>
+                    <div v-if="!isReadOnly" class="plan-toolbar-actions">
+                      <button
+                        type="button"
+                        class="plan-toolbar-btn"
+                        @click="toggleAllPlanModulesAndSubModules(true)"
+                      >
+                        Marcar todo
+                      </button>
+                      <button
+                        type="button"
+                        class="plan-toolbar-btn"
+                        @click="toggleAllPlanModulesAndSubModules(false)"
+                      >
+                        Limpiar
+                      </button>
+                    </div>
+                  </div>
+
+                  <div v-if="filteredPlanModules.length > 0" class="plan-modules-grid">
+                    <div
+                      v-for="mod in filteredPlanModules"
+                      :key="'p-tree-mod-' + mod.id"
+                      class="plan-module-card"
+                    >
+                      <div
+                        class="plan-module-header"
+                        :class="{ 'is-collapsed': !isPlanModuleExpanded(mod.id) }"
+                        @click="togglePlanModuleAccordion(mod.id)"
+                      >
+                        <div class="plan-module-identity">
+                          <iconify-icon
+                            :icon="mod.desc_icon || 'solar:widget-4-line-duotone'"
+                            class="plan-module-icon"
+                          ></iconify-icon>
+                          <span class="plan-module-name">{{ mod.description }}</span>
                         </div>
+                        <div class="plan-module-controls">
+                          <span class="plan-module-counter">
+                            {{ getPlanModuleSelectedCount(mod.id).selected }}/{{ getPlanModuleSelectedCount(mod.id).total }}
+                          </span>
+                          <button
+                            type="button"
+                            role="switch"
+                            :aria-checked="formPlan.moduleIds.includes(mod.id)"
+                            class="plan-switch"
+                            :class="{ 'is-on': formPlan.moduleIds.includes(mod.id) }"
+                            :disabled="isReadOnly"
+                            @click.stop="togglePlanModule(mod.id)"
+                            :title="`Activar o desactivar ${mod.description}`"
+                          >
+                            <span class="plan-switch-thumb"></span>
+                          </button>
+                          <button
+                            type="button"
+                            class="plan-accordion-btn"
+                            @click.stop="togglePlanModuleAccordion(mod.id)"
+                            :aria-expanded="isPlanModuleExpanded(mod.id)"
+                            :title="isPlanModuleExpanded(mod.id) ? 'Contraer submódulos' : 'Expandir submódulos'"
+                          >
+                            <iconify-icon
+                              :icon="isPlanModuleExpanded(mod.id) ? 'lucide:chevron-down' : 'lucide:chevron-right'"
+                              class="fs-5"
+                            ></iconify-icon>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div v-if="isPlanModuleExpanded(mod.id)">
+                        <div v-if="getSubModulesForModule(mod.id).length > 0" class="plan-submodules-list">
+                        <label
+                          v-for="subMod in getSubModulesForModule(mod.id)"
+                          :key="'plan-sm-' + subMod.id"
+                          class="plan-submodule-row"
+                          :class="{ 'is-checked': formPlan.subModuleIds.includes(subMod.id) }"
+                        >
+                          <input
+                            class="plan-native-checkbox-hidden"
+                            type="checkbox"
+                            :checked="formPlan.subModuleIds.includes(subMod.id)"
+                            :disabled="isReadOnly"
+                            @change="togglePlanSubModule(subMod)"
+                          />
+                          <span
+                            class="plan-custom-checkbox"
+                            :class="{ 'is-checked': formPlan.subModuleIds.includes(subMod.id) }"
+                          >
+                            <iconify-icon
+                              v-if="formPlan.subModuleIds.includes(subMod.id)"
+                              icon="lucide:check"
+                              class="plan-checkbox-check"
+                            ></iconify-icon>
+                          </span>
+                          <span class="plan-submodule-label">{{ subMod.description }}</span>
+                        </label>
+                      </div>
+                      <div v-else class="plan-submodule-empty">
+                        Módulo directo (sin submódulos)
+                      </div>
                       </div>
                     </div>
                   </div>
+                  <div v-else class="plan-submodule-empty py-4 text-center">
+                    No se encontraron módulos que coincidan con "{{ planModuleSearch }}".
+                  </div>
                 </div>
               </div>
-              <div class="form-page-footer">
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="showPlanModal = false; editingPlanId = null">Cancelar</button>
-                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2" :disabled="loading">
-                  <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status" aria-hidden="true"></span>
-                  <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
-                  <span>{{ editingPlanId ? 'Actualizar Plan' : 'Guardar Plan' }}</span>
-                </button>
-              </div>
-            </form>
-          </div>
+            </fieldset>
+
+            <div v-if="!isReadOnly" class="form-actions-bar">
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                @click="showPlanModal = false; editingPlanId = null; isReadOnly = false"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                class="btn btn-primary fw-semibold d-flex align-items-center gap-2"
+                style="color: #ffffff !important;"
+                :disabled="loading"
+              >
+                <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status" aria-hidden="true"></span>
+                <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
+                <span>{{ editingPlanId ? 'Actualizar Plan SaaS' : 'Guardar Plan SaaS' }}</span>
+              </button>
+            </div>
+          </form>
         </div>
+      </div>
 
     <!-- 8. FORMULARIO EN PÁGINA: NUEVO / EDITAR IMPUESTO -->
-    <div v-if="showTaxModal" id="form-page" class="form-page">
+    <div v-if="showTaxModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card">
-        <div class="form-page-header">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                MOD-006 · IMPUESTOS
-              </span>
-              <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                {{ isEditingTax ? 'MODIFICACIÓN' : 'REGISTRO' }}
-              </span>
-            </div>
-            <h3 class="crud-title mb-0">
-              {{ isEditingTax ? 'Editar Impuesto' : 'Registrar Nuevo Impuesto' }}
-            </h3>
-            <p class="crud-subtitle mb-0">
-              Tarifa tributaria autorizada por el SRI para facturación electrónica.
-            </p>
-          </div>
-          <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3" @click="showTaxModal = false">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-            <span>Volver al Listado</span>
-          </button>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="MOD-006 · IMPUESTOS"
+            :title="isReadOnly ? 'Detalle de Impuesto' : isEditingTax ? 'Editar Impuesto' : 'Registrar Nuevo Impuesto'"
+            subtitle="Tarifa tributaria autorizada por el SRI para facturación electrónica."
+            :is-read-only="isReadOnly"
+            back-label="Volver al Listado"
+            @back="showTaxModal = false"
+          />
         </div>
         <form @submit.prevent="submitTax">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="form-page-body">
               <div class="row g-3">
                 <div class="col-md-4">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Código del Impuesto *</label>
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold">Código del Impuesto *</label>
                   <input
                     v-model="formTax.code"
                     type="text"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace"
+                    class="form-control gs-control font-monospace"
                     placeholder="Ej. 4, 0, 2, IVA15"
                     required
                   />
@@ -5632,24 +5679,21 @@ const toggleSidebar = () => {
                 </div>
 
                 <div class="col-md-4">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Porcentaje (%) *</label>
-                  <div class="input-group">
-                    <input
-                      v-model.number="formTax.percentage"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      max="100"
-                      class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace"
-                      placeholder="Ej. 15.00"
-                      required
-                    />
-                    <span class="input-group-text bg-dark-subtle border-secondary-subtle text-secondary">%</span>
-                  </div>
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold">Porcentaje (%) *</label>
+                  <input
+                    v-model.number="formTax.percentage"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                    class="form-control gs-control font-monospace"
+                    placeholder="Ej. 15.00"
+                    required
+                  />
                 </div>
 
                 <div class="col-md-4">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Estado *</label>
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold">Estado *</label>
                   <AppSelect2
                     v-model="formTax.status"
                     :options="taxStatusOptions"
@@ -5659,11 +5703,11 @@ const toggleSidebar = () => {
                 </div>
 
                 <div class="col-12">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Descripción del Impuesto *</label>
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold">Descripción del Impuesto *</label>
                   <input
                     v-model="formTax.description"
                     type="text"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white"
+                    class="form-control gs-control"
                     placeholder="Ej. IVA 15% (Tarifa General)"
                     required
                   />
@@ -5678,7 +5722,7 @@ const toggleSidebar = () => {
                       role="switch"
                       id="taxDefaultSwitch"
                     />
-                    <label class="form-check-label text-white fw-semibold" for="taxDefaultSwitch">
+                    <label class="form-check-label gs-text-primary fw-semibold" for="taxDefaultSwitch">
                       Establecer como tarifa de impuesto predeterminada
                     </label>
                     <small class="text-muted d-block fs-1">
@@ -5688,12 +5732,13 @@ const toggleSidebar = () => {
                 </div>
               </div>
             </div>
+            </fieldset>
 
-            <div class="form-page-footer">
-              <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="showTaxModal = false">
-                Cancelar
+            <div class="form-actions-bar">
+              <button type="button" class="btn btn-outline-secondary" @click="showTaxModal = false">
+                {{ isReadOnly ? 'Volver' : 'Cancelar' }}
               </button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2" :disabled="savingTax">
+              <button v-if="!isReadOnly" type="submit" class="btn btn-primary fw-semibold d-flex align-items-center gap-2" :disabled="savingTax">
                 <span v-if="savingTax" class="spinner-grow spinner-grow-sm text-white" role="status"></span>
                 <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
                 <span>{{ isEditingTax ? 'Guardar Cambios' : 'Registrar Impuesto' }}</span>
@@ -5704,50 +5749,39 @@ const toggleSidebar = () => {
       </div>
 
     <!-- 9. FORMULARIO EN PÁGINA: NUEVO / EDITAR TIPO DE DOCUMENTO -->
-    <div v-if="showDocTypeModal" id="form-page" class="form-page">
+    <div v-if="showDocTypeModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card" style="overflow: visible;">
-        <div class="form-page-header">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                MOD-006 · TIPOS DE DOCUMENTO
-              </span>
-              <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                {{ isEditingDocType ? 'MODIFICACIÓN' : 'REGISTRO' }}
-              </span>
-            </div>
-            <h3 class="crud-title mb-0">
-              {{ isEditingDocType ? 'Editar Tipo de Documento' : 'Registrar Nuevo Tipo de Documento' }}
-            </h3>
-            <p class="crud-subtitle mb-0">
-              Documentos de identidad y tributarios para clientes, proveedores y personas.
-            </p>
-          </div>
-          <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3" @click="showDocTypeModal = false">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-            <span>Volver al Listado</span>
-          </button>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="MOD-006 · TIPOS DE DOCUMENTO"
+            :title="isReadOnly ? 'Detalle de Tipo de Documento' : isEditingDocType ? 'Editar Tipo de Documento' : 'Registrar Nuevo Tipo de Documento'"
+            subtitle="Documentos de identidad y tributarios para clientes, proveedores y personas."
+            :is-read-only="isReadOnly"
+            back-label="Volver al Listado"
+            @back="showDocTypeModal = false"
+          />
         </div>
         <form @submit.prevent="submitDocType" style="overflow: visible;">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="form-page-body" style="overflow: visible; min-height: 280px; padding-bottom: 8rem;">
               <div class="row g-3">
                 <div class="col-md-6">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Nombre del Documento *</label>
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold">Nombre del Documento *</label>
                   <input
                     v-model="formDocType.name"
                     type="text"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white"
+                    class="form-control gs-control"
                     placeholder="Ej. Cédula de Identidad, RUC, Pasaporte"
                     required
                   />
                 </div>
 
                 <div class="col-md-6">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Código SRI / Identificador *</label>
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold">Código SRI / Identificador *</label>
                   <input
                     v-model="formDocType.code"
                     type="text"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace"
+                    class="form-control gs-control font-monospace"
                     placeholder="Ej. 05, 04, 06, 07, 08"
                     required
                   />
@@ -5755,7 +5789,7 @@ const toggleSidebar = () => {
                 </div>
 
                 <div class="col-md-6">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Aplica a *</label>
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold">Aplica a *</label>
                   <AppSelect2
                     v-model="formDocType.type"
                     :options="docTypeTargetOptions"
@@ -5765,7 +5799,7 @@ const toggleSidebar = () => {
                 </div>
 
                 <div class="col-md-6">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Estado *</label>
+                  <label class="form-label gs-text-secondary fs-2 fw-semibold">Estado *</label>
                   <AppSelect2
                     v-model="formDocType.status"
                     :options="docTypeStatusOptions"
@@ -5775,12 +5809,13 @@ const toggleSidebar = () => {
                 </div>
               </div>
             </div>
+            </fieldset>
 
-            <div class="form-page-footer">
-              <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="showDocTypeModal = false">
-                Cancelar
+            <div class="form-actions-bar">
+              <button type="button" class="btn btn-outline-secondary" @click="showDocTypeModal = false">
+                {{ isReadOnly ? 'Volver' : 'Cancelar' }}
               </button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2" :disabled="savingDocType">
+              <button v-if="!isReadOnly" type="submit" class="btn btn-primary fw-semibold d-flex align-items-center gap-2" :disabled="savingDocType">
                 <span v-if="savingDocType" class="spinner-grow spinner-grow-sm text-white" role="status"></span>
                 <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
                 <span>{{ isEditingDocType ? 'Guardar Cambios' : 'Registrar Tipo Documento' }}</span>
@@ -5797,26 +5832,153 @@ const toggleSidebar = () => {
 </template>
 
 <style scoped>
+.global-topbar {
+  width: 100%;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 12px 24px;
+  border-radius: 0;
+}
+
+.gs-theme-toggle {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: transparent !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+  border-radius: 8px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.gs-theme-toggle:hover {
+  background: var(--bg-surface-hover) !important;
+  color: var(--text-primary) !important;
+}
+
+.sidebar-section-label {
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sidebar-nav-item {
+  height: 38px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.sidebar-nav-item:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.sidebar-nav-item.active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
 .bg-navy-card {
   background-color: var(--bg-surface) !important;
   border: 1px solid var(--border-subtle) !important;
+  box-shadow: none !important;
+  color: var(--text-primary) !important;
 }
 
-[data-bs-theme="dark"] .bg-navy-card {
-  background-color: var(--bg-sidebar) !important;
-  border: 1px solid var(--bg-surface-hover) !important;
+.gs-text-primary {
+  color: var(--text-primary) !important;
 }
 
-[data-bs-theme="light"] .bg-navy-card {
-  background-color: var(--bg-surface) !important;
-  border: 1px solid var(--border-subtle) !important;
-  box-shadow: 0 4px 20px var(--bg-surface-hover) !important;
+.gs-text-secondary {
   color: var(--text-secondary) !important;
+}
+
+.gs-neutral-badge {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.gs-subcard {
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+.gs-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.gs-search-wrap {
+  position: relative;
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+}
+
+.gs-search-icon {
+  position: absolute;
+  left: 11px;
+  font-size: 1rem;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.gs-search-input {
+  width: 100%;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--bg-input, var(--bg-app));
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  padding: 0 12px 0 34px;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gs-search-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.gs-control {
+  background-color: var(--bg-input, var(--bg-app)) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+  border-radius: 8px !important;
+}
+
+.gs-control:focus {
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 3px var(--color-primary-soft) !important;
 }
 
 .hover-tab:hover {
   background-color: var(--bg-surface-hover);
-  color: var(--text-inverse) !important;
+  color: var(--text-primary) !important;
 }
 
 /* PALETA DE TEMAS (SPIKE ADMIN THEME COLORS) */
@@ -5827,9 +5989,9 @@ const toggleSidebar = () => {
 }
 
 .theme-color-card {
-  background: var(--bg-surface-hover);
-  border: 2px solid var(--bg-surface-hover);
-  border-radius: 12px;
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
   padding: 12px 8px;
   display: flex;
   flex-direction: column;
@@ -5849,7 +6011,6 @@ const toggleSidebar = () => {
 .theme-color-card.active {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
-  box-shadow: 0 4px 16px var(--border-strong);
 }
 
 .theme-circle {
@@ -5859,25 +6020,23 @@ const toggleSidebar = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px var(--border-strong);
 }
 
 .check-icon {
-  color: var(--bg-surface);
+  color: #ffffff;
   font-size: 18px;
   font-weight: bold;
-  filter: drop-shadow(0 1px 2px var(--bg-backdrop));
 }
 
 .theme-label {
   font-size: 11px;
-  color: var(--border-strong);
+  color: var(--text-secondary);
   text-align: center;
   white-space: nowrap;
 }
 
 .theme-color-card.active .theme-label {
-  color: var(--bg-surface);
+  color: var(--color-primary);
   font-weight: 600;
 }
 
@@ -5945,5 +6104,390 @@ const toggleSidebar = () => {
   position: sticky !important;
   top: 0 !important;
   z-index: 2 !important;
+}
+
+/* =========================================================
+   WORKSPACE EJECUTIVO 2 COLUMNAS: PLANES SAAS
+   ========================================================= */
+.plan-workspace-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.plan-workspace-container :deep(.form-header) {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  border-bottom: none !important;
+  margin-bottom: 16px !important;
+}
+
+.plan-workspace-grid {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.plan-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.plan-card-sticky {
+  position: sticky;
+  top: 84px;
+}
+
+.plan-card-header {
+  margin-bottom: 20px;
+}
+
+.plan-card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.plan-card-subtitle {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  margin: 4px 0 0;
+}
+
+.plan-field-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 14px;
+}
+
+.plan-fields-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.plan-field-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.plan-field-input {
+  width: 100%;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--bg-input, var(--bg-app));
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  padding: 0 12px;
+  font-size: 0.875rem;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.plan-field-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.plan-summary-box {
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-top: 20px;
+}
+
+.plan-summary-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.plan-summary-count {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.plan-modules-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.plan-search-wrap {
+  position: relative;
+  flex: 1 1 220px;
+  max-width: 320px;
+  display: flex;
+  align-items: center;
+}
+
+.plan-search-icon {
+  position: absolute;
+  left: 11px;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.plan-search-input {
+  width: 100%;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  padding: 0 12px 0 34px;
+  font-size: 0.8125rem;
+  outline: none;
+}
+
+.plan-search-input:focus {
+  border-color: var(--color-primary);
+}
+
+.plan-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.plan-toolbar-btn {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.plan-toolbar-btn:hover {
+  background: var(--bg-app);
+}
+
+.plan-modules-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.plan-module-card {
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.plan-module-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+  user-select: none;
+}
+
+.plan-module-header.is-collapsed {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+.plan-accordion-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.plan-accordion-btn:hover {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.plan-module-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.plan-module-icon {
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.plan-module-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plan-module-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.plan-module-counter {
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.plan-switch {
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.plan-switch.is-on {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.plan-switch-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.plan-switch.is-on .plan-switch-thumb {
+  transform: translateX(16px);
+  background: #ffffff;
+}
+
+.plan-submodules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.plan-submodule-row {
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background-color 0.12s ease;
+}
+
+.plan-submodule-row:hover {
+  background: var(--bg-surface);
+}
+
+.plan-native-checkbox-hidden {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.plan-custom-checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.plan-custom-checkbox.is-checked {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.plan-checkbox-check {
+  font-size: 0.72rem;
+  color: #ffffff;
+}
+
+.plan-submodule-label {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.plan-submodule-row.is-checked .plan-submodule-label {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.plan-submodule-empty {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-style: italic;
+  padding: 6px 4px;
+}
+
+@media (max-width: 1024px) {
+  .plan-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .plan-card-sticky {
+    position: static;
+  }
+}
+
+@media (max-width: 768px) {
+  .plan-modules-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .plan-fields-row {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

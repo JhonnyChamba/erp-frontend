@@ -4,17 +4,34 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { useRouter } from 'vue-router'
 import { api } from '@/services/axios'
+import { getBranches, type BranchItem } from '@/services/config.service'
 import { resolveAvatarUrl, handleAvatarError } from '@/utils/avatar'
 import { toast } from '@/utils/toastr'
+import BrandLogo from '@/components/common/BrandLogo.vue'
 
 const authStore = useAuthStore()
 const themeStore = useThemeStore()
 const router = useRouter()
 
-const emit = defineEmits(['toggle-sidebar', 'open-customizer'])
+const props = withDefaults(
+  defineProps<{
+    topNavMode?: boolean
+    modules?: Array<{ code: string; description: string; icon?: string }>
+    activeModuleCode?: string
+  }>(),
+  {
+    topNavMode: false,
+    modules: () => [],
+    activeModuleCode: '',
+  }
+)
+
+const emit = defineEmits(['toggle-sidebar', 'open-customizer', 'select-module'])
 
 const selectedCompany = ref<any>(null)
 const selectedBranch = ref<any>(null)
+const availableBranches = ref<BranchItem[]>([])
+const hasMultipleBranches = computed(() => availableBranches.value.length > 1)
 const userName = ref('Usuario')
 let sessionCheckTimer: any = null
 const userPhoto = computed(() => {
@@ -53,6 +70,14 @@ onMounted(() => {
 
   // Si la empresa guardada dice 'Deskounta' o falta razón social real, consultar al backend
   const compId = selectedCompany.value?.id || payload?.company_id
+  if (compId) {
+    getBranches(Number(compId), { onlyEnabled: true })
+      .then((res: any) => {
+        const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []
+        availableBranches.value = list
+      })
+      .catch(() => {})
+  }
   if (compId && (!selectedCompany.value?.razon_social || selectedCompany.value?.razon_social === 'Deskounta')) {
     api.get(`/company/${compId}`).then(({ data }: any) => {
       if (data) {
@@ -122,13 +147,22 @@ const changeCompany = () => {
 </script>
 
 <template>
-  <header class="topbar sticky-top">
+  <header class="topbar sticky-top" :class="{ 'topbar-horizontal': topNavMode }">
     <div class="with-vertical">
-      <nav class="navbar navbar-expand-lg p-0 d-flex align-items-center justify-content-between">
+      <nav class="navbar navbar-expand-lg p-0 d-flex align-items-center justify-content-between gap-2">
         
-        <!-- LADO IZQUIERDO: TOGGLER + EMPRESA / SUCURSAL ACTIVA -->
+        <!-- LADO IZQUIERDO: LOGO (MODO HORIZONTAL) O TOGGLER (MODO SIDEBAR) + MÓDULOS / EMPRESA -->
         <div class="d-flex align-items-center gap-2 flex-shrink-1" style="min-width: 0;">
-          <ul class="navbar-nav me-2">
+          <router-link
+            v-if="topNavMode"
+            to="/dashboard"
+            class="text-nowrap logo-img d-flex align-items-center text-decoration-none me-2 flex-shrink-0"
+            title="Ir al Dashboard"
+          >
+            <BrandLogo size="sm" />
+          </router-link>
+
+          <ul v-if="!topNavMode" class="navbar-nav me-2">
             <li class="nav-item nav-icon-hover-bg rounded-circle">
               <a
                 class="nav-link sidebartoggler cursor-pointer"
@@ -142,8 +176,7 @@ const changeCompany = () => {
             </li>
           </ul>
 
-          <!-- Empresa / sucursal activa y ambiente SRI.
-               Si el usuario es super admin o multiempresa, al hacer clic se despliega la opción de cambiar de empresa -->
+          <!-- Empresa / sucursal activa y ambiente SRI (siempre antes de los módulos) -->
           <div class="dropdown d-none d-md-block" style="min-width: 0;">
             <div
               id="dropContext"
@@ -173,9 +206,11 @@ const changeCompany = () => {
                 <iconify-icon icon="solar:test-tube-minimalistic-bold-duotone"></iconify-icon>
                 PRUEBAS
               </span>
-              <span class="text-muted mx-1">|</span>
-              <iconify-icon icon="solar:shop-2-line-duotone" class="text-info fs-5"></iconify-icon>
-              <span class="branch-name text-info fs-2">{{ branchLabel }}</span>
+              <template v-if="hasMultipleBranches">
+                <span class="text-muted mx-1">|</span>
+                <iconify-icon icon="solar:shop-2-line-duotone" class="text-info fs-5"></iconify-icon>
+                <span class="branch-name text-info fs-2">{{ branchLabel }}</span>
+              </template>
               <iconify-icon v-if="authStore.canSwitchCompany" icon="solar:alt-arrow-down-line-duotone" class="text-muted fs-4 flex-shrink-0"></iconify-icon>
             </div>
 
@@ -188,7 +223,7 @@ const changeCompany = () => {
               <div class="px-3 py-2 border-bottom" style="border-color: var(--bs-border-color) !important;">
                 <small class="text-muted d-block">Empresa activa</small>
                 <span class="d-block fw-bold fs-3" style="color: var(--bs-text-title);">{{ companyLabel }}</span>
-                <small class="text-info d-block">{{ branchLabel }}</small>
+                <small v-if="hasMultipleBranches" class="text-info d-block">{{ branchLabel }}</small>
                 <small class="text-muted">Ambiente: {{ isProduction ? 'Producción' : 'Pruebas' }}</small>
               </div>
               <a class="dropdown-item py-2" href="javascript:void(0)" @click="changeCompany">
@@ -197,6 +232,27 @@ const changeCompany = () => {
               </a>
             </div>
           </div>
+
+          <div
+            v-if="topNavMode && modules.length > 0"
+            class="topbar-context-divider d-none d-md-block"
+            aria-hidden="true"
+          ></div>
+
+          <!-- PESTAÑAS HORIZONTALES DE MÓDULOS (CUANDO visibleModules <= 6 Y > 1024px) -->
+          <nav v-if="topNavMode && modules.length > 0" class="top-nav-tabs d-flex align-items-center gap-1" aria-label="Módulos principales">
+            <button
+              v-for="mod in modules"
+              :key="mod.code"
+              type="button"
+              class="top-nav-tab"
+              :class="{ active: activeModuleCode === mod.code }"
+              @click="emit('select-module', mod)"
+            >
+              <iconify-icon :icon="mod.icon || 'solar:widget-4-line-duotone'" class="fs-5"></iconify-icon>
+              <span>{{ mod.description }}</span>
+            </button>
+          </nav>
         </div>
 
         <!-- LADO DERECHO: ACCIONES + MODO OSCURO + PERFIL DE USUARIO + SALIR -->
@@ -221,25 +277,6 @@ const changeCompany = () => {
               title="Cambiar a Modo Claro"
             >
               <iconify-icon icon="solar:sun-2-line-duotone" class="sun fs-6"></iconify-icon>
-            </a>
-          </li>
-
-          <!-- PERSONALIZAR APARIENCIA / SETTINGS CUSTOMIZER (CONTAINER FULL/BOXED, ETC) -->
-          <li class="nav-item nav-icon-hover-bg rounded-circle">
-            <a
-              class="nav-link cursor-pointer text-primary"
-              href="javascript:void(0)"
-              @click="emit('open-customizer')"
-              title="Personalizar Apariencia (Ancho de Pantalla Full/Boxed, Colores)"
-            >
-              <iconify-icon icon="solar:settings-minimalistic-line-duotone" class="fs-6"></iconify-icon>
-            </a>
-          </li>
-
-          <!-- NOTIFICACIONES -->
-          <li class="nav-item nav-icon-hover-bg rounded-circle">
-            <a class="nav-link position-relative cursor-pointer" href="javascript:void(0)">
-              <iconify-icon icon="solar:bell-bing-line-duotone" class="fs-6"></iconify-icon>
             </a>
           </li>
 
@@ -358,5 +395,58 @@ const changeCompany = () => {
 .btn-xs {
   font-size: 0.75rem;
   padding: 0.15rem 0.5rem;
+}
+
+.topbar-context-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border-subtle);
+  flex-shrink: 0;
+  margin: 0 4px;
+}
+
+.topbar-horizontal {
+  width: 100%;
+  background: var(--bg-surface) !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  border-radius: 0 !important;
+  padding: 0 24px;
+}
+
+.top-nav-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.top-nav-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.top-nav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.top-nav-tab:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.top-nav-tab.active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 600;
 }
 </style>

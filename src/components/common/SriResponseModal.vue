@@ -143,83 +143,81 @@ const getResolution = (msg: SriDetailMessage): SriErrorInfo | null => {
       </div>
 
       <!-- BODY -->
-      <div class="p-4">
+      <div class="modal-body-custom app-modal-body">
         <!-- ESTADO 1: AUTORIZADO -->
-        <div v-if="normalizedStatus === 'AUTHORIZED'" class="p-3 rounded-3 bg-success-subtle border border-success-subtle mb-4">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <span class="badge bg-success text-white px-3 py-1 fs-2 fw-bold text-uppercase d-inline-flex align-items-center gap-1">
+        <div v-if="normalizedStatus === 'AUTHORIZED'" class="p-3 rounded-3 mb-4" style="background: var(--color-success-bg); border: 1px solid var(--color-success-border);">
+          <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+            <span class="badge-success text-uppercase">
               <iconify-icon icon="solar:check-circle-bold" class="fs-4"></iconify-icon>
               AUTORIZADO
             </span>
-            <span class="text-success fw-semibold fs-3">Comprobante con validez tributaria ante el SRI</span>
+            <span class="fw-semibold fs-3" style="color: var(--color-success);">Comprobante con validez tributaria ante el SRI</span>
           </div>
-          <p class="text-white-50 fs-2 mb-0">
+          <p class="fs-2 mb-0" style="color: var(--text-secondary);">
             El comprobante fue validado y autorizado satisfactoriamente por los servidores del SRI Ecuador. Toda la información ha sido guardada en la base de datos del sistema.
           </p>
         </div>
 
         <!-- ESTADO 2: DEVUELTO / ERROR / NO AUTORIZADO -->
-        <div v-else-if="normalizedStatus === 'RETURNED' || normalizedStatus === 'NOT_AUTHORIZED'" class="p-3 rounded-3 bg-danger-subtle border border-danger-subtle mb-4">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <span class="badge bg-danger text-white px-3 py-1 fs-2 fw-bold text-uppercase d-inline-flex align-items-center gap-1">
+        <div v-else-if="normalizedStatus === 'RETURNED' || normalizedStatus === 'NOT_AUTHORIZED'" class="p-3 rounded-3 mb-4" style="background: var(--color-danger-bg); border: 1px solid var(--color-danger-border);">
+          <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+            <span class="badge-danger text-uppercase">
               <iconify-icon icon="solar:close-circle-bold" class="fs-4"></iconify-icon>
               {{ normalizedStatus === 'NOT_AUTHORIZED' ? 'NO AUTORIZADO' : 'DEVUELTO POR EL SRI' }}
             </span>
-            <span class="text-danger fw-semibold fs-3">El SRI rechazó la emisión del comprobante</span>
+            <span class="fw-semibold fs-3" style="color: var(--color-danger);">El SRI rechazó la emisión del comprobante</span>
           </div>
-          <p class="text-white-50 fs-2 mb-0">
+          <p class="fs-2 mb-0" style="color: var(--text-secondary);">
             El documento fue registrado en el sistema, pero el Servicio de Rentas Internas (SRI) reportó inconsistencias u observaciones que impiden su autorización inmediata. La información devuelta ha sido guardada en el comprobante.
           </p>
         </div>
 
         <!-- ESTADO 3: EN PROCESO -->
-        <div v-else-if="normalizedStatus === 'IN_PROCESS'" class="p-3 rounded-3 bg-warning-subtle border border-warning-subtle mb-4">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <span class="badge bg-warning text-dark px-3 py-1 fs-2 fw-bold text-uppercase d-inline-flex align-items-center gap-1">
+        <div v-else-if="normalizedStatus === 'IN_PROCESS'" class="p-3 rounded-3 mb-4" style="background: var(--color-warning-bg); border: 1px solid var(--color-warning-border);">
+          <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+            <span class="badge-warning text-uppercase">
               <iconify-icon icon="solar:clock-circle-bold" class="fs-4"></iconify-icon>
               EN PROCESO
             </span>
-            <span class="text-warning fw-semibold fs-3">Comprobante recibido por el WebService SRI</span>
+            <span class="fw-semibold fs-3" style="color: var(--color-warning);">Comprobante recibido por el WebService SRI</span>
           </div>
-          <p class="text-white-50 fs-2 mb-0">
+          <p class="fs-2 mb-0" style="color: var(--text-secondary);">
             El comprobante fue recibido correctamente en el SRI y se encuentra en la cola de procesamiento. Puedes consultar la autorización en unos instantes desde el listado.
           </p>
         </div>
 
         <!-- DETALLES DE AUTORIZACIÓN (SI EXISTEN) -->
-        <div v-if="accessKey || authDate" class="card bg-dark-subtle border-secondary-subtle p-3 mb-4">
-          <div class="row g-3 align-items-center">
-            <div v-if="accessKey" class="col-md-8">
-              <label class="form-label text-secondary fs-1 fw-bold text-uppercase mb-1">Clave de Acceso (49 dígitos)</label>
-              <div class="d-flex align-items-center gap-2">
-                <code class="text-warning fs-2 bg-dark p-2 rounded border border-secondary-subtle flex-grow-1 text-break font-monospace">
-                  {{ accessKey }}
-                </code>
-                <button
-                  type="button"
-                  class="btn btn-outline-warning btn-sm px-2 py-1 d-flex align-items-center gap-1"
-                  title="Copiar Clave de Acceso"
-                  @click="copyToClipboard(accessKey, 'Clave de Acceso')"
-                >
-                  <iconify-icon icon="solar:copy-line-duotone" class="fs-4"></iconify-icon>
-                  <span>Copiar</span>
-                </button>
-              </div>
+        <div v-if="accessKey || authDate" class="modal-meta-grid mb-4">
+          <div v-if="accessKey" class="modal-meta-item is-full">
+            <label class="modal-meta-label">Clave de Acceso (49 dígitos)</label>
+            <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
+              <code class="modal-meta-access-key p-2 rounded flex-grow-1" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
+                {{ accessKey }}
+              </code>
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm px-3 py-1 d-inline-flex align-items-center gap-1 rounded-pill"
+                title="Copiar Clave de Acceso"
+                @click="copyToClipboard(accessKey, 'Clave de Acceso')"
+              >
+                <iconify-icon icon="solar:copy-line-duotone" class="fs-4"></iconify-icon>
+                <span>Copiar</span>
+              </button>
             </div>
+          </div>
 
-            <div v-if="authDate" class="col-md-4">
-              <label class="form-label text-secondary fs-1 fw-bold text-uppercase mb-1">Fecha de Autorización</label>
-              <div class="text-white fw-bold fs-3 py-2">
-                <iconify-icon icon="solar:calendar-date-line-duotone" class="text-primary me-1"></iconify-icon>
-                {{ authDate }}
-              </div>
+          <div v-if="authDate" class="modal-meta-item is-full">
+            <label class="modal-meta-label">Fecha de Autorización</label>
+            <div class="modal-meta-value fw-bold d-flex align-items-center gap-1">
+              <iconify-icon icon="solar:calendar-date-line-duotone" class="text-primary"></iconify-icon>
+              <span>{{ authDate }}</span>
             </div>
           </div>
         </div>
 
         <!-- LISTA DE MENSAJES / ERRORES DEL SRI -->
         <div v-if="messagesList.length > 0">
-          <h6 class="text-white fw-bold mb-2 d-flex align-items-center gap-2">
+          <h6 class="fw-bold mb-2 d-flex align-items-center gap-2" style="color: var(--text-primary);">
             <iconify-icon icon="solar:chat-round-line-line-duotone" class="text-primary fs-5"></iconify-icon>
             Mensajes devueltos por el SRI ({{ messagesList.length }})
           </h6>
@@ -227,31 +225,33 @@ const getResolution = (msg: SriDetailMessage): SriErrorInfo | null => {
             <div
               v-for="(msg, idx) in messagesList"
               :key="idx"
-              class="p-3 rounded-2 border"
-              :class="msg.tipo === 'ADVERTENCIA' ? 'border-warning-subtle bg-warning-subtle text-warning' : 'border-danger-subtle bg-danger-subtle text-danger'"
+              class="p-3 rounded-3"
+              :style="msg.tipo === 'ADVERTENCIA'
+                ? 'background: var(--color-warning-bg); border: 1px solid var(--color-warning-border);'
+                : 'background: var(--color-danger-bg); border: 1px solid var(--color-danger-border);'"
             >
               <div class="d-flex align-items-center justify-content-between mb-1">
-                <span class="badge" :class="msg.tipo === 'ADVERTENCIA' ? 'bg-warning text-dark' : 'bg-danger text-white'">
+                <span :class="msg.tipo === 'ADVERTENCIA' ? 'badge-warning' : 'badge-danger'">
                   {{ msg.tipo || 'ERROR' }} {{ msg.identificador ? `[Código ${msg.identificador}]` : '' }}
                 </span>
               </div>
-              <div class="fw-semibold fs-2 text-white">
+              <div class="fw-semibold fs-2" style="color: var(--text-primary);">
                 {{ msg.mensaje || getResolution(msg)?.title || 'Error devuelto por el WebService SRI' }}
               </div>
-              <div v-if="msg.informacionAdicional" class="text-white-50 fs-1 mt-1 font-monospace">
+              <div v-if="msg.informacionAdicional" class="fs-1 mt-1 font-monospace" style="color: var(--text-secondary);">
                 Detalle adicional: {{ msg.informacionAdicional }}
               </div>
 
               <!-- GUÍA / SOLUCIÓN AMIGABLE DEL ERROR SRI -->
-              <div v-if="getResolution(msg)" class="mt-2 p-2 rounded-2 bg-dark border border-warning-subtle text-light">
+              <div v-if="getResolution(msg)" class="mt-2 p-2 rounded-2" style="background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-primary);">
                 <div class="d-flex align-items-center gap-2 mb-1">
-                  <iconify-icon icon="solar:lightbulb-bolt-bold-duotone" class="text-warning fs-4"></iconify-icon>
-                  <strong class="text-warning fs-2">{{ getResolution(msg)?.title }}</strong>
+                  <iconify-icon icon="solar:lightbulb-bolt-bold-duotone" style="color: var(--color-warning);" class="fs-4"></iconify-icon>
+                  <strong class="fs-2" style="color: var(--color-warning);">{{ getResolution(msg)?.title }}</strong>
                 </div>
-                <p class="fs-1 text-white-50 mb-1">
+                <p class="fs-1 mb-1" style="color: var(--text-secondary);">
                   <strong>Causa:</strong> {{ getResolution(msg)?.cause }}
                 </p>
-                <div class="fs-1 text-info d-flex align-items-start gap-1">
+                <div class="fs-1 d-flex align-items-start gap-1" style="color: var(--color-info);">
                   <iconify-icon icon="solar:wrench-bold-duotone" class="fs-4 flex-shrink-0 mt-1"></iconify-icon>
                   <span style="white-space: pre-line;"><strong>Solución recomendada:</strong> {{ getResolution(msg)?.solution }}</span>
                 </div>
@@ -261,7 +261,7 @@ const getResolution = (msg: SriDetailMessage): SriErrorInfo | null => {
         </div>
 
         <!-- AVISO DE PERSISTENCIA -->
-        <div class="p-2 rounded-2 bg-dark border border-secondary-subtle d-flex align-items-center gap-2 mt-4 text-white-50 fs-2">
+        <div class="p-2 rounded-2 d-flex align-items-center gap-2 mt-4 fs-2" style="background: var(--bg-app); border: 1px solid var(--border-subtle); color: var(--text-secondary);">
           <iconify-icon icon="solar:database-bold-duotone" class="text-info fs-4 flex-shrink-0"></iconify-icon>
           <span>
             Esta respuesta y todos los detalles del WebService SRI han quedado guardados automáticamente en el registro del comprobante.

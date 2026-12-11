@@ -17,7 +17,7 @@
         </p>
       </div>
 
-      <button type="button" class="btn btn-outline-secondary rounded-pill px-4 d-flex align-items-center gap-1" @click="$emit('close')">
+      <button type="button" class="btn btn-outline-secondary px-4 d-flex align-items-center gap-1" @click="$emit('close')">
         <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
         <span>Volver al Listado</span>
       </button>
@@ -37,7 +37,7 @@
         </div>
 
         <div class="col-md-6 d-flex justify-content-end gap-2" v-if="selectedTeamRegId">
-          <button type="button" class="btn btn-outline-primary rounded-pill px-3 d-flex align-items-center gap-1" @click="loadRoster" :disabled="loading">
+          <button type="button" class="btn btn-outline-primary px-3 d-flex align-items-center gap-1" @click="loadRoster" :disabled="loading">
             <iconify-icon icon="solar:refresh-line-duotone" class="fs-5" :class="{ 'spin-anim': loading }"></iconify-icon>
             <span>Actualizar Plantilla</span>
           </button>

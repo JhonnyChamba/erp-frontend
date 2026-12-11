@@ -172,25 +172,21 @@
 .badge-status.is-success {
   background-color: var(--color-success-bg);
   color: var(--color-success);
-  border-color: var(--color-success-border);
 }
 
 .badge-status.is-warning {
   background-color: var(--color-warning-bg);
   color: var(--color-warning);
-  border-color: var(--color-warning-border);
 }
 
 .badge-status.is-danger {
   background-color: var(--color-danger-bg);
   color: var(--color-danger);
-  border-color: var(--color-danger-border);
 }
 
 .badge-status.is-info {
   background-color: var(--color-info-bg);
   color: var(--color-info);
-  border-color: var(--color-info-border);
 }
 
 /* ---------- 6. Marco redondeado opcional (.app-table-framed) ---------- */
@@ -221,7 +217,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
   padding: 1rem;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   transition: border-color 150ms ease, background-color 150ms ease;
   position: relative;
 }

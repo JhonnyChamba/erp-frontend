@@ -118,88 +118,79 @@
                   ${{ Number(ret.total_retained || 0).toFixed(2) }}
                 </td>
                 <td class="text-center">
-                  <span v-if="ret.status === 'CANCELED'" class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">
-                    ANULADA
-                  </span>
-                  <span v-else-if="ret.sri_status === 'AUTHORIZED'" class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
-                    AUTORIZADA
-                  </span>
-                  <span v-else-if="ret.sri_status === 'IN_PROCESS' || ret.sri_status === 'RECEIVED'" class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1">
-                    EN PROCESO
-                  </span>
-                  <span v-else-if="ret.sri_status === 'RETURNED' || ret.sri_status === 'NOT_AUTHORIZED' || ret.sri_status === 'REJECTED'" class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">
-                    NO AUTORIZADA
-                  </span>
-                  <span v-else class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1">
-                    NO ENVIADA
-                  </span>
+                  <button
+                    type="button"
+                    class="badge border-0 cursor-pointer px-2 py-1"
+                    :class="ret.status === 'CANCELED' || ret.sri_status === 'RETURNED' || ret.sri_status === 'NOT_AUTHORIZED' || ret.sri_status === 'REJECTED'
+                      ? 'bg-danger-subtle text-danger'
+                      : ret.sri_status === 'AUTHORIZED'
+                      ? 'bg-success-subtle text-success'
+                      : 'bg-warning-subtle text-warning'"
+                    title="Ver detalle e información del SRI"
+                    @click="openDetailView(ret)"
+                  >
+                    {{
+                      ret.status === 'CANCELED'
+                        ? 'ANULADA'
+                        : ret.sri_status === 'AUTHORIZED'
+                        ? 'AUTORIZADA'
+                        : ret.sri_status === 'IN_PROCESS' || ret.sri_status === 'RECEIVED'
+                        ? 'EN PROCESO'
+                        : ret.sri_status === 'RETURNED' || ret.sri_status === 'NOT_AUTHORIZED' || ret.sri_status === 'REJECTED'
+                        ? 'NO AUTORIZADA'
+                        : 'NO ENVIADA'
+                    }}
+                  </button>
                 </td>
                 <td class="text-end">
-                  <div class="dropdown">
-                    <button
-                      type="button"
-                      class="btn bg-secondary-subtle text-secondary btn-sm dropdown-toggle d-inline-flex align-items-center gap-1 fw-semibold"
-                      data-bs-toggle="dropdown"
-                      data-bs-popper-config='{"strategy":"fixed"}'
-                      aria-expanded="false"
-                    >
-                      <span>Acciones</span>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                      <li>
-                        <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="javascript:void(0)" @click="openDetailView(ret)">
-                          <iconify-icon icon="solar:eye-line-duotone" class="fs-5 text-info"></iconify-icon>
-                          <span>Ver Detalle</span>
-                        </a>
-                      </li>
-                      <li v-if="ret.status !== 'CANCELED' && ret.sri_status !== 'AUTHORIZED'">
-                        <a
-                          class="dropdown-item py-2 d-flex align-items-center gap-2"
-                          href="javascript:void(0)"
-                          :class="{ disabled: busyId === ret.id }"
-                          @click="handleSendSri(ret)"
-                        >
-                          <iconify-icon icon="solar:plain-line-duotone" class="fs-5 text-primary"></iconify-icon>
-                          <span>Enviar y Autorizar SRI</span>
-                        </a>
-                      </li>
-                      <li v-if="ret.status !== 'CANCELED' && (ret.sri_status === 'IN_PROCESS' || ret.sri_status === 'RECEIVED' || ret.sri_status === 'NOT_SENT')">
-                        <a
-                          class="dropdown-item py-2 d-flex align-items-center gap-2"
-                          href="javascript:void(0)"
-                          :class="{ disabled: busyId === ret.id }"
-                          @click="handleCheckSri(ret)"
-                        >
-                          <iconify-icon icon="solar:refresh-circle-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Consultar Estado SRI</span>
-                        </a>
-                      </li>
-                      <li>
-                        <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="javascript:void(0)" @click="handlePrintRide(ret)">
-                          <iconify-icon icon="solar:printer-line-duotone" class="fs-5 text-success"></iconify-icon>
-                          <span>Imprimir RIDE (A4)</span>
-                        </a>
-                      </li>
-                      <li v-if="ret.sign_status === 'SIGNED'">
-                        <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="javascript:void(0)" @click="handleDownloadXml(ret)">
-                          <iconify-icon icon="solar:code-file-line-duotone" class="fs-5 text-secondary"></iconify-icon>
-                          <span>Descargar XML Firmado</span>
-                        </a>
-                      </li>
-                      <li v-if="ret.status !== 'CANCELED'">
-                        <hr class="dropdown-divider" />
-                        <a
-                          class="dropdown-item py-2 text-danger d-flex align-items-center gap-2"
-                          href="javascript:void(0)"
-                          :class="{ disabled: busyId === ret.id }"
-                          @click="handleCancel(ret)"
-                        >
-                          <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                          <span>Anular Retención</span>
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
+                  <ActionMenu
+                    :items="[
+                      {
+                        label: 'Ver Detalle',
+                        icon: 'solar:eye-line-duotone',
+                        onClick: () => openDetailView(ret),
+                      },
+                      {
+                        label: 'Enviar y Autorizar SRI',
+                        icon: 'solar:plain-line-duotone',
+                        visible: ret.status !== 'CANCELED' && ret.sri_status !== 'AUTHORIZED',
+                        disabled: busyId === ret.id,
+                        onClick: () => handleSendSri(ret),
+                      },
+                      {
+                        label: 'Consultar Estado SRI',
+                        icon: 'solar:refresh-circle-line-duotone',
+                        visible: ret.status !== 'CANCELED' && (ret.sri_status === 'IN_PROCESS' || ret.sri_status === 'RECEIVED' || ret.sri_status === 'NOT_SENT'),
+                        disabled: busyId === ret.id,
+                        onClick: () => handleCheckSri(ret),
+                      },
+                      {
+                        label: 'Imprimir RIDE (A4)',
+                        icon: 'solar:printer-line-duotone',
+                        onClick: () => handlePrintRide(ret),
+                      },
+                      {
+                        label: 'Descargar XML Firmado',
+                        icon: 'solar:code-file-line-duotone',
+                        iconClass: 'text-secondary',
+                        visible: ret.sign_status === 'SIGNED',
+                        onClick: () => handleDownloadXml(ret),
+                      },
+                      {
+                        divider: true,
+                        visible: ret.status !== 'CANCELED',
+                      },
+                      {
+                        label: 'Anular Retención',
+                        icon: 'solar:close-circle-line-duotone',
+                        iconClass: 'text-danger',
+                        itemClass: 'text-danger',
+                        visible: ret.status !== 'CANCELED',
+                        disabled: busyId === ret.id,
+                        onClick: () => handleCancel(ret),
+                      },
+                    ]"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -211,40 +202,25 @@
     <!-- ============================================================== -->
     <!-- VISTA 2: FORMULARIO NUEVA RETENCIÓN                            -->
     <!-- ============================================================== -->
-    <div v-else-if="currentView === 'form'" class="form-page">
+    <div v-else-if="currentView === 'form'" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card">
-        <div class="form-page-header">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                COMPRAS · EMISIÓN SRI
-              </span>
-              <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                COMPROBANTE 07 · RETENCIÓN
-              </span>
-            </div>
-            <h3 class="crud-title mb-0">Emitir Nueva Retención</h3>
-            <p class="crud-subtitle">
-              Genera el comprobante de retención electrónica cumpliendo la ficha técnica SRI v1.0.0.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3"
-            @click="backToList"
-          >
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-            <span>Volver al Listado</span>
-          </button>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="COMPRAS · EMISIÓN SRI · COMPROBANTE 07"
+            :title="isReadOnly ? 'Detalle de Retención' : 'Emitir Nueva Retención'"
+            subtitle="Genera el comprobante de retención electrónica cumpliendo la ficha técnica SRI v1.0.0."
+            :is-read-only="isReadOnly"
+            back-label="Volver al Listado"
+            @back="backToList"
+          />
         </div>
 
         <form @submit.prevent="submitRetention">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="form-page-body">
             <!-- SECCIÓN 1: COMPRA Y PUNTO DE EMISIÓN -->
             <div class="d-flex align-items-center gap-2 mb-3">
-              <span class="text-primary fs-4">•</span>
-              <h5 class="text-info fw-bold mb-0">1. Documento Sustento y Punto de Emisión</h5>
+              <h5 class="fw-bold mb-0" style="color: var(--text-primary);">1. Documento Sustento y Punto de Emisión</h5>
             </div>
 
             <div class="row g-4 mb-4">
@@ -301,8 +277,7 @@
 
             <!-- SECCIÓN 2: SUJETO RETENIDO -->
             <div class="d-flex align-items-center gap-2 mb-3">
-              <span class="text-primary fs-4">•</span>
-              <h5 class="text-info fw-bold mb-0">2. Datos del Sujeto Retenido</h5>
+              <h5 class="fw-bold mb-0" style="color: var(--text-primary);">2. Datos del Sujeto Retenido</h5>
             </div>
 
             <div class="row g-4 mb-4">
@@ -339,17 +314,16 @@
             <!-- SECCIÓN 3: IMPUESTOS A RETENER -->
             <div class="d-flex justify-content-between align-items-center mb-3">
               <div class="d-flex align-items-center gap-2">
-                <span class="text-primary fs-4">•</span>
-                <h5 class="text-info fw-bold mb-0">3. Detalle de Impuestos Retenidos</h5>
+                <h5 class="fw-bold mb-0" style="color: var(--text-primary);">3. Detalle de Impuestos Retenidos</h5>
               </div>
-              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" @click="addDetailRow">
+              <button type="button" class="btn btn-sm btn-outline-secondary px-3" @click="addDetailRow">
                 <iconify-icon icon="solar:add-circle-line-duotone" class="me-1"></iconify-icon>
                 Agregar Línea
               </button>
             </div>
 
             <div class="crud-table-card mb-4">
-              <div class="table-responsive">
+              <div class="table-responsive table-scroll-mobile">
                 <table class="crud-table app-table">
                   <thead>
                     <tr>
@@ -395,7 +369,7 @@
                       <td class="text-center">
                         <button
                           type="button"
-                          class="btn btn-sm btn-outline-danger rounded-pill px-2"
+                          class="btn btn-sm btn-outline-danger px-2"
                           :disabled="form.details.length <= 1"
                           @click="form.details.splice(idx, 1)"
                         >
@@ -411,17 +385,18 @@
             <!-- RESUMEN TOTAL -->
             <div class="row justify-content-end mb-4">
               <div class="col-12 col-md-4">
-                <div class="p-3 rounded-3 bg-body-secondary border border-secondary-subtle d-flex justify-content-between align-items-center">
-                  <span class="fw-bold text-body-emphasis">TOTAL RETENIDO:</span>
-                  <span class="fw-bold fs-5 font-monospace text-primary">${{ formTotalRetained.toFixed(2) }}</span>
+                <div class="p-3 rounded-3 d-flex justify-content-between align-items-center" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
+                  <span class="fw-bold" style="color: var(--text-primary);">TOTAL RETENIDO:</span>
+                  <span class="fw-bold fs-5 font-monospace" style="color: var(--text-primary);">${{ formTotalRetained.toFixed(2) }}</span>
                 </div>
               </div>
             </div>
           </div>
+          </fieldset>
 
-          <div class="form-page-footer d-flex justify-content-end gap-2">
-            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="backToList">Cancelar</button>
-            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm" :disabled="saving">
+          <div class="form-actions-bar">
+            <button type="button" class="btn btn-outline-secondary" @click="backToList">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
+            <button v-if="!isReadOnly" type="submit" class="btn btn-primary fw-semibold" :disabled="saving">
               <span v-if="saving" class="spinner-grow spinner-grow-sm me-2" role="status"></span>
               Emitir Retención
             </button>
@@ -433,31 +408,28 @@
     <!-- ============================================================== -->
     <!-- VISTA 3: DETALLE DE RETENCIÓN                                  -->
     <!-- ============================================================== -->
-    <div v-else-if="currentView === 'detail' && selectedRetention" class="form-page">
+    <div v-else-if="currentView === 'detail' && selectedRetention" class="form-page is-readonly">
       <div class="form-page-card">
-        <div class="form-page-header">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                DETALLE COMPROBANTE DE RETENCIÓN
-              </span>
-            </div>
-            <h3 class="crud-title mb-0 font-monospace">{{ selectedRetention.retention_number }}</h3>
-          </div>
-          <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-success rounded-pill px-3" @click="handlePrintRide(selectedRetention)">
-              <iconify-icon icon="solar:printer-line-duotone" class="me-1"></iconify-icon>
-              Imprimir RIDE
-            </button>
-            <button type="button" class="btn btn-outline-secondary rounded-pill px-3" @click="backToList">
-              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="me-1"></iconify-icon>
-              Volver al Listado
-            </button>
-          </div>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="DETALLE COMPROBANTE DE RETENCIÓN"
+            :title="selectedRetention.retention_number"
+            :is-read-only="true"
+            show-back-in-read-only
+            back-label="Volver al Listado"
+            @back="backToList"
+          >
+            <template #actions>
+              <button type="button" class="btn btn-outline-success btn-sm px-3" @click="handlePrintRide(selectedRetention)">
+                <iconify-icon icon="solar:printer-line-duotone" class="me-1"></iconify-icon>
+                Imprimir RIDE
+              </button>
+            </template>
+          </FormHeader>
         </div>
 
         <div class="form-page-body">
-          <div class="p-3 rounded-3 bg-body-secondary border border-secondary-subtle mb-4">
+          <div class="p-3 rounded-3 mb-4" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
             <div class="row g-3">
               <div class="col-md-4"><span class="text-muted small d-block">Sujeto Retenido</span><strong>{{ selectedRetention.subject_name }}</strong></div>
               <div class="col-md-4"><span class="text-muted small d-block">RUC / CI</span><span class="font-monospace">{{ selectedRetention.subject_id_number }}</span></div>
@@ -515,6 +487,8 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppSelect2 from '@/components/common/AppSelect2.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import FormHeader from '@/components/common/FormHeader.vue'
+import ActionMenu from '@/components/common/ActionMenu.vue'
 import { toast } from '@/utils/toastr'
 import { todayLocalISO } from '@/utils/local-date'
 import { useAuthStore } from '@/stores/auth.store'
@@ -539,6 +513,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 
 const currentView = ref<'list' | 'form' | 'detail'>('list')
+const isReadOnly = ref(false)
 const loading = ref(false)
 const saving = ref(false)
 const busyId = ref<number | null>(null)
@@ -755,6 +730,7 @@ const onPurchaseSelected = (val: string | number | null) => {
 }
 
 const openCreateForm = async (purchaseId?: number) => {
+  isReadOnly.value = false
   form.value = createEmptyForm()
   selectedPurchaseId.value = ''
   currentView.value = 'form'
@@ -778,6 +754,7 @@ const openCreateForm = async (purchaseId?: number) => {
 const openDetailView = async (ret: RetentionItem) => {
   try {
     selectedRetention.value = await getRetentionById(ret.id)
+    isReadOnly.value = true
     currentView.value = 'detail'
   } catch (err: any) {
     toast.error(err?.response?.data?.message || 'No se pudo cargar el detalle de la retención.')
@@ -785,6 +762,7 @@ const openDetailView = async (ret: RetentionItem) => {
 }
 
 const backToList = () => {
+  isReadOnly.value = false
   currentView.value = 'list'
   selectedRetention.value = null
   if (route.query.purchaseId) {
@@ -793,6 +771,7 @@ const backToList = () => {
 }
 
 const submitRetention = async () => {
+  if (isReadOnly.value) return
   if (!form.value.details.length) {
     toast.warning('Agregue al menos una línea de retención.')
     return

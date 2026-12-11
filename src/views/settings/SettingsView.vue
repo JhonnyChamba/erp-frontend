@@ -2,6 +2,8 @@
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from '@/utils/toastr'
+import FormHeader from '@/components/common/FormHeader.vue'
+import ActionMenu from '@/components/common/ActionMenu.vue'
 import { compressImageToWebP } from '@/utils/image-processor'
 import { CampeonatoApi } from '@/services/campeonato.service'
 import {
@@ -403,6 +405,7 @@ const showSubscriptionModal = ref(false)
 const showBranchModal = ref(false)
 const showTaxModal = ref(false)
 const showDocTypeModal = ref(false)
+const isReadOnly = ref(false)
 
 // Mientras un formulario de registro/edición está abierto se muestra como página y se oculta el listado
 const isFormOpen = computed(
@@ -733,6 +736,7 @@ const editingCompanyId = ref<number | null>(null)
 const companyFormTab = ref<'general' | 'fiscal' | 'firma' | 'correo'>('general')
 
 const openCreateCompany = () => {
+  isReadOnly.value = false
   isEditingCompany.value = false
   editingCompanyId.value = null
   companyLogoFile.value = null
@@ -743,6 +747,7 @@ const openCreateCompany = () => {
 }
 
 const openEditCompany = (comp: CompanyItem) => {
+  isReadOnly.value = false
   const f = comp.fiscal || {}
   isEditingCompany.value = true
   editingCompanyId.value = comp.id
@@ -938,7 +943,13 @@ const onToggleUserCompany = async (compId: number) => {
   }
 }
 
+const openViewCompany = (comp: CompanyItem) => {
+  openEditCompany(comp)
+  isReadOnly.value = true
+}
+
 const openCreateUser = async () => {
+  isReadOnly.value = false
   isEditingUser.value = false
   editingUserId.value = null
   userPhotoFile.value = null
@@ -974,6 +985,7 @@ const openCreateUser = async () => {
 }
 
 const openEditUser = async (user: UserItem) => {
+  isReadOnly.value = false
   isEditingUser.value = true
   editingUserId.value = user.id
   userPhotoFile.value = null
@@ -1233,7 +1245,13 @@ onUnmounted(() => {
 })
 
 // =================== GUARDAR EMPRESA ===================
+const openViewUser = async (user: UserItem) => {
+  await openEditUser(user)
+  isReadOnly.value = true
+}
+
 const submitCompany = async () => {
+  if (isReadOnly.value) return
   loading.value = true
   errorMsg.value = ''
   try {
@@ -1331,6 +1349,7 @@ const nextBranchCode = () => {
 }
 
 const openCreateBranch = () => {
+  isReadOnly.value = false
   isEditingBranch.value = false
   editingBranchId.value = null
   errorMsg.value = ''
@@ -1347,6 +1366,7 @@ const openCreateBranch = () => {
 }
 
 const openEditBranch = (b: BranchItem) => {
+  isReadOnly.value = false
   isEditingBranch.value = true
   editingBranchId.value = b.id
   errorMsg.value = ''
@@ -1370,7 +1390,13 @@ const branchErrorMessage = (err: any, fallback: string) => {
   return (Array.isArray(m) ? m.join('. ') : m) || fallback
 }
 
+const openViewBranch = (b: BranchItem) => {
+  openEditBranch(b)
+  isReadOnly.value = true
+}
+
 const submitBranch = async () => {
+  if (isReadOnly.value) return
   loading.value = true
   errorMsg.value = ''
   try {
@@ -1511,6 +1537,7 @@ const removeBranch = async (b: BranchItem) => {
 
 // =================== GUARDAR USUARIO ===================
 const submitUser = async () => {
+  if (isReadOnly.value) return
   loading.value = true
   errorMsg.value = ''
   try {
@@ -1724,6 +1751,7 @@ const setAllRoleAccess = (val: boolean) => {
 }
 
 const openCreateRole = async () => {
+  isReadOnly.value = false
   isEditingRole.value = false
   editingRoleId.value = null
   if (roleCatalogFailed.value || modulesList.value.length === 0 || allSubModulesList.value.length === 0) {
@@ -1763,6 +1791,7 @@ const openCreateRole = async () => {
 }
 
 const openEditRole = async (role: RoleItem) => {
+  isReadOnly.value = false
   if (role.is_company_admin) {
     toast.info('El rol Administrador predeterminado tiene acceso total automático a todos los módulos de la suscripción activa y no puede modificarse manualmente.', 'Rol Predeterminado')
     return
@@ -1821,7 +1850,15 @@ const openEditRole = async (role: RoleItem) => {
   showRoleModal.value = true
 }
 
+const openViewRole = async (role: RoleItem) => {
+  await openEditRole(role)
+  if (!role.is_company_admin) {
+    isReadOnly.value = true
+  }
+}
+
 const submitRole = async () => {
+  if (isReadOnly.value) return
   // Sin catálogo de permisos no se guarda: se enviaría moduleIds: [] y el rol perdería todos sus accesos.
   if (roleCatalogFailed.value) {
     errorMsg.value = ROLE_CATALOG_ERROR
@@ -2257,7 +2294,7 @@ const submitSubscription = async () => {
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
           <h5 class="fw-bold text-white mb-1">Datos de la Empresa Activa</h5>
-          <small class="text-secondary">Configuración fiscal, firma electrónica (.p12), credenciales SMTP y logotipo institucional</small>
+          <p class="settings-tab-subtitle mb-0">Configuración fiscal, firma electrónica (.p12), credenciales SMTP y logotipo institucional</p>
         </div>
       </div>
 
@@ -2294,7 +2331,7 @@ const submitSubscription = async () => {
                     :src="(comp.logo_url || comp.fiscal?.logo_url) || ''"
                     alt="Logo"
                     class="rounded border border-secondary-subtle"
-                    style="width: 28px; height: 28px; object-fit: contain; background: #000;"
+                    style="width: 28px; height: 28px; object-fit: contain; background: var(--bg-app);"
                   />
                   <span>{{ comp.business_name }}</span>
                 </div>
@@ -2315,26 +2352,20 @@ const submitSubscription = async () => {
                 </span>
               </td>
               <td class="text-end">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openEditCompany(comp)">
-                        <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Empresa</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewCompany(comp),
+                    },
+                    {
+                      label: 'Editar Empresa',
+                      icon: 'solar:pen-2-line-duotone',
+                      onClick: () => openEditCompany(comp),
+                    },
+                  ]"
+                />
               </td>
             </tr>
             <tr v-if="companies.length === 0">
@@ -2352,9 +2383,9 @@ const submitSubscription = async () => {
       <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
           <h5 class="fw-bold text-white mb-1">Usuarios del Sistema</h5>
-          <small class="text-secondary">Gestión de usuarios y credenciales de acceso</small>
+          <p class="settings-tab-subtitle mb-0">Gestión de usuarios y credenciales de acceso</p>
         </div>
-        <button class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2" style="height: 40px;" @click="openCreateUser">
+        <button class="btn btn-primary px-4 d-flex align-items-center gap-2" style="height: 40px;" @click="openCreateUser">
           <iconify-icon icon="solar:user-plus-line-duotone" class="fs-5"></iconify-icon>
           <span>Nuevo</span>
         </button>
@@ -2499,26 +2530,20 @@ const submitSubscription = async () => {
                 </span>
               </td>
               <td class="text-end">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openEditUser(user)">
-                        <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Usuario</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewUser(user),
+                    },
+                    {
+                      label: 'Editar Usuario',
+                      icon: 'solar:pen-2-line-duotone',
+                      onClick: () => openEditUser(user),
+                    },
+                  ]"
+                />
               </td>
             </tr>
             <tr v-if="filteredUsers.length === 0">
@@ -2536,9 +2561,9 @@ const submitSubscription = async () => {
       <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
           <h5 class="fw-bold text-white mb-1">Roles de Usuario ({{ selectedCompany?.razon_social || selectedCompany?.nombre_comercial || 'Empresa Activa' }})</h5>
-          <small class="text-secondary">Definición de roles (cabecera) y matriz booleana de acceso a módulos madre e hijas (detalle)</small>
+          <p class="settings-tab-subtitle mb-0">Definición de roles (cabecera) y matriz booleana de acceso a módulos madre e hijas (detalle)</p>
         </div>
-        <button class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2" style="height: 40px;" @click="openCreateRole">
+        <button class="btn btn-primary px-4 d-flex align-items-center gap-2" style="height: 40px;" @click="openCreateRole">
           <iconify-icon icon="solar:shield-plus-line-duotone" class="fs-5"></iconify-icon>
           <span>Nuevo</span>
         </button>
@@ -2641,32 +2666,29 @@ const submitSubscription = async () => {
                 </span>
               </td>
               <td class="text-end">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li v-if="!role.is_company_admin">
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openEditRole(role)">
-                        <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Permisos del Rol</span>
-                      </a>
-                    </li>
-                    <li v-else>
-                      <span class="dropdown-item py-2 text-white-50 cursor-not-allowed" title="Acceso total automático según la suscripción activa. No modificable.">
-                        <iconify-icon icon="solar:lock-keyhole-line-duotone" class="fs-5 text-info"></iconify-icon>
-                        <span>Permisos Automáticos (Suscripción)</span>
-                      </span>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      visible: !role.is_company_admin,
+                      onClick: () => openViewRole(role),
+                    },
+                    {
+                      label: 'Editar Permisos del Rol',
+                      icon: 'solar:pen-2-line-duotone',
+                      visible: !role.is_company_admin,
+                      onClick: () => openEditRole(role),
+                    },
+                    {
+                      label: 'Permisos Automáticos (Suscripción)',
+                      icon: 'solar:lock-keyhole-line-duotone',
+                      itemClass: 'text-white-50',
+                      visible: Boolean(role.is_company_admin),
+                      disabled: true,
+                    },
+                  ]"
+                />
               </td>
             </tr>
             <tr v-if="filteredRoles.length === 0">
@@ -2684,9 +2706,9 @@ const submitSubscription = async () => {
       <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
           <h5 class="fw-bold text-white mb-1">Sucursales de {{ selectedCompany?.razon_social || selectedCompany?.nombre_comercial || 'la Empresa Activa' }}</h5>
-          <small class="text-secondary">Establecimientos y puntos de emisión con los que se factura</small>
+          <p class="settings-tab-subtitle mb-0">Establecimientos y puntos de emisión con los que se factura</p>
         </div>
-        <button class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2" style="height: 40px;" @click="openCreateBranch">
+        <button class="btn btn-primary px-4 d-flex align-items-center gap-2" style="height: 40px;" @click="openCreateBranch">
           <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
           <span>Nuevo</span>
         </button>
@@ -2758,7 +2780,7 @@ const submitSubscription = async () => {
                     :src="b.logo_url || ''"
                     alt="Logo"
                     class="rounded border border-secondary-subtle"
-                    style="width: 28px; height: 28px; object-fit: contain; background: #000;"
+                    style="width: 28px; height: 28px; object-fit: contain; background: var(--bg-app);"
                   />
                   <span>{{ b.name }}</span>
                 </div>
@@ -2784,31 +2806,34 @@ const submitSubscription = async () => {
                 </span>
               </td>
               <td class="text-end">
-                <div class="dropdown">
-                  <button class="btn btn-action-kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Acciones">
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openEditBranch(b)">
-                        <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar</span>
-                      </a>
-                    </li>
-                    <li v-if="!b.isMatrix">
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="markAsMatrix(b)">
-                        <iconify-icon icon="solar:star-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Marcar como matriz</span>
-                      </a>
-                    </li>
-                    <li v-if="!b.isMatrix">
-                      <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="removeBranch(b)">
-                        <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5"></iconify-icon>
-                        <span>Eliminar</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewBranch(b),
+                    },
+                    {
+                      label: 'Editar',
+                      icon: 'solar:pen-2-line-duotone',
+                      onClick: () => openEditBranch(b),
+                    },
+                    {
+                      label: 'Marcar como matriz',
+                      icon: 'solar:star-line-duotone',
+                      visible: !b.isMatrix,
+                      onClick: () => markAsMatrix(b),
+                    },
+                    {
+                      label: 'Eliminar',
+                      icon: 'solar:trash-bin-trash-line-duotone',
+                      iconClass: 'text-danger',
+                      itemClass: 'text-danger',
+                      visible: !b.isMatrix,
+                      onClick: () => removeBranch(b),
+                    },
+                  ]"
+                />
               </td>
             </tr>
             <tr v-if="filteredBranches.length === 0">
@@ -2826,20 +2851,17 @@ const submitSubscription = async () => {
     <!-- ======================================================== -->
 
     <!-- 0. FORMULARIO NUEVA / EDITAR SUCURSAL -->
-      <div v-if="showBranchModal" id="form-page" class="form-page">
+      <div v-if="showBranchModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
         <div class="form-page-card">
-          <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm">
-            <div class="modal-header d-flex justify-content-between align-items-center px-4 py-3 border-bottom border-dark-subtle app-modal-header">
-              <div class="d-flex align-items-center gap-2">
-                <span class="p-2 bg-primary-subtle text-primary rounded-3 d-inline-flex"><iconify-icon icon="solar:shop-2-line-duotone" class="fs-5"></iconify-icon></span>
-                <h5 class="fw-bold text-white mb-0">{{ isEditingBranch ? 'Editar Sucursal' : 'Registrar Nueva Sucursal' }}</h5>
-              </div>
-              <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="showBranchModal = false">
-                <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-                <span>Volver</span>
-              </button>
-            </div>
+          <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm p-4">
+            <FormHeader
+              badge="CONFIGURACIÓN • SUCURSALES"
+              :title="isReadOnly ? 'Detalle de Sucursal' : isEditingBranch ? 'Editar Sucursal' : 'Registrar Nueva Sucursal'"
+              :is-read-only="isReadOnly"
+              @back="showBranchModal = false"
+            />
             <form @submit.prevent="submitBranch">
+              <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
               <div class="modal-body p-4 app-modal-body">
                 <!-- LOGOTIPO DE LA SUCURSAL (SUPABASE STORAGE) -->
                 <div class="mb-4">
@@ -2856,7 +2878,7 @@ const submitSubscription = async () => {
                       </div>
                     </div>
                     <div>
-                      <label class="btn btn-outline-primary btn-sm rounded-pill px-3 cursor-pointer d-inline-flex align-items-center gap-2 mb-0">
+                      <label class="btn btn-outline-primary btn-sm px-3 cursor-pointer d-inline-flex align-items-center gap-2 mb-0">
                         <iconify-icon icon="solar:upload-track-2-line-duotone" class="fs-4"></iconify-icon>
                         <span>{{ branchLogoPreview ? 'Cambiar Logotipo' : 'Subir Logotipo' }}</span>
                         <input type="file" accept="image/png,image/jpeg,image/webp" class="d-none" @change="onBranchLogoChange" />
@@ -2933,11 +2955,12 @@ const submitSubscription = async () => {
                   </div>
                 </div>
               </div>
-              <div class="border-top pt-3 mt-4 pb-2 px-4 d-flex align-items-center justify-content-end gap-3">
-                <button type="button" class="btn bg-danger-subtle text-danger" @click="showBranchModal = false">
-                  Cancelar
+              </fieldset>
+              <div class="form-actions-bar">
+                <button type="button" class="btn btn-outline-secondary" @click="showBranchModal = false">
+                  {{ isReadOnly ? 'Volver' : 'Cancelar' }}
                 </button>
-                <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" :disabled="loading">
+                <button v-if="!isReadOnly" type="submit" class="btn btn-primary d-flex align-items-center gap-2" :disabled="loading">
                   <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status"></span>
                   <span>{{ isEditingBranch ? 'Guardar Cambios' : 'Registrar' }}</span>
                 </button>
@@ -2948,23 +2971,20 @@ const submitSubscription = async () => {
       </div>
 
     <!-- 1. MODAL NUEVA / EDITAR EMPRESA -->
-      <div v-if="showCompanyModal" id="form-page" class="form-page">
+      <div v-if="showCompanyModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
         <div class="form-page-card form-page-card-lg">
-          <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm">
-            <div class="modal-header d-flex justify-content-between align-items-center px-4 py-3 border-bottom border-dark-subtle app-modal-header">
-              <div class="d-flex align-items-center gap-2">
-                <span class="p-2 bg-primary-subtle text-primary rounded-3 d-inline-flex"><iconify-icon icon="solar:buildings-3-line-duotone" class="fs-5"></iconify-icon></span>
-                <h5 class="fw-bold text-white mb-0">{{ isEditingCompany ? 'Editar Empresa' : 'Registrar Nueva Empresa' }}</h5>
-              </div>
-              <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="showCompanyModal = false">
-                <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-                <span>Volver</span>
-              </button>
-            </div>
+          <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm p-4">
+            <FormHeader
+              badge="CONFIGURACIÓN • EMPRESAS"
+              :title="isReadOnly ? 'Detalle de Empresa' : isEditingCompany ? 'Editar Empresa' : 'Registrar Nueva Empresa'"
+              :is-read-only="isReadOnly"
+              @back="showCompanyModal = false"
+            />
             <form @submit.prevent="submitCompany">
+              <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
               <ul class="nav nav-pills gap-2 px-4 pt-3">
                 <li class="nav-item" v-for="t in [{k:'general',l:'General'},{k:'fiscal',l:'Datos SRI'},{k:'firma',l:'Firma electrónica'},{k:'correo',l:'Correo (SMTP)'}]" :key="t.k">
-                  <button type="button" class="nav-link rounded-pill px-4 py-2 fs-3 text-decoration-none" :class="companyFormTab === t.k ? 'active bg-primary text-white' : 'text-white-50'" @click="companyFormTab = t.k as any">{{ t.l }}</button>
+                  <button type="button" class="nav-link px-4 py-2 fs-3 text-decoration-none" :class="companyFormTab === t.k ? 'active bg-primary text-white' : 'text-white-50'" @click="companyFormTab = t.k as any">{{ t.l }}</button>
                 </li>
               </ul>
               <div class="modal-body p-4 app-modal-body">
@@ -2985,7 +3005,7 @@ const submitSubscription = async () => {
                         </div>
                       </div>
                       <div>
-                        <label class="btn btn-outline-primary btn-sm rounded-pill px-3 cursor-pointer d-inline-flex align-items-center gap-2 mb-0">
+                        <label class="btn btn-outline-primary btn-sm px-3 cursor-pointer d-inline-flex align-items-center gap-2 mb-0">
                           <iconify-icon icon="solar:upload-track-2-line-duotone" class="fs-4"></iconify-icon>
                           <span>{{ companyLogoPreview ? 'Cambiar Logotipo' : 'Subir Logotipo' }}</span>
                           <input type="file" accept="image/png,image/jpeg,image/webp" class="d-none" @change="onCompanyLogoChange" />
@@ -3250,11 +3270,12 @@ const submitSubscription = async () => {
                   </div>
                 </div>
               </div>
-              <div class="border-top pt-3 mt-4 pb-2 px-4 d-flex align-items-center justify-content-end gap-3">
-                <button type="button" class="btn bg-danger-subtle text-danger" @click="showCompanyModal = false">
-                  Cancelar
+              </fieldset>
+              <div class="form-actions-bar">
+                <button type="button" class="btn btn-outline-secondary" @click="showCompanyModal = false">
+                  {{ isReadOnly ? 'Volver' : 'Cancelar' }}
                 </button>
-                <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" :disabled="loading">
+                <button v-if="!isReadOnly" type="submit" class="btn btn-primary d-flex align-items-center gap-2" :disabled="loading">
                   <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status"></span>
                   <span>{{ isEditingCompany ? 'Guardar Cambios' : 'Registrar' }}</span>
                 </button>
@@ -3265,20 +3286,17 @@ const submitSubscription = async () => {
       </div>
 
     <!-- 2. MODAL NUEVO / EDITAR USUARIO -->
-      <div v-if="showUserModal" id="form-page" class="form-page">
+      <div v-if="showUserModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
         <div class="form-page-card form-page-card-lg">
-          <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm">
-            <div class="modal-header d-flex justify-content-between align-items-center px-4 py-3 border-bottom border-dark-subtle app-modal-header">
-              <div class="d-flex align-items-center gap-2">
-                <span class="p-2 bg-primary-subtle text-primary rounded-3 d-inline-flex"><iconify-icon :icon="isEditingUser ? 'solar:user-bold' : 'solar:user-plus-line-duotone'" class="fs-5"></iconify-icon></span>
-                <h5 class="fw-bold text-white mb-0">{{ isEditingUser ? 'Editar Usuario del Sistema' : 'Crear Usuario del Sistema' }}</h5>
-              </div>
-              <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="closeUserModal">
-                <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-                <span>Volver</span>
-              </button>
-            </div>
+          <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm p-4">
+            <FormHeader
+              badge="CONFIGURACIÓN • USUARIOS"
+              :title="isReadOnly ? 'Detalle de Usuario' : isEditingUser ? 'Editar Usuario del Sistema' : 'Crear Usuario del Sistema'"
+              :is-read-only="isReadOnly"
+              @back="closeUserModal"
+            />
             <form @submit.prevent="submitUser">
+              <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
               <div class="modal-body p-4 app-modal-body">
                 <!-- FOTOGRAFÍA / AVATAR DEL USUARIO (SUPABASE STORAGE) -->
                 <div class="mb-4">
@@ -3294,7 +3312,7 @@ const submitSubscription = async () => {
                       </div>
                     </div>
                     <div>
-                      <label class="btn btn-outline-primary btn-sm rounded-pill px-3 cursor-pointer d-inline-flex align-items-center gap-2 mb-0">
+                      <label class="btn btn-outline-primary btn-sm px-3 cursor-pointer d-inline-flex align-items-center gap-2 mb-0">
                         <iconify-icon icon="solar:camera-line-duotone" class="fs-4"></iconify-icon>
                         <span>{{ userPhotoPreview ? 'Cambiar Foto' : 'Subir Foto' }}</span>
                         <input type="file" accept="image/png,image/jpeg,image/webp" class="d-none" @change="onUserPhotoChange" />
@@ -3474,11 +3492,12 @@ const submitSubscription = async () => {
                   </small>
                 </div>
               </div>
-              <div class="border-top pt-3 mt-4 pb-2 px-4 d-flex align-items-center justify-content-end gap-3">
-                <button type="button" class="btn bg-danger-subtle text-danger" @click="closeUserModal">
-                  Cancelar
+              </fieldset>
+              <div class="form-actions-bar">
+                <button type="button" class="btn btn-outline-secondary" @click="closeUserModal">
+                  {{ isReadOnly ? 'Volver' : 'Cancelar' }}
                 </button>
-                <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" :disabled="loading">
+                <button v-if="!isReadOnly" type="submit" class="btn btn-primary d-flex align-items-center gap-2" :disabled="loading">
                   <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status"></span>
                   <span>{{ isEditingUser ? 'Guardar Cambios' : 'Registrar' }}</span>
                 </button>
@@ -3489,20 +3508,17 @@ const submitSubscription = async () => {
       </div>
 
     <!-- 3. MODAL NUEVO / EDITAR ROL (CABECERA Y DETALLE DE ACCESOS) -->
-      <div v-if="showRoleModal" id="form-page" class="form-page">
+      <div v-if="showRoleModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
         <div class="form-page-card form-page-card-lg">
-          <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm">
-            <div class="modal-header d-flex justify-content-between align-items-center px-4 py-3 border-bottom border-dark-subtle app-modal-header">
-              <div class="d-flex align-items-center gap-2">
-                <span class="p-2 bg-primary-subtle text-primary rounded-3 d-inline-flex"><iconify-icon icon="solar:shield-check-line-duotone" class="fs-5"></iconify-icon></span>
-                <h5 class="fw-bold text-white mb-0">{{ isEditingRole ? 'Editar Rol (Cabecera y Detalle de Accesos)' : 'Registrar Nuevo Rol (Cabecera y Detalle)' }}</h5>
-              </div>
-              <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="showRoleModal = false">
-                <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-                <span>Volver</span>
-              </button>
-            </div>
+          <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm p-4">
+            <FormHeader
+              badge="CONFIGURACIÓN • ROLES Y PERMISOS"
+              :title="isReadOnly ? 'Detalle de Rol' : isEditingRole ? 'Editar Rol (Cabecera y Detalle de Accesos)' : 'Registrar Nuevo Rol (Cabecera y Detalle)'"
+              :is-read-only="isReadOnly"
+              @back="showRoleModal = false"
+            />
             <form @submit.prevent="submitRole">
+              <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
               <div class="modal-body p-4 app-modal-body">
                 <!-- CABECERA DEL ROL -->
                 <div class="p-3 rounded-3 bg-dark-subtle border border-secondary-subtle mb-3">
@@ -3542,10 +3558,10 @@ const submitSubscription = async () => {
                 </div>
 
                 <!-- DETALLE DEL ROL: MÓDULOS MADRE E HIJAS DE LA EMPRESA CON BOOLEAN TRUE / FALSE -->
-                <div class="p-3 rounded-3 bg-dark-subtle border border-secondary-subtle">
+                <div class="p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
                   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <div>
-                      <h6 class="fw-bold text-info mb-0 d-flex align-items-center gap-1">
+                      <h6 class="fw-bold mb-0 d-flex align-items-center gap-1" style="color: var(--text-primary);">
                         <iconify-icon icon="solar:widget-4-line-duotone"></iconify-icon>
                         <span>2. Detalle del Rol — Módulos Madre y Submódulos Hijas de la Empresa</span>
                       </h6>
@@ -3556,14 +3572,14 @@ const submitSubscription = async () => {
                     <div class="d-flex gap-1">
                       <button
                         type="button"
-                        class="btn btn-sm btn-outline-success rounded-pill px-2 py-1 fs-1"
+                        class="btn btn-sm btn-outline-success px-2 py-1 fs-1"
                         @click="setAllRoleAccess(true)"
                       >
                         Todos en true
                       </button>
                       <button
                         type="button"
-                        class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 fs-1"
+                        class="btn btn-sm btn-outline-danger px-2 py-1 fs-1"
                         @click="setAllRoleAccess(false)"
                       >
                         Todos en false
@@ -3687,11 +3703,12 @@ const submitSubscription = async () => {
                   </div>
                 </div>
               </div>
-              <div class="border-top pt-3 mt-4 pb-2 px-4 d-flex align-items-center justify-content-end gap-3">
-                <button type="button" class="btn bg-danger-subtle text-danger" @click="showRoleModal = false">
-                  Cancelar
+              </fieldset>
+              <div class="form-actions-bar">
+                <button type="button" class="btn btn-outline-secondary" @click="showRoleModal = false">
+                  {{ isReadOnly ? 'Volver' : 'Cancelar' }}
                 </button>
-                <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" :disabled="loading || companyAccessibleModules.length === 0">
+                <button v-if="!isReadOnly" type="submit" class="btn btn-primary d-flex align-items-center gap-2" :disabled="loading || companyAccessibleModules.length === 0">
                   <span v-if="loading" class="spinner-grow spinner-grow-sm text-white" role="status"></span>
                   <span>{{ isEditingRole ? 'Guardar Cambios' : 'Registrar' }}</span>
                 </button>
@@ -3767,7 +3784,7 @@ const submitSubscription = async () => {
                       v-for="item in suggestedIcons"
                       :key="item.icon"
                       type="button"
-                      class="btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 px-2 py-1"
+                      class="btn btn-sm d-inline-flex align-items-center gap-1 px-2 py-1"
                       :class="formModule.desc_icon === item.icon ? 'btn-primary text-white' : 'btn-outline-secondary text-white-50'"
                       @click="formModule.desc_icon = item.icon"
                     >
@@ -3890,7 +3907,7 @@ const submitSubscription = async () => {
                       v-for="item in suggestedIcons"
                       :key="item.icon"
                       type="button"
-                      class="btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 px-2 py-1"
+                      class="btn btn-sm d-inline-flex align-items-center gap-1 px-2 py-1"
                       :class="formSubModule.desc_icon === item.icon ? 'btn-info text-dark fw-semibold' : 'btn-outline-secondary text-white-50'"
                       @click="formSubModule.desc_icon = item.icon"
                     >
@@ -4015,10 +4032,10 @@ const submitSubscription = async () => {
             </div>
 
             <div class="modal-footer px-4 py-3 border-top border-dark-subtle d-flex justify-content-between app-modal-footer">
-              <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="showTaxModal = false">
+              <button type="button" class="btn btn-outline-secondary px-4" @click="showTaxModal = false">
                 Cancelar
               </button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2" :disabled="savingTax">
+              <button type="submit" class="btn btn-primary px-4 fw-semibold d-flex align-items-center gap-2" :disabled="savingTax">
                 <span v-if="savingTax" class="spinner-grow spinner-grow-sm text-white" role="status"></span>
                 <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
                 <span>{{ isEditingTax ? 'Guardar Cambios' : 'Registrar Impuesto' }}</span>
@@ -4094,10 +4111,10 @@ const submitSubscription = async () => {
             </div>
 
             <div class="modal-footer px-4 py-3 border-top border-dark-subtle d-flex justify-content-between app-modal-footer">
-              <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="showDocTypeModal = false">
+              <button type="button" class="btn btn-outline-secondary px-4" @click="showDocTypeModal = false">
                 Cancelar
               </button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2" :disabled="savingDocType">
+              <button type="submit" class="btn btn-primary px-4 fw-semibold d-flex align-items-center gap-2" :disabled="savingDocType">
                 <span v-if="savingDocType" class="spinner-grow spinner-grow-sm text-white" role="status"></span>
                 <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
                 <span>{{ isEditingDocType ? 'Guardar Cambios' : 'Registrar Tipo Documento' }}</span>
@@ -4112,17 +4129,32 @@ const submitSubscription = async () => {
 </template>
 
 <style scoped>
+.settings-tab-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
 .bg-navy-card {
   background-color: var(--bg-surface) !important;
   border: 1px solid var(--border-subtle) !important;
 }
 
-[data-bs-theme="dark"] .bg-navy-card {
+[data-bs-theme="dark"] .settings-tab-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.bg-navy-card {
   background-color: var(--bg-sidebar) !important;
   border: 1px solid var(--bg-surface-hover) !important;
 }
 
-[data-bs-theme="light"] .bg-navy-card {
+[data-bs-theme="light"] .settings-tab-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.bg-navy-card {
   background-color: var(--bg-surface) !important;
   border: 1px solid var(--border-subtle) !important;
   box-shadow: 0 4px 20px var(--bg-surface-hover) !important;

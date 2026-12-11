@@ -23,6 +23,8 @@ import { getDocumentTypes, type DocumentTypeItem } from '@/services/document-typ
 import { toast } from '@/utils/toastr'
 import { todayLocalISO } from '@/utils/local-date'
 import AppSelect2 from '@/components/common/AppSelect2.vue'
+import FormHeader from '@/components/common/FormHeader.vue'
+import ActionMenu from '@/components/common/ActionMenu.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -75,6 +77,38 @@ const activeArticles = computed(() => articlesList.value.filter((a) => a.status 
 const searchTerm = ref('')
 const filterWarehouseId = ref<number | null>(null)
 const filterStatus = ref<string>('TODOS')
+
+const purchaseQuickTabs = [
+  { value: 'TODOS', label: 'Todas' },
+  { value: 'COMPLETED', label: 'Ingresadas' },
+  { value: 'CANCELED', label: 'Anuladas' },
+]
+
+const purchaseKpis = computed(() => {
+  const now = new Date()
+  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  let monthTotal = 0
+  let completedCount = 0
+  let canceledCount = 0
+
+  for (const p of purchasesList.value) {
+    if (p.status !== 'CANCELED') {
+      completedCount++
+      if (String(p.issue_date || '').startsWith(ym)) {
+        monthTotal += Number(p.total || 0)
+      }
+    } else {
+      canceledCount++
+    }
+  }
+
+  return {
+    monthTotal,
+    totalCount: purchasesList.value.length,
+    completedCount,
+    canceledCount,
+  }
+})
 
 const filterStatusOptions = [
   { value: 'TODOS', label: 'Todos los estados' },
@@ -619,38 +653,41 @@ watch(() => [route.path, route.query], () => {
 
 <template>
   <div class="crud-page purchases-page" :class="{ 'form-open': isFormOpen }">
-    <div class="crud-card">
-      <div class="crud-card-header">
-        <div>
-          <h5 class="crud-card-title">
-            <iconify-icon icon="solar:bag-check-line-duotone" class="fs-5"></iconify-icon>
-            <span>Facturas de Compra</span>
-          </h5>
-          <small class="crud-card-subtitle">Facturas de proveedores ingresadas a bodegas</small>
-        </div>
-        <button class="btn crud-btn-new" @click="openCreatePurchase">
-          <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
-          <span>Nueva Compra</span>
-        </button>
+    <!-- Cabecera Estándar -->
+    <div v-show="!isFormOpen" class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+      <div>
+        <span class="crud-module-badge">COMPRAS • FACTURAS</span>
+        <h2 class="crud-title mb-0 mt-1">Facturas de Compra</h2>
+        <p class="crud-subtitle mb-0">Facturas de proveedores ingresadas a bodegas</p>
       </div>
+      <button type="button" class="btn btn-primary" @click="openCreatePurchase">
+        <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+        <span>Nueva Compra</span>
+      </button>
+    </div>
 
-      <!-- Filters Row -->
+    <div class="crud-card">
+      <!-- Pestañas Segmentadas + Filtros Compactos -->
       <div class="crud-filters">
+        <div class="crud-segmented-tabs" role="tablist" aria-label="Filtrar compras por estado">
+          <button
+            v-for="tab in purchaseQuickTabs"
+            :key="tab.value"
+            type="button"
+            class="crud-segmented-tab"
+            :class="{ active: filterStatus === tab.value }"
+            @click="filterStatus = tab.value"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
+
         <div>
           <AppSelect2
             v-model="filterWarehouseId"
             :options="filterWarehouseOptions"
             placeholder="Todas las bodegas de destino"
             search-placeholder="Buscar bodega..."
-          />
-        </div>
-
-        <div>
-          <AppSelect2
-            v-model="filterStatus"
-            :options="filterStatusOptions"
-            placeholder="Todos los estados"
-            search-placeholder="Buscar estado..."
           />
         </div>
 
@@ -664,10 +701,10 @@ watch(() => [route.path, route.query], () => {
 
         <div class="crud-filters-actions">
           <button
-            v-if="filterWarehouseId || filterStatus || searchTerm"
+            v-if="filterWarehouseId || filterStatus !== 'TODOS' || searchTerm"
             type="button"
             class="btn crud-btn-clear"
-            @click="filterWarehouseId = 0; filterStatus = ''; searchTerm = ''; loadPurchasesData()"
+            @click="filterWarehouseId = 0; filterStatus = 'TODOS'; searchTerm = ''; loadPurchasesData()"
           >
             <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
             <span>Limpiar</span>
@@ -742,7 +779,7 @@ watch(() => [route.path, route.query], () => {
               <td class="text-capitalize">{{ pur.payment_method?.replace('_', ' ') }}</td>
               <td class="text-right font-mono">${{ formatNumber(Number(pur.subtotal_zero_tax || 0) + Number(pur.subtotal_taxed || 0)) }}</td>
               <td class="text-right font-mono">${{ formatNumber(pur.tax_value) }}</td>
-              <td class="text-right font-mono price-highlight">${{ formatNumber(pur.total) }}</td>
+              <td class="text-right font-mono" style="color: var(--text-primary); font-weight: 600;">${{ formatNumber(pur.total) }}</td>
               <td class="text-center">
                 <span
                   class="badge font-monospace"
@@ -752,45 +789,34 @@ watch(() => [route.path, route.query], () => {
                 </span>
               </td>
               <td class="text-right">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <li>
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="openViewDetail(pur)">
-                        <iconify-icon icon="solar:eye-line-duotone" class="fs-5 text-info"></iconify-icon>
-                        <span>Ver Detalle de Compra</span>
-                      </a>
-                    </li>
-                    <li v-if="pur.status === 'COMPLETED'">
-                      <a class="dropdown-item py-2" href="javascript:void(0)" @click="goToCreateRetention(pur)">
-                        <iconify-icon icon="solar:document-add-line-duotone" class="fs-5 text-primary"></iconify-icon>
-                        <span>Generar Retención</span>
-                      </a>
-                    </li>
-                    <li v-if="pur.status === 'COMPLETED'">
-                      <hr class="dropdown-divider">
-                      <a
-                        class="dropdown-item py-2 text-danger"
-                        href="javascript:void(0)"
-                        :class="{ disabled: cancelingId === pur.id }"
-                        @click="handleCancelPurchase(pur)"
-                      >
-                        <span v-if="cancelingId === pur.id" class="spinner-grow spinner-grow-sm text-danger" role="status"></span>
-                        <iconify-icon v-else icon="solar:close-circle-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                        <span>Anular Compra</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle de Compra',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewDetail(pur),
+                    },
+                    {
+                      label: 'Generar Retención',
+                      icon: 'solar:document-add-line-duotone',
+                      visible: pur.status === 'COMPLETED',
+                      onClick: () => goToCreateRetention(pur),
+                    },
+                    {
+                      divider: true,
+                      visible: pur.status === 'COMPLETED',
+                    },
+                    {
+                      label: 'Anular Compra',
+                      icon: 'solar:close-circle-line-duotone',
+                      iconClass: 'text-danger',
+                      itemClass: 'text-danger',
+                      visible: pur.status === 'COMPLETED',
+                      disabled: cancelingId === pur.id,
+                      onClick: () => handleCancelPurchase(pur),
+                    },
+                  ]"
+                />
               </td>
             </tr>
           </tbody>
@@ -803,18 +829,14 @@ watch(() => [route.path, route.query], () => {
     <!-- ========================================================== -->
     <div v-if="isFormOpen" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="modal-card form-page-card">
-        <div class="modal-header app-modal-header">
-          <div>
-            <span class="mod-code-badge pur">REGISTRO DE COMPRAS & ENTRADA DE INVENTARIO</span>
-            <div class="d-flex align-items-center gap-2">
-              <h3 class="mb-0">{{ isReadOnly ? 'Detalle de Compra' : 'Nueva Factura de Proveedor' }}</h3>
-              <span v-if="isReadOnly" class="badge-readonly">Solo Lectura</span>
-            </div>
-          </div>
-          <button v-if="!isReadOnly" type="button" class="btn-secondary" @click="closeForm">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" width="18"></iconify-icon>
-            <span>Volver al Listado</span>
-          </button>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="REGISTRO DE COMPRAS & ENTRADA DE INVENTARIO"
+            :title="isReadOnly ? 'Detalle de Compra' : 'Nueva Factura de Proveedor'"
+            :is-read-only="isReadOnly"
+            back-label="Volver al Listado"
+            @back="closeForm"
+          />
         </div>
 
         <form class="modal-body app-modal-body" @submit.prevent="savePurchase">
@@ -992,7 +1014,7 @@ watch(() => [route.path, route.query], () => {
           </div>
 
           <div class="table-card mb-4">
-            <div class="table-scroll">
+            <div class="table-scroll table-scroll-mobile">
               <table class="erp-table items-table app-table">
                 <thead>
                   <tr>
@@ -1116,21 +1138,6 @@ watch(() => [route.path, route.query], () => {
   color: var(--color-neutral-bg);
 }
 
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.header-badge-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
 .mod-code-badge {
   background: var(--color-primary-soft);
   color: var(--color-info);
@@ -1146,57 +1153,29 @@ watch(() => [route.path, route.query], () => {
   color: var(--color-indigo);
 }
 
-.mod-sub-badge {
-  background: var(--bg-surface-hover);
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 6px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--bg-surface-alt);
-}
-
-.page-subtitle {
-  margin: 4px 0 0;
-  font-size: 13.5px;
-  color: var(--text-muted);
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .btn-primary,
 .btn-secondary {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 10px 16px;
-  border-radius: 10px;
-  font-size: 13.5px;
-  font-weight: 600;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
   border: none;
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
-  color: var(--text-inverse);
-  box-shadow: 0 6px 16px var(--color-primary-soft);
+  background: var(--color-primary);
+  color: #ffffff;
 }
 
 .btn-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px var(--color-primary-soft);
+  background: var(--color-primary-hover);
 }
 
 .btn-secondary {
@@ -1208,173 +1187,6 @@ watch(() => [route.path, route.query], () => {
 .btn-secondary:hover:not(:disabled) {
   background: var(--bg-surface-alt);
   color: var(--text-inverse);
-}
-
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-}
-
-.kpi-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: var(--bg-surface);
-  border: 1px solid var(--bg-surface-hover);
-  border-radius: 14px;
-  padding: 16px 18px;
-}
-
-.kpi-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.kpi-icon.blue {
-  background: var(--color-primary-soft);
-  color: var(--color-info);
-}
-.kpi-icon.green {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-.kpi-icon.purple {
-  background: var(--color-indigo-bg);
-  color: var(--color-indigo);
-}
-.kpi-icon.amber {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-}
-
-.kpi-label {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.kpi-val {
-  margin: 3px 0 0;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--bg-surface-alt);
-}
-
-.feedback-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 16px;
-  border-radius: 10px;
-  font-size: 13.5px;
-  font-weight: 500;
-}
-
-.feedback-banner.success {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-  border: 1px solid var(--color-success-border);
-}
-
-.feedback-banner.error {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-  border: 1px solid var(--color-danger-border);
-}
-
-.filters-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.search-box {
-  position: relative;
-  min-width: 280px;
-  flex: 1;
-}
-
-.search-ic {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-muted);
-}
-
-.search-box input {
-  width: 100%;
-  padding: 9px 12px 9px 36px;
-  border-radius: 10px;
-  border: 1px solid var(--bg-surface-hover);
-  background: var(--bg-app);
-  color: var(--color-neutral-bg);
-  font-size: 13px;
-}
-
-.filter-select {
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--bg-surface-hover);
-  background: var(--bg-app);
-  color: var(--color-neutral-bg);
-  font-size: 13px;
-}
-
-.table-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--bg-surface-hover);
-  border-radius: 14px;
-  position: relative;
-  overflow: visible;
-}
-
-.table-scroll {
-  min-height: 400px;
-  max-height: calc(100vh - 290px);
-  overflow-y: auto !important;
-  overflow-x: auto !important;
-  position: relative;
-  padding-bottom: 6rem;
-}
-
-.erp-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: 13.5px;
-}
-
-.erp-table thead {
-  position: sticky;
-  top: 0;
-  z-index: 15;
-}
-
-.erp-table th {
-  position: sticky;
-  top: 0;
-  z-index: 15;
-  text-align: left;
-  padding: 13px 16px;
-  background: var(--bg-surface) !important;
-  color: var(--text-muted);
-  font-weight: 600;
-  font-size: 12.5px;
-  letter-spacing: 0.3px;
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.1);
-  white-space: nowrap;
-}
-
-.erp-table td {
-  padding: 13px 16px;
-  border-top: 1px solid var(--bg-surface-hover);
-  vertical-align: middle;
 }
 
 .code-chip {
@@ -1399,130 +1211,9 @@ watch(() => [route.path, route.query], () => {
   font-weight: 600;
 }
 
-.status-badge {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
-}
-
-.status-badge.completed {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-  border: 1px solid var(--color-success-border);
-}
-
-.status-badge.canceled {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-  border: 1px solid var(--color-danger-border);
-}
-
-.row-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.act-btn {
-  background: var(--bg-surface-hover);
-  border: 1px solid var(--bg-surface-hover);
-  color: var(--text-muted);
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.act-btn:hover {
-  background: var(--color-primary-soft);
-  color: var(--color-info);
-}
-
-.act-btn.delete:hover {
-  background: var(--color-danger-border);
-  color: var(--color-danger);
-}
-
 .price-highlight {
   font-weight: 700;
   color: var(--color-success);
-}
-
-.empty-cell {
-  text-align: center;
-  padding: 45px 16px;
-  color: var(--text-muted);
-  font-size: 14px;
-}
-
-/* Modales y Formularios */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--bg-backdrop);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 16px;
-}
-
-.modal-card {
-  width: 100%;
-  max-width: 760px;
-  background: var(--bg-surface);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 20px 50px var(--bg-backdrop);
-}
-
-.form-open > :not(.form-page) {
-  display: none !important;
-}
-
-.form-page {
-  width: 100%;
-  animation: fadeIn 0.2s ease-in-out;
-}
-
-.form-page-card {
-  width: 100%;
-  max-width: none;
-  margin: 0 auto;
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding: 18px 24px;
-  border-bottom: 1px solid var(--bg-surface-hover);
-}
-
-.modal-header h3 {
-  margin: 6px 0 0;
-  font-size: 19px;
-  color: var(--bg-surface-alt);
-}
-
-.close-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.modal-body {
-  padding: 22px 24px;
 }
 
 .form-grid {
@@ -1658,24 +1349,6 @@ watch(() => [route.path, route.query], () => {
   color: var(--color-info);
 }
 
-.detail-summary-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 14px;
-  background: var(--bg-surface-hover);
-  padding: 14px 16px;
-  border-radius: 10px;
-}
-
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--bg-surface-hover);
-}
-
 .text-right {
   text-align: right !important;
 }
@@ -1686,68 +1359,8 @@ watch(() => [route.path, route.query], () => {
   font-family: monospace;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* ==========================================================================
-   ESTILOS ADAPTATIVOS PARA MODO CLARO (Spike Light Theme)
-   ========================================================================== */
+/* Modo claro */
 [data-bs-theme='light'] .purchases-page {
-  color: var(--text-secondary);
-}
-
-[data-bs-theme='light'] .page-title {
-  color: var(--bg-surface);
-}
-
-[data-bs-theme='light'] .page-subtitle {
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .kpi-card {
-  background: var(--bg-surface);
-  border-color: var(--bg-surface-alt);
-  box-shadow: 0 2px 8px var(--bg-surface-hover);
-}
-
-[data-bs-theme='light'] .kpi-label {
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .kpi-val {
-  color: var(--bg-surface);
-}
-
-[data-bs-theme='light'] .search-box input,
-[data-bs-theme='light'] .filter-select {
-  background: var(--bg-surface);
-  border-color: var(--border-subtle);
-  color: var(--bg-surface);
-}
-
-[data-bs-theme='light'] .table-card {
-  background: var(--bg-surface);
-  border-color: var(--bg-surface-alt);
-  box-shadow: 0 2px 8px var(--bg-surface-hover);
-}
-
-[data-bs-theme='light'] .erp-table th {
-  background: var(--bg-table-head) !important;
-  color: var(--color-primary-hover) !important;
-  border-color: var(--border-strong) !important;
-  box-shadow: inset 0 -1px 0 var(--border-strong) !important;
-}
-
-[data-bs-theme='light'] .erp-table td {
-  border-color: var(--bg-surface-alt);
   color: var(--text-secondary);
 }
 
@@ -1764,31 +1377,6 @@ watch(() => [route.path, route.query], () => {
 
 [data-bs-theme='light'] .btn-secondary:hover:not(:disabled) {
   background: var(--bg-surface-alt);
-  color: var(--bg-surface);
-}
-
-[data-bs-theme='light'] .act-btn {
-  background: var(--bg-app);
-  border-color: var(--border-subtle);
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .act-btn:hover {
-  background: var(--bg-surface-alt);
-  color: var(--bg-surface);
-}
-
-[data-bs-theme='light'] .modal-card {
-  background: var(--bg-surface);
-  border-color: var(--bg-surface-alt);
-  box-shadow: 0 10px 40px var(--bg-surface-hover);
-}
-
-[data-bs-theme='light'] .modal-header {
-  border-color: var(--bg-surface-alt);
-}
-
-[data-bs-theme='light'] .modal-header h3 {
   color: var(--bg-surface);
 }
 
@@ -1835,18 +1423,5 @@ watch(() => [route.path, route.query], () => {
 
 [data-bs-theme='light'] .info-alert-box strong {
   color: var(--color-primary);
-}
-
-[data-bs-theme='light'] .detail-summary-grid {
-  background: var(--bg-app);
-  border: 1px solid var(--bg-surface-alt);
-}
-
-[data-bs-theme='light'] .modal-footer {
-  border-color: var(--bg-surface-alt);
-}
-
-[data-bs-theme='light'] .close-btn {
-  color: var(--text-muted);
 }
 </style>

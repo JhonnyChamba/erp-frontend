@@ -17,7 +17,7 @@
         </p>
       </div>
 
-      <button type="button" class="btn btn-outline-secondary rounded-pill px-4 d-flex align-items-center gap-1" @click="$emit('close')">
+      <button type="button" class="btn btn-outline-secondary px-4 d-flex align-items-center gap-1" @click="$emit('close')">
         <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
         <span>Cerrar Historial</span>
       </button>
@@ -90,7 +90,7 @@
         <ul class="nav nav-pills mb-3 gap-2" role="tablist">
           <li class="nav-item">
             <button
-              class="nav-link rounded-pill px-3 py-2 fw-semibold"
+              class="nav-link px-3 py-2 fw-semibold"
               :class="activeSubTab === 'timeline' ? 'active bg-primary text-white' : 'btn-outline-secondary'"
               @click="activeSubTab = 'timeline'"
             >
@@ -100,7 +100,7 @@
           </li>
           <li class="nav-item">
             <button
-              class="nav-link rounded-pill px-3 py-2 fw-semibold"
+              class="nav-link px-3 py-2 fw-semibold"
               :class="activeSubTab === 'registrations' ? 'active bg-primary text-white' : 'btn-outline-secondary'"
               @click="activeSubTab = 'registrations'"
             >
@@ -110,7 +110,7 @@
           </li>
           <li class="nav-item">
             <button
-              class="nav-link rounded-pill px-3 py-2 fw-semibold"
+              class="nav-link px-3 py-2 fw-semibold"
               :class="activeSubTab === 'transfers' ? 'active bg-primary text-white' : 'btn-outline-secondary'"
               @click="activeSubTab = 'transfers'"
             >

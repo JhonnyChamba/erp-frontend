@@ -23,7 +23,7 @@
           </div>
 
           <!-- BUSCADOR EN VIVO DE REPORTES -->
-          <div class="search-box-wrapper" style="min-width: 280px; max-width: 400px;">
+          <div class="search-box-wrapper" style="flex: 1 1 240px; min-width: 0; max-width: 400px;">
             <div class="input-group">
               <span class="input-group-text bg-transparent border-end-0">
                 <iconify-icon icon="solar:magnifer-line-duotone" class="text-primary fs-4"></iconify-icon>
@@ -54,7 +54,7 @@
       <h5 class="fw-bold mb-1">No se encontraron reportes con "{{ searchQuery }}"</h5>
       <p class="text-muted fs-2 mb-3">Intenta con otra palabra clave como ventas, compras, inventario, etc.</p>
       <div>
-        <button class="btn btn-primary btn-sm rounded-pill px-3" @click="searchQuery = ''">
+        <button class="btn btn-primary btn-sm px-3" @click="searchQuery = ''">
           Ver todos los reportes
         </button>
       </div>

@@ -14,6 +14,8 @@ import {
 import { getBranches, getUsers, getRoles, type BranchItem, type UserItem, type RoleItem } from '@/services/config.service'
 import { getDocumentTypes, type DocumentTypeItem } from '@/services/document-types.service'
 import AppSelect2 from '@/components/common/AppSelect2.vue'
+import FormHeader from '@/components/common/FormHeader.vue'
+import ActionMenu from '@/components/common/ActionMenu.vue'
 import { toast } from '@/utils/toastr'
 
 const authStore = useAuthStore()
@@ -64,6 +66,7 @@ const CALENDAR_COLORS = [
 // Modal / Formulario de Empleado
 const isEmployeeFormOpen = ref(false)
 const isEditingEmployee = ref(false)
+const isReadOnly = ref(false)
 const editingEmployeeId = ref<number | null>(null)
 
 // En modo "crear usuario" la contraseña es obligatoria salvo que el colaborador
@@ -227,6 +230,7 @@ const filteredEmployees = computed(() => {
 // Acciones de Empleado
 const openCreateEmployee = () => {
   isEditingEmployee.value = false
+  isReadOnly.value = false
   editingEmployeeId.value = null
   employeeForm.value = {
     first_name: '',
@@ -265,6 +269,7 @@ const openCreateEmployee = () => {
 
 const openEditEmployee = (emp: EmployeeItem) => {
   isEditingEmployee.value = true
+  isReadOnly.value = false
   editingEmployeeId.value = emp.id
   employeeForm.value = {
     first_name: emp.first_name,
@@ -301,7 +306,13 @@ const openEditEmployee = (emp: EmployeeItem) => {
   isEmployeeFormOpen.value = true
 }
 
+const openViewEmployee = (emp: EmployeeItem) => {
+  openEditEmployee(emp)
+  isReadOnly.value = true
+}
+
 const saveEmployee = async () => {
+  if (isReadOnly.value) return
   if (!employeeForm.value.first_name || !employeeForm.value.last_name || !employeeForm.value.id_number) {
     toast.warning('Por favor completa los nombres, apellidos y número de identificación.', 'Campos Requeridos')
     return
@@ -489,7 +500,7 @@ onUnmounted(() => {
             </button>
             <button
               type="button"
-              class="btn btn-sm rounded-pill px-3 d-flex align-items-center gap-2"
+              class="btn btn-sm px-3 d-flex align-items-center gap-2"
               :class="filterOnlySpa ? 'btn-primary' : 'btn-outline-secondary'"
               style="height: 38px;"
               @click="filterOnlySpa = !filterOnlySpa"
@@ -610,33 +621,28 @@ onUnmounted(() => {
 
                 <!-- Acciones -->
                 <td class="text-end">
-                  <div class="dropdown">
-                    <button
-                      class="btn btn-action-kebab"
-                      type="button"
-                      data-bs-toggle="dropdown"
-                      data-bs-display="static"
-                      aria-expanded="false"
-                      title="Acciones"
-                    >
-                      <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                      <li>
-                        <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditEmployee(emp)">
-                          <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Editar Colaborador</span>
-                        </a>
-                      </li>
-                      <li><hr class="dropdown-divider"></li>
-                      <li>
-                        <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="onDeleteEmployee(emp)">
-                          <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                          <span>Eliminar Colaborador</span>
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
+                  <ActionMenu
+                    :items="[
+                      {
+                        label: 'Ver Detalle',
+                        icon: 'solar:eye-line-duotone',
+                        onClick: () => openViewEmployee(emp),
+                      },
+                      {
+                        label: 'Editar Colaborador',
+                        icon: 'solar:pen-new-square-line-duotone',
+                        onClick: () => openEditEmployee(emp),
+                      },
+                      { divider: true },
+                      {
+                        label: 'Eliminar Colaborador',
+                        icon: 'solar:trash-bin-trash-line-duotone',
+                        iconClass: 'text-danger',
+                        itemClass: 'text-danger',
+                        onClick: () => onDeleteEmployee(emp),
+                      },
+                    ]"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -648,26 +654,19 @@ onUnmounted(() => {
     <!-- ======================================================== -->
     <!-- FORMULARIO EN PÁGINA: REGISTRAR / EDITAR COLABORADOR     -->
     <!-- ======================================================== -->
-    <div v-if="isEmployeeFormOpen" class="form-page">
+    <div v-if="isEmployeeFormOpen" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card">
-        <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm">
-          <div class="modal-header d-flex justify-content-between align-items-center px-4 py-3 border-bottom border-dark-subtle app-modal-header">
-            <div class="d-flex align-items-center gap-2">
-              <span class="p-2 bg-primary-subtle text-primary rounded-3 d-inline-flex">
-                <iconify-icon icon="solar:user-id-bold-duotone" class="fs-4"></iconify-icon>
-              </span>
-              <div>
-                <h5 class="fw-bold text-white mb-0">{{ isEditingEmployee ? 'Editar Ficha del Colaborador' : 'Registrar Nuevo Colaborador' }}</h5>
-                <small class="text-secondary">Información personal, contrato, nómina y configuración de citas</small>
-              </div>
-            </div>
-            <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" @click="isEmployeeFormOpen = false">
-              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-              <span>Volver</span>
-            </button>
-          </div>
+        <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm p-4">
+          <FormHeader
+            badge="RR.HH. • COLABORADORES"
+            :title="isReadOnly ? 'Detalle del Colaborador' : isEditingEmployee ? 'Editar Ficha del Colaborador' : 'Registrar Nuevo Colaborador'"
+            subtitle="Información personal, contrato, nómina y configuración de citas"
+            :is-read-only="isReadOnly"
+            @back="isEmployeeFormOpen = false"
+          />
 
-          <form @submit.prevent="saveEmployee" class="p-4">
+          <form @submit.prevent="saveEmployee" class="pt-2">
+            <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
             <!-- SECCIÓN 1: DATOS PERSONALES -->
             <div class="mb-4">
               <h6 class="text-primary fw-bold mb-3 d-flex align-items-center gap-2">
@@ -838,7 +837,7 @@ onUnmounted(() => {
 
             <!-- SECCIÓN 3: CONFIGURACIÓN PARA SPA / AGENDAMIENTO -->
             <div class="mb-4 pt-3 border-top border-dark-subtle">
-              <div class="p-3 rounded-4 bg-dark-subtle border border-pink-subtle">
+              <div class="p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
                   <div class="d-flex align-items-center gap-2">
                     <span class="p-2 bg-pink-subtle text-pink rounded-3 d-inline-flex">
@@ -942,7 +941,7 @@ onUnmounted(() => {
 
             <!-- SECCIÓN 5: ACCESO AL SISTEMA ERP (USUARIOS Y ROLES) -->
             <div class="mb-4 pt-3 border-top border-dark-subtle">
-              <div class="p-3 rounded-4 bg-dark-subtle border border-primary-subtle">
+              <div class="p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
                   <div class="d-flex align-items-center gap-2">
                     <span class="p-2 bg-primary-subtle text-primary rounded-3 d-inline-flex">
@@ -1069,13 +1068,14 @@ onUnmounted(() => {
                 </div>
               </div>
             </div>
+            </fieldset>
 
             <!-- Botones de Acción -->
-            <div class="modal-footer px-0 pt-3 border-top border-dark-subtle d-flex justify-content-between app-modal-footer">
-              <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="isEmployeeFormOpen = false">
-                Cancelar
+            <div class="form-actions-bar">
+              <button type="button" class="btn btn-outline-secondary" @click="isEmployeeFormOpen = false">
+                {{ isReadOnly ? 'Volver' : 'Cancelar' }}
               </button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2" :disabled="saving">
+              <button v-if="!isReadOnly" type="submit" class="btn btn-primary fw-semibold d-flex align-items-center gap-2" :disabled="saving">
                 <span v-if="saving" class="spinner-grow spinner-grow-sm text-white"></span>
                 <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
                 <span>{{ isEditingEmployee ? 'Guardar Cambios' : 'Registrar Colaborador' }}</span>

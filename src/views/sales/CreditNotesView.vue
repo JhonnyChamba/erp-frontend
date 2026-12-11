@@ -5,27 +5,39 @@
     <!-- VISTA 1: LISTADO PRINCIPAL (TABLA, KPIS Y FILTROS)             -->
     <!-- ============================================================== -->
     <template v-if="currentView === 'list'">
-      <div class="crud-card">
-        <div class="crud-card-header">
-          <div>
-            <h5 class="crud-card-title">
-              <iconify-icon icon="solar:document-medicine-line-duotone" class="fs-5"></iconify-icon>
-              <span>Notas de Crédito</span>
-            </h5>
-            <small class="crud-card-subtitle">Documentos electrónicos emitidos y autorizados por el SRI</small>
-          </div>
-          <button
-            type="button"
-            class="btn crud-btn-new"
-            @click="openCreateForm"
-          >
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
-            <span>Nueva Nota de Crédito</span>
-          </button>
+      <!-- Cabecera Estándar -->
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <div>
+          <span class="crud-module-badge">VENTAS • NOTAS DE CRÉDITO</span>
+          <h2 class="crud-title mb-0 mt-1">Notas de Crédito</h2>
+          <p class="crud-subtitle mb-0">Documentos electrónicos emitidos y autorizados por el SRI</p>
         </div>
+        <button
+          type="button"
+          class="btn btn-primary"
+          @click="openCreateForm"
+        >
+          <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+          <span>Nueva Nota de Crédito</span>
+        </button>
+      </div>
 
-        <!-- BARRA DE BÚSQUEDA Y FILTRO -->
+      <div class="crud-card">
+        <!-- PESTAÑAS SEGMENTADAS + BÚSQUEDA -->
         <div class="crud-filters">
+          <div class="crud-segmented-tabs" role="tablist" aria-label="Filtrar notas de crédito por estado SRI">
+            <button
+              v-for="tab in creditNoteQuickTabs"
+              :key="tab.value"
+              type="button"
+              class="crud-segmented-tab"
+              :class="{ active: statusFilter === tab.value }"
+              @click="statusFilter = tab.value"
+            >
+              {{ tab.label }}
+            </button>
+          </div>
+
           <input
             v-model="searchTerm"
             type="text"
@@ -36,10 +48,10 @@
 
           <div class="crud-filters-actions">
             <button
-              v-if="searchTerm"
+              v-if="searchTerm || statusFilter !== 'TODOS'"
               type="button"
               class="btn crud-btn-clear"
-              @click="searchTerm = ''; loadData()"
+              @click="searchTerm = ''; statusFilter = 'TODOS'; loadData()"
             >
               <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
               <span>Limpiar</span>
@@ -93,7 +105,7 @@
 
               <tr v-for="cn in filteredCreditNotes" :key="cn.id">
                 <td>
-                  <span class="font-monospace fw-bold text-primary">
+                  <span class="font-monospace" style="color: var(--text-primary); font-weight: 600;">
                     {{ cn.credit_note_number }}
                   </span>
                 </td>
@@ -135,106 +147,66 @@
                   </span>
                 </td>
 
-                <td class="text-end font-monospace fw-bold text-body-emphasis fs-3">
+                <td class="text-end font-monospace fs-3" style="color: var(--text-primary); font-weight: 600;">
                   ${{ formatMoney(cn.total) }}
                 </td>
 
                 <td class="text-center">
-                  <span
-                    class="badge"
+                  <button
+                    type="button"
+                    class="badge border-0 cursor-pointer"
                     :class="{
-                      'bg-success-subtle text-success border border-success-subtle': cn.sri_status === 'AUTHORIZED',
-                      'bg-warning-subtle text-warning border border-warning-subtle': cn.sri_status === 'IN_PROCESS',
-                      'bg-danger-subtle text-danger border border-danger-subtle': cn.sri_status === 'RETURNED' || cn.sri_status === 'NOT_AUTHORIZED',
-                      'bg-secondary-subtle text-muted border border-secondary-subtle': cn.sri_status === 'NOT_SENT'
+                      'bg-success-subtle text-success': cn.sri_status === 'AUTHORIZED',
+                      'bg-warning-subtle text-warning': cn.sri_status === 'IN_PROCESS' || !cn.sri_status || cn.sri_status === 'NOT_SENT',
+                      'bg-danger-subtle text-danger': cn.sri_status === 'RETURNED' || cn.sri_status === 'NOT_AUTHORIZED',
                     }"
-                    style="cursor: pointer;"
                     title="Ver resultado de respuesta del SRI"
                     @click="openSriModalForCreditNote(cn)"
                   >
-                    <iconify-icon
-                      :icon="
-                        cn.sri_status === 'AUTHORIZED'
-                          ? 'solar:check-circle-bold'
-                          : cn.sri_status === 'IN_PROCESS'
-                          ? 'solar:clock-circle-bold'
-                          : cn.sri_status === 'RETURNED' || cn.sri_status === 'NOT_AUTHORIZED'
-                          ? 'solar:close-circle-bold'
-                          : 'solar:send-square-linear'
-                      "
-                      class="me-1"
-                    ></iconify-icon>
                     {{ formatSriStatus(cn.sri_status) }}
-                  </span>
+                  </button>
                 </td>
 
                 <td class="text-end">
-                  <div class="dropdown">
-                    <button
-                      class="btn btn-action-kebab"
-                      type="button"
-                      data-bs-toggle="dropdown"
-                      data-bs-display="static"
-                      aria-expanded="false"
-                      title="Acciones"
-                    >
-                      <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                      <!-- Ver Detalle -->
-                      <li>
-                        <a class="dropdown-item py-2" href="javascript:void(0)" @click="openDetailView(cn)">
-                          <iconify-icon icon="solar:eye-line-duotone" class="fs-5 text-info"></iconify-icon>
-                          <span>Ver Detalle</span>
-                        </a>
-                      </li>
-
-                      <!-- Firmar y Enviar al SRI -->
-                      <li v-if="cn.sri_status !== 'AUTHORIZED' && cn.sri_status !== 'IN_PROCESS'">
-                        <a
-                          class="dropdown-item py-2 text-primary"
-                          href="javascript:void(0)"
-                          :class="{ disabled: actionLoadingId === cn.id }"
-                          @click="handleSendSri(cn)"
-                        >
-                          <span v-if="actionLoadingId === cn.id" class="spinner-grow spinner-grow-sm text-primary" role="status"></span>
-                          <iconify-icon v-else icon="solar:send-square-line-duotone" class="fs-5 text-primary"></iconify-icon>
-                          <span>Firmar y Enviar SRI</span>
-                        </a>
-                      </li>
-
-                      <!-- Consultar autorización en el SRI (NC ya recibida, en proceso) -->
-                      <li v-if="cn.sri_status === 'IN_PROCESS'">
-                        <a
-                          class="dropdown-item py-2 text-warning"
-                          href="javascript:void(0)"
-                          :class="{ disabled: actionLoadingId === cn.id }"
-                          @click="handleCheckSri(cn)"
-                        >
-                          <span v-if="actionLoadingId === cn.id" class="spinner-grow spinner-grow-sm text-warning" role="status"></span>
-                          <iconify-icon v-else icon="solar:refresh-circle-bold-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Consultar SRI</span>
-                        </a>
-                      </li>
-
-                      <!-- Ver Respuesta SRI -->
-                      <li v-if="cn.sri_status">
-                        <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openSriModalForCreditNote(cn)">
-                          <iconify-icon icon="solar:info-circle-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Respuesta SRI</span>
-                        </a>
-                      </li>
-
-                      <!-- Descargar XML -->
-                      <li v-if="cn.sign_status === 'SIGNED' || cn.sri_status === 'AUTHORIZED'">
-                        <hr class="dropdown-divider">
-                        <a class="dropdown-item py-2 text-success" href="javascript:void(0)" @click="handleDownloadXml(cn)">
-                          <iconify-icon icon="solar:code-file-line-duotone" class="fs-5 text-success"></iconify-icon>
-                          <span>Descargar XML Firmado</span>
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
+                  <ActionMenu
+                    :items="[
+                      {
+                        label: 'Ver Detalle',
+                        icon: 'solar:eye-line-duotone',
+                        onClick: () => openDetailView(cn),
+                      },
+                      {
+                        label: 'Firmar y Enviar SRI',
+                        icon: 'solar:send-square-line-duotone',
+                        visible: cn.sri_status !== 'AUTHORIZED' && cn.sri_status !== 'IN_PROCESS',
+                        disabled: actionLoadingId === cn.id,
+                        onClick: () => handleSendSri(cn),
+                      },
+                      {
+                        label: 'Consultar SRI',
+                        icon: 'solar:refresh-circle-bold-duotone',
+                        visible: cn.sri_status === 'IN_PROCESS',
+                        disabled: actionLoadingId === cn.id,
+                        onClick: () => handleCheckSri(cn),
+                      },
+                      {
+                        label: 'Respuesta SRI',
+                        icon: 'solar:info-circle-line-duotone',
+                        visible: Boolean(cn.sri_status),
+                        onClick: () => openSriModalForCreditNote(cn),
+                      },
+                      {
+                        divider: true,
+                        visible: cn.sign_status === 'SIGNED' || cn.sri_status === 'AUTHORIZED',
+                      },
+                      {
+                        label: 'Descargar XML Firmado',
+                        icon: 'solar:code-file-line-duotone',
+                        visible: cn.sign_status === 'SIGNED' || cn.sri_status === 'AUTHORIZED',
+                        onClick: () => handleDownloadXml(cn),
+                      },
+                    ]"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -247,43 +219,27 @@
     <!-- VISTA 2: FORMULARIO NORMAL EN PÁGINA (EMITIR NOTA DE CRÉDITO)  -->
     <!-- REGLA DEL SISTEMA: FORMULARIO NORMAL EN PÁGINA, NO MODAL       -->
     <!-- ============================================================== -->
-    <div v-else-if="currentView === 'form'" class="form-page">
+    <div v-else-if="currentView === 'form'" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card">
-        <!-- CABECERA DEL FORMULARIO CON BOTÓN VOLVER -->
-        <div class="form-page-header">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                VENTAS · EMISIÓN SRI
-              </span>
-              <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                COMPROBANTE 04 · NOTA DE CRÉDITO
-              </span>
-            </div>
-            <h3 class="crud-title mb-0">Nueva Nota de Crédito Electrónica</h3>
-            <p class="crud-subtitle">
-              Genera la nota de crédito vinculada a una factura autorizada cumpliendo la ficha técnica SRI v1.1.0.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3"
-            @click="backToList"
-          >
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-            <span>Volver al Listado</span>
-          </button>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="VENTAS · EMISIÓN SRI · COMPROBANTE 04"
+            :title="isReadOnly ? 'Detalle de Nota de Crédito' : 'Nueva Nota de Crédito Electrónica'"
+            subtitle="Genera la nota de crédito vinculada a una factura autorizada cumpliendo la ficha técnica SRI v1.1.0."
+            :is-read-only="isReadOnly"
+            back-label="Volver al Listado"
+            @back="backToList"
+          />
         </div>
 
         <!-- CUERPO DEL FORMULARIO -->
         <form @submit.prevent="submitCreditNote">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="form-page-body">
             
             <!-- SECCIÓN 1: FACTURA SUSTENTO -->
             <div class="d-flex align-items-center gap-2 mb-3">
-              <span class="text-primary fs-4">•</span>
-              <h5 class="text-info fw-bold mb-0">1. Factura Sustento SRI a Modificar</h5>
+              <h5 class="fw-bold mb-0" style="color: var(--text-primary);">1. Factura Sustento SRI a Modificar</h5>
             </div>
 
             <div class="row g-4 mb-4">
@@ -325,7 +281,7 @@
 
               <!-- Tarjeta informativa de cliente autocompletado -->
               <div class="col-12">
-                <div class="p-3 rounded-3 bg-body-secondary border border-secondary-subtle">
+                <div class="p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
                   <div class="row g-2 align-items-center">
                     <div class="col-12 col-md-4">
                       <span class="text-muted small d-block">Cliente:</span>
@@ -351,8 +307,7 @@
 
             <!-- SECCIÓN 2: PUNTO DE EMISIÓN Y MOTIVO FISCAL -->
             <div class="d-flex align-items-center gap-2 mb-3">
-              <span class="text-primary fs-4">•</span>
-              <h5 class="text-info fw-bold mb-0">2. Punto de Emisión y Motivo Fiscal</h5>
+              <h5 class="fw-bold mb-0" style="color: var(--text-primary);">2. Punto de Emisión y Motivo Fiscal</h5>
             </div>
 
             <div class="row g-4 mb-4">
@@ -436,7 +391,7 @@
 
               <!-- Control Kardex / Inventario -->
               <div class="col-12 col-md-6 d-flex align-items-center">
-                <div class="p-3 rounded-3 bg-body-secondary border border-secondary-subtle w-100">
+                <div class="p-3 rounded-3 w-100" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
                   <div class="form-check form-switch mb-2">
                     <input
                       id="adjustInventorySwitch"
@@ -458,14 +413,13 @@
             <!-- SECCIÓN 3: DETALLE DE ÍTEMS A ACREDITAR -->
             <div class="d-flex justify-content-between align-items-center mb-3">
               <div class="d-flex align-items-center gap-2">
-                <span class="text-primary fs-4">•</span>
-                <h5 class="text-info fw-bold mb-0">3. Detalle de Ítems / Conceptos a Acreditar</h5>
+                <h5 class="fw-bold mb-0" style="color: var(--text-primary);">3. Detalle de Ítems / Conceptos a Acreditar</h5>
               </div>
 
               <button
                 v-if="selectedInvoice"
                 type="button"
-                class="btn btn-outline-info btn-sm rounded-pill d-inline-flex align-items-center gap-1"
+                class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
                 @click="resetOriginalItems"
               >
                 <iconify-icon icon="solar:refresh-line-duotone" class="fs-4"></iconify-icon>
@@ -474,7 +428,7 @@
             </div>
 
             <div class="crud-table-card">
-              <div class="table-responsive">
+              <div class="table-responsive table-scroll-mobile">
                 <table class="crud-table app-table">
                   <thead>
                     <tr>
@@ -565,7 +519,7 @@
                       <td class="text-end">
                         <button
                           type="button"
-                          class="btn btn-sm btn-outline-danger rounded-pill px-2"
+                          class="btn btn-sm btn-outline-danger px-2"
                           title="Quitar ítem de la nota de crédito"
                           :disabled="form.details.length === 1"
                           @click="removeRow(idx)"
@@ -582,7 +536,7 @@
             <!-- SECCIÓN 4: TOTALES Y EMISIÓN -->
             <div class="row align-items-center g-3">
               <div class="col-12 col-md-6">
-                <div class="p-3 rounded-3 bg-body-secondary border border-secondary-subtle">
+                <div class="p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
                   <div class="form-check form-switch mb-2">
                     <input
                       id="autoSendSriSwitch"
@@ -601,54 +555,56 @@
               </div>
 
               <div class="col-12 col-md-6">
-                <div class="p-3 rounded-3 bg-body-secondary border border-secondary-subtle ms-auto" style="max-width: 380px;">
-                  <div class="d-flex justify-content-between mb-1 small text-muted">
+                <div class="p-3 rounded-3 ms-auto" style="max-width: 380px; background: var(--bg-surface); border: 1px solid var(--border-subtle);">
+                  <div class="d-flex justify-content-between mb-1 small" style="color: var(--text-secondary);">
                     <span>Subtotal Gravado:</span>
-                    <span class="text-body-emphasis font-monospace">${{ formatMoney(calculatedTotals.subtotalTaxable) }}</span>
+                    <span class="font-monospace" style="color: var(--text-primary);">${{ formatMoney(calculatedTotals.subtotalTaxable) }}</span>
                   </div>
-                  <div class="d-flex justify-content-between mb-1 small text-muted">
+                  <div class="d-flex justify-content-between mb-1 small" style="color: var(--text-secondary);">
                     <span>Subtotal Tarifa 0%:</span>
-                    <span class="text-body-emphasis font-monospace">${{ formatMoney(calculatedTotals.subtotalZero) }}</span>
+                    <span class="font-monospace" style="color: var(--text-primary);">${{ formatMoney(calculatedTotals.subtotalZero) }}</span>
                   </div>
-                  <div class="d-flex justify-content-between mb-1 small text-muted">
+                  <div class="d-flex justify-content-between mb-1 small" style="color: var(--text-secondary);">
                     <span>Descuento Total:</span>
                     <span class="text-danger font-monospace">-${{ formatMoney(calculatedTotals.discountTotal) }}</span>
                   </div>
-                  <div class="d-flex justify-content-between mb-2 small text-muted">
+                  <div class="d-flex justify-content-between mb-2 small" style="color: var(--text-secondary);">
                     <span>IVA Calculado:</span>
-                    <span class="text-body-emphasis font-monospace">${{ formatMoney(calculatedTotals.taxTotal) }}</span>
+                    <span class="font-monospace" style="color: var(--text-primary);">${{ formatMoney(calculatedTotals.taxTotal) }}</span>
                   </div>
-                  <hr class="border-secondary-subtle my-2" />
+                  <hr class="my-2" style="border-color: var(--border-subtle);" />
                   <div class="d-flex justify-content-between align-items-center">
-                    <span class="fw-bold text-body-emphasis">TOTAL ACREDITADO:</span>
-                    <span class="h4 fw-bold text-primary mb-0 font-monospace">${{ formatMoney(calculatedTotals.total) }}</span>
+                    <span class="fw-bold" style="color: var(--text-primary);">TOTAL ACREDITADO:</span>
+                    <span class="h4 fw-bold mb-0 font-monospace" style="color: var(--text-primary);">${{ formatMoney(calculatedTotals.total) }}</span>
                   </div>
                 </div>
               </div>
             </div>
 
-          </div>
+            <!-- PIE DE ACCIONES DEL FORMULARIO -->
+            <div class="form-actions-bar">
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                @click="backToList"
+              >
+                {{ isReadOnly ? 'Volver' : 'Cancelar' }}
+              </button>
 
-          <!-- PIE DE ACCIONES DEL FORMULARIO -->
-          <div class="form-page-footer">
-            <button
-              type="button"
-              class="btn btn-outline-secondary rounded-pill px-4"
-              @click="backToList"
-            >
-              Cancelar
-            </button>
+              <button
+                v-if="!isReadOnly"
+                type="submit"
+                class="btn btn-primary fw-semibold d-flex align-items-center gap-2"
+                :disabled="saving || form.details.length === 0"
+              >
+                <span v-if="saving" class="spinner-grow spinner-grow-sm text-white" role="status" aria-hidden="true"></span>
+                <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
+                <span>Emitir Nota de Crédito</span>
+              </button>
+            </div>
 
-            <button
-              type="submit"
-              class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2"
-              :disabled="saving || form.details.length === 0"
-            >
-              <span v-if="saving" class="spinner-grow spinner-grow-sm text-white" role="status" aria-hidden="true"></span>
-              <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
-              <span>Emitir Nota de Crédito</span>
-            </button>
           </div>
+          </fieldset>
         </form>
       </div>
     </div>
@@ -656,37 +612,18 @@
     <!-- ============================================================== -->
     <!-- VISTA 3: CONSULTA DETALLE DE NOTA DE CRÉDITO (NO MODAL)       -->
     <!-- ============================================================== -->
-    <div v-else-if="currentView === 'detail' && selectedDetail" class="form-page">
+    <div v-else-if="currentView === 'detail' && selectedDetail" class="form-page is-readonly">
       <div class="form-page-card">
-        <div class="form-page-header">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                NOTA DE CRÉDITO SRI
-              </span>
-              <span
-                class="badge"
-                :class="selectedDetail.sri_status === 'AUTHORIZED' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle'"
-              >
-                {{ formatSriStatus(selectedDetail.sri_status) }}
-              </span>
-            </div>
-            <h3 class="crud-title mb-0 font-monospace text-primary">
-              {{ selectedDetail.credit_note_number }}
-            </h3>
-            <p class="crud-subtitle">
-              Documento sustento modificado: {{ selectedDetail.modified_document_number }} (Emitido el {{ selectedDetail.issue_date }})
-            </p>
-          </div>
-
-          <button
-            type="button"
-            class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3"
-            @click="backToList"
-          >
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-            <span>Volver al Listado</span>
-          </button>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="NOTA DE CRÉDITO SRI"
+            :title="selectedDetail.credit_note_number"
+            :subtitle="`Documento sustento modificado: ${selectedDetail.modified_document_number} (Emitido el ${selectedDetail.issue_date})`"
+            :is-read-only="true"
+            show-back-in-read-only
+            back-label="Volver al Listado"
+            @back="backToList"
+          />
         </div>
 
         <div class="form-page-body">
@@ -757,7 +694,7 @@
               <button
                 v-if="selectedDetail.sign_status === 'SIGNED' || selectedDetail.sri_status === 'AUTHORIZED'"
                 type="button"
-                class="btn btn-outline-info rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                class="btn btn-outline-secondary d-inline-flex align-items-center gap-1"
                 @click="handleDownloadXml(selectedDetail)"
               >
                 <iconify-icon icon="solar:code-file-line-duotone" class="fs-4"></iconify-icon>
@@ -767,7 +704,7 @@
               <button
                 v-if="selectedDetail.sri_status === 'IN_PROCESS'"
                 type="button"
-                class="btn btn-outline-warning rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                class="btn btn-outline-secondary d-inline-flex align-items-center gap-1"
                 :disabled="actionLoadingId === selectedDetail.id"
                 @click="handleCheckSri(selectedDetail)"
               >
@@ -779,7 +716,7 @@
               <button
                 v-if="selectedDetail.sri_status !== 'AUTHORIZED' && selectedDetail.sri_status !== 'IN_PROCESS'"
                 type="button"
-                class="btn btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                class="btn btn-outline-secondary d-inline-flex align-items-center gap-1"
                 :disabled="actionLoadingId === selectedDetail.id"
                 @click="handleSendSri(selectedDetail)"
               >
@@ -791,7 +728,7 @@
 
             <button
               type="button"
-              class="btn btn-outline-secondary rounded-pill px-4"
+              class="btn btn-outline-secondary px-4"
               @click="backToList"
             >
               Volver al Listado
@@ -818,6 +755,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/services/axios'
 import AppSelect2 from '@/components/common/AppSelect2.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import FormHeader from '@/components/common/FormHeader.vue'
+import ActionMenu from '@/components/common/ActionMenu.vue'
 import { toast } from '@/utils/toastr'
 import { useAuthStore } from '@/stores/auth.store'
 import {
@@ -833,6 +772,7 @@ import { getEmissionPoints, type EmissionPointItem } from '@/services/emission-p
 import { getBranches, type BranchItem } from '@/services/config.service'
 import SriResponseModal from '@/components/common/SriResponseModal.vue'
 import { todayLocalISO } from '@/utils/local-date'
+import { calculateDocumentTotals, calculateLineTotals, type TaxableLineInput } from '@/utils/tax-calculation'
 
 const route = useRoute()
 const router = useRouter()
@@ -1017,41 +957,16 @@ const establishmentCode = computed(() => {
 })
 
 // Cálculos de Totales en Tiempo Real
-const calculateRowSubtotal = (row: any) => {
-  const qty = Number(row.quantity || 0)
-  const price = Number(row.unit_price || 0)
-  const disc = Number(row.discount || 0)
-  return Math.max(0, qty * price - disc)
-}
+const calculateRowSubtotal = (row: TaxableLineInput) => calculateLineTotals(row).subtotal
 
 const calculatedTotals = computed(() => {
-  let subtotalTaxable = 0
-  let subtotalZero = 0
-  let discountTotal = 0
-  let taxTotal = 0
-
-  for (const d of form.value.details) {
-    const rowSubtotal = calculateRowSubtotal(d)
-    const rate = Number(d.tax_rate ?? 15)
-    const rowTax = Number(((rowSubtotal * rate) / 100).toFixed(2))
-
-    if (rate > 0) {
-      subtotalTaxable += rowSubtotal
-    } else {
-      subtotalZero += rowSubtotal
-    }
-    discountTotal += Number(d.discount || 0)
-    taxTotal += rowTax
-  }
-
-  const total = Number((subtotalTaxable + subtotalZero + taxTotal).toFixed(2))
-
+  const totals = calculateDocumentTotals(form.value.details)
   return {
-    subtotalTaxable: Number(subtotalTaxable.toFixed(2)),
-    subtotalZero: Number(subtotalZero.toFixed(2)),
-    discountTotal: Number(discountTotal.toFixed(2)),
-    taxTotal: Number(taxTotal.toFixed(2)),
-    total
+    subtotalTaxable: totals.subtotalTaxable,
+    subtotalZero: totals.subtotalZero,
+    discountTotal: totals.discountTotal,
+    taxTotal: totals.taxTotal,
+    total: totals.grandTotal
   }
 })
 
@@ -1062,8 +977,44 @@ const totalCreditedAmount = computed(() =>
   creditNotesList.value.reduce((acc, c) => acc + Number(c.total || 0), 0)
 )
 
+const statusFilter = ref<'TODOS' | 'AUTHORIZED' | 'PENDING' | 'REJECTED'>('TODOS')
+
+const creditNoteQuickTabs: Array<{ value: 'TODOS' | 'AUTHORIZED' | 'PENDING' | 'REJECTED'; label: string }> = [
+  { value: 'TODOS', label: 'Todas' },
+  { value: 'AUTHORIZED', label: 'Autorizadas' },
+  { value: 'PENDING', label: 'Pendientes' },
+  { value: 'REJECTED', label: 'Rechazadas' },
+]
+
+const creditNoteKpis = computed(() => {
+  const now = new Date()
+  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  let monthTotal = 0
+  let authorizedCount = 0
+  let pendingCount = 0
+  let rejectedCount = 0
+
+  for (const cn of creditNotesList.value) {
+    if (String(cn.issue_date || '').startsWith(ym)) {
+      monthTotal += Number(cn.total || 0)
+    }
+    if (cn.sri_status === 'AUTHORIZED') {
+      authorizedCount++
+    } else if (cn.sri_status === 'RETURNED' || cn.sri_status === 'NOT_AUTHORIZED') {
+      rejectedCount++
+    } else {
+      pendingCount++
+    }
+  }
+
+  return { monthTotal, authorizedCount, pendingCount, rejectedCount }
+})
+
 const filteredCreditNotes = computed(() => {
   return creditNotesList.value.filter((cn) => {
+    if (statusFilter.value === 'AUTHORIZED' && cn.sri_status !== 'AUTHORIZED') return false
+    if (statusFilter.value === 'REJECTED' && cn.sri_status !== 'RETURNED' && cn.sri_status !== 'NOT_AUTHORIZED') return false
+    if (statusFilter.value === 'PENDING' && (cn.sri_status === 'AUTHORIZED' || cn.sri_status === 'RETURNED' || cn.sri_status === 'NOT_AUTHORIZED')) return false
     if (filterBranchId.value !== 'TODAS') {
       const bId = Number(filterBranchId.value)
       if (cn.branch_id !== bId) return false
@@ -1112,7 +1063,10 @@ const loadData = async () => {
 }
 
 // Navegación entre vistas
+const isReadOnly = ref(false)
+
 const backToList = () => {
+  isReadOnly.value = false
   currentView.value = 'list'
   selectedDetail.value = null
   if (route.query.invoiceId) {
@@ -1121,6 +1075,7 @@ const backToList = () => {
 }
 
 const openCreateForm = () => {
+  isReadOnly.value = false
   currentView.value = 'form'
   selectedDetail.value = null
   selectedInvoiceId.value = undefined
@@ -1157,6 +1112,7 @@ const openCreateForm = () => {
 
 const openDetailView = (cn: CreditNoteItem) => {
   selectedDetail.value = cn
+  isReadOnly.value = true
   currentView.value = 'detail'
 }
 
@@ -1255,6 +1211,7 @@ const removeRow = (index: number) => {
 
 // Registrar Nota de Crédito
 const submitCreditNote = async () => {
+  if (isReadOnly.value) return
   if (form.value.details.length === 0) {
     toast.error('Debe incluir al menos un ítem o concepto en la nota de crédito.')
     return

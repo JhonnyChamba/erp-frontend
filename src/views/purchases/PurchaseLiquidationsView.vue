@@ -112,78 +112,79 @@
                 <td class="text-end font-monospace text-body-emphasis">${{ Number(liq.tax_total || 0).toFixed(2) }}</td>
                 <td class="text-end fw-bold font-monospace text-body-emphasis">${{ Number(liq.total || 0).toFixed(2) }}</td>
                 <td class="text-center">
-                  <span v-if="liq.status === 'CANCELED'" class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">ANULADA</span>
-                  <span v-else-if="liq.sri_status === 'AUTHORIZED'" class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">AUTORIZADA</span>
-                  <span v-else-if="liq.sri_status === 'IN_PROCESS'" class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1">EN PROCESO</span>
-                  <span v-else-if="liq.sri_status === 'NOT_AUTHORIZED'" class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">NO AUTORIZADA</span>
-                  <span v-else class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1">NO ENVIADA</span>
+                  <button
+                    type="button"
+                    class="badge border-0 cursor-pointer px-2 py-1"
+                    :class="liq.status === 'CANCELED' || liq.sri_status === 'NOT_AUTHORIZED'
+                      ? 'bg-danger-subtle text-danger'
+                      : liq.sri_status === 'AUTHORIZED'
+                      ? 'bg-success-subtle text-success'
+                      : 'bg-warning-subtle text-warning'"
+                    title="Ver detalle e información del SRI"
+                    @click="openDetailView(liq)"
+                  >
+                    {{
+                      liq.status === 'CANCELED'
+                        ? 'ANULADA'
+                        : liq.sri_status === 'AUTHORIZED'
+                        ? 'AUTORIZADA'
+                        : liq.sri_status === 'IN_PROCESS'
+                        ? 'EN PROCESO'
+                        : liq.sri_status === 'NOT_AUTHORIZED'
+                        ? 'NO AUTORIZADA'
+                        : 'NO ENVIADA'
+                    }}
+                  </button>
                 </td>
                 <td class="text-end">
-                  <div class="dropdown">
-                    <button
-                      type="button"
-                      class="btn bg-secondary-subtle text-secondary btn-sm dropdown-toggle d-inline-flex align-items-center gap-1 fw-semibold"
-                      data-bs-toggle="dropdown"
-                      data-bs-popper-config='{"strategy":"fixed"}'
-                      aria-expanded="false"
-                    >
-                      <span>Acciones</span>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                      <li>
-                        <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="javascript:void(0)" @click="openDetailView(liq)">
-                          <iconify-icon icon="solar:eye-line-duotone" class="fs-5 text-info"></iconify-icon>
-                          <span>Ver Detalle</span>
-                        </a>
-                      </li>
-                      <li v-if="liq.status !== 'CANCELED' && liq.sri_status !== 'AUTHORIZED'">
-                        <a
-                          class="dropdown-item py-2 d-flex align-items-center gap-2"
-                          href="javascript:void(0)"
-                          :class="{ disabled: busyId === liq.id }"
-                          @click="handleSendSri(liq)"
-                        >
-                          <iconify-icon icon="solar:plain-line-duotone" class="fs-5 text-primary"></iconify-icon>
-                          <span>Enviar y Autorizar SRI</span>
-                        </a>
-                      </li>
-                      <li v-if="liq.status !== 'CANCELED' && (liq.sri_status === 'IN_PROCESS' || liq.sri_status === 'NOT_SENT')">
-                        <a
-                          class="dropdown-item py-2 d-flex align-items-center gap-2"
-                          href="javascript:void(0)"
-                          :class="{ disabled: busyId === liq.id }"
-                          @click="handleCheckSri(liq)"
-                        >
-                          <iconify-icon icon="solar:refresh-circle-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Consultar Estado SRI</span>
-                        </a>
-                      </li>
-                      <li>
-                        <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="javascript:void(0)" @click="handlePrintRide(liq)">
-                          <iconify-icon icon="solar:printer-line-duotone" class="fs-5 text-success"></iconify-icon>
-                          <span>Imprimir RIDE (A4)</span>
-                        </a>
-                      </li>
-                      <li v-if="liq.sign_status === 'SIGNED'">
-                        <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="javascript:void(0)" @click="handleDownloadXml(liq)">
-                          <iconify-icon icon="solar:code-file-line-duotone" class="fs-5 text-secondary"></iconify-icon>
-                          <span>Descargar XML Firmado</span>
-                        </a>
-                      </li>
-                      <li v-if="liq.status !== 'CANCELED'">
-                        <hr class="dropdown-divider" />
-                        <a
-                          class="dropdown-item py-2 text-danger d-flex align-items-center gap-2"
-                          href="javascript:void(0)"
-                          :class="{ disabled: busyId === liq.id }"
-                          @click="handleCancel(liq)"
-                        >
-                          <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                          <span>Anular Liquidación</span>
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
+                  <ActionMenu
+                    :items="[
+                      {
+                        label: 'Ver Detalle',
+                        icon: 'solar:eye-line-duotone',
+                        onClick: () => openDetailView(liq),
+                      },
+                      {
+                        label: 'Enviar y Autorizar SRI',
+                        icon: 'solar:plain-line-duotone',
+                        visible: liq.status !== 'CANCELED' && liq.sri_status !== 'AUTHORIZED',
+                        disabled: busyId === liq.id,
+                        onClick: () => handleSendSri(liq),
+                      },
+                      {
+                        label: 'Consultar Estado SRI',
+                        icon: 'solar:refresh-circle-line-duotone',
+                        visible: liq.status !== 'CANCELED' && (liq.sri_status === 'IN_PROCESS' || liq.sri_status === 'NOT_SENT'),
+                        disabled: busyId === liq.id,
+                        onClick: () => handleCheckSri(liq),
+                      },
+                      {
+                        label: 'Imprimir RIDE (A4)',
+                        icon: 'solar:printer-line-duotone',
+                        onClick: () => handlePrintRide(liq),
+                      },
+                      {
+                        label: 'Descargar XML Firmado',
+                        icon: 'solar:code-file-line-duotone',
+                        iconClass: 'text-secondary',
+                        visible: liq.sign_status === 'SIGNED',
+                        onClick: () => handleDownloadXml(liq),
+                      },
+                      {
+                        divider: true,
+                        visible: liq.status !== 'CANCELED',
+                      },
+                      {
+                        label: 'Anular Liquidación',
+                        icon: 'solar:close-circle-line-duotone',
+                        iconClass: 'text-danger',
+                        itemClass: 'text-danger',
+                        visible: liq.status !== 'CANCELED',
+                        disabled: busyId === liq.id,
+                        onClick: () => handleCancel(liq),
+                      },
+                    ]"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -195,39 +196,25 @@
     <!-- ============================================================== -->
     <!-- VISTA 2: FORMULARIO NUEVA LIQUIDACIÓN                          -->
     <!-- ============================================================== -->
-    <div v-else-if="currentView === 'form'" class="form-page">
+    <div v-else-if="currentView === 'form'" class="form-page" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card">
-        <div class="form-page-header">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                COMPRAS · EMISIÓN SRI
-              </span>
-              <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                COMPROBANTE 03 · LIQUIDACIÓN DE COMPRA
-              </span>
-            </div>
-            <h3 class="crud-title mb-0">Emitir Nueva Liquidación de Compra</h3>
-            <p class="crud-subtitle">
-              Genera la liquidación de compra electrónica cumpliendo la ficha técnica SRI v1.1.0.
-            </p>
-          </div>
-          <button
-            type="button"
-            class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3"
-            @click="backToList"
-          >
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-            <span>Volver al Listado</span>
-          </button>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="COMPRAS · EMISIÓN SRI · COMPROBANTE 03"
+            :title="isReadOnly ? 'Detalle de Liquidación de Compra' : 'Emitir Nueva Liquidación de Compra'"
+            subtitle="Genera la liquidación de compra electrónica cumpliendo la ficha técnica SRI v1.1.0."
+            :is-read-only="isReadOnly"
+            back-label="Volver al Listado"
+            @back="backToList"
+          />
         </div>
 
         <form @submit.prevent="submitLiquidation">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="form-page-body">
             <!-- SECCIÓN 1: PROVEEDOR Y PUNTO DE EMISIÓN -->
             <div class="d-flex align-items-center gap-2 mb-3">
-              <span class="text-primary fs-4">•</span>
-              <h5 class="text-info fw-bold mb-0">1. Punto de Emisión y Proveedor</h5>
+              <h5 class="fw-bold mb-0" style="color: var(--text-primary);">1. Punto de Emisión y Proveedor</h5>
             </div>
 
             <div class="row g-4 mb-4">
@@ -308,17 +295,16 @@
             <!-- SECCIÓN 2: DETALLE -->
             <div class="d-flex justify-content-between align-items-center mb-3">
               <div class="d-flex align-items-center gap-2">
-                <span class="text-primary fs-4">•</span>
-                <h5 class="text-info fw-bold mb-0">2. Detalle de Bienes o Servicios</h5>
+                <h5 class="fw-bold mb-0" style="color: var(--text-primary);">2. Detalle de Bienes o Servicios</h5>
               </div>
-              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" @click="addDetailRow">
+              <button type="button" class="btn btn-sm btn-outline-secondary px-3" @click="addDetailRow">
                 <iconify-icon icon="solar:add-circle-line-duotone" class="me-1"></iconify-icon>
                 Agregar Ítem
               </button>
             </div>
 
             <div class="crud-table-card mb-4">
-              <div class="table-responsive">
+              <div class="table-responsive table-scroll-mobile">
                 <table class="crud-table app-table">
                   <thead>
                     <tr>
@@ -353,7 +339,7 @@
                       <td class="text-center">
                         <button
                           type="button"
-                          class="btn btn-sm btn-outline-danger rounded-pill px-2"
+                          class="btn btn-sm btn-outline-danger px-2"
                           :disabled="form.details.length <= 1"
                           @click="form.details.splice(idx, 1)"
                         >
@@ -369,28 +355,29 @@
             <!-- RESUMEN TOTALES -->
             <div class="row justify-content-end mb-4">
               <div class="col-12 col-md-4">
-                <div class="p-3 rounded-3 bg-body-secondary border border-secondary-subtle">
+                <div class="p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
                   <div class="d-flex justify-content-between mb-1">
-                    <span class="text-muted">Subtotal:</span>
-                    <span class="font-monospace">${{ formTotals.subtotal.toFixed(2) }}</span>
+                    <span style="color: var(--text-secondary);">Subtotal:</span>
+                    <span class="font-monospace" style="color: var(--text-primary);">${{ formTotals.subtotal.toFixed(2) }}</span>
                   </div>
                   <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">IVA:</span>
-                    <span class="font-monospace">${{ formTotals.tax.toFixed(2) }}</span>
+                    <span style="color: var(--text-secondary);">IVA:</span>
+                    <span class="font-monospace" style="color: var(--text-primary);">${{ formTotals.tax.toFixed(2) }}</span>
                   </div>
-                  <div class="d-flex justify-content-between pt-2 border-top border-secondary-subtle">
-                    <span class="fw-bold text-body-emphasis">TOTAL LIQUIDACIÓN:</span>
-                    <span class="fw-bold fs-5 font-monospace text-primary">${{ formTotals.total.toFixed(2) }}</span>
+                  <div class="d-flex justify-content-between pt-2" style="border-top: 1px solid var(--border-subtle);">
+                    <span class="fw-bold" style="color: var(--text-primary);">TOTAL LIQUIDACIÓN:</span>
+                    <span class="fw-bold fs-5 font-monospace" style="color: var(--text-primary);">${{ formTotals.total.toFixed(2) }}</span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
+          </fieldset>
 
-          <div class="form-page-footer d-flex justify-content-end gap-2">
-            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="backToList">Cancelar</button>
-            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm" :disabled="saving">
-              <span v-if="saving" class="spinner-grow spinner-grow-sm me-2" role="status"></span>
+          <div class="form-actions-bar">
+            <button type="button" class="btn btn-outline-secondary" @click="backToList">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
+            <button v-if="!isReadOnly" type="submit" class="btn btn-primary" :disabled="saving">
+              <span v-if="saving" class="spinner-border spinner-border-sm me-2" role="status"></span>
               Emitir Liquidación
             </button>
           </div>
@@ -401,31 +388,28 @@
     <!-- ============================================================== -->
     <!-- VISTA 3: DETALLE                                               -->
     <!-- ============================================================== -->
-    <div v-else-if="currentView === 'detail' && selectedLiquidation" class="form-page">
+    <div v-else-if="currentView === 'detail' && selectedLiquidation" class="form-page is-readonly">
       <div class="form-page-card">
-        <div class="form-page-header">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                DETALLE LIQUIDACIÓN DE COMPRA
-              </span>
-            </div>
-            <h3 class="crud-title mb-0 font-monospace">{{ selectedLiquidation.liquidation_number }}</h3>
-          </div>
-          <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-success rounded-pill px-3" @click="handlePrintRide(selectedLiquidation)">
-              <iconify-icon icon="solar:printer-line-duotone" class="me-1"></iconify-icon>
-              Imprimir RIDE
-            </button>
-            <button type="button" class="btn btn-outline-secondary rounded-pill px-3" @click="backToList">
-              <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="me-1"></iconify-icon>
-              Volver al Listado
-            </button>
-          </div>
+        <div class="p-4 pb-0">
+          <FormHeader
+            badge="DETALLE LIQUIDACIÓN DE COMPRA"
+            :title="selectedLiquidation.liquidation_number"
+            :is-read-only="true"
+            show-back-in-read-only
+            back-label="Volver al Listado"
+            @back="backToList"
+          >
+            <template #actions>
+              <button type="button" class="btn btn-outline-success btn-sm px-3" @click="handlePrintRide(selectedLiquidation)">
+                <iconify-icon icon="solar:printer-line-duotone" class="me-1"></iconify-icon>
+                Imprimir RIDE
+              </button>
+            </template>
+          </FormHeader>
         </div>
 
         <div class="form-page-body">
-          <div class="p-3 rounded-3 bg-body-secondary border border-secondary-subtle mb-4">
+          <div class="p-3 rounded-3 mb-4" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
             <div class="row g-3">
               <div class="col-md-4"><span class="text-muted small d-block">Proveedor</span><strong>{{ selectedLiquidation.provider_name }}</strong></div>
               <div class="col-md-4"><span class="text-muted small d-block">Identificación</span><span class="font-monospace">{{ selectedLiquidation.provider_id_number }}</span></div>
@@ -481,6 +465,8 @@
 import { ref, computed, onMounted } from 'vue'
 import AppSelect2 from '@/components/common/AppSelect2.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import FormHeader from '@/components/common/FormHeader.vue'
+import ActionMenu from '@/components/common/ActionMenu.vue'
 import { toast } from '@/utils/toastr'
 import { todayLocalISO } from '@/utils/local-date'
 import { useAuthStore } from '@/stores/auth.store'
@@ -503,6 +489,7 @@ import {
 const authStore = useAuthStore()
 
 const currentView = ref<'list' | 'form' | 'detail'>('list')
+const isReadOnly = ref(false)
 const loading = ref(false)
 const saving = ref(false)
 const busyId = ref<number | null>(null)
@@ -651,6 +638,7 @@ const onProviderSelected = (val: string | number | null) => {
 }
 
 const openCreateForm = () => {
+  isReadOnly.value = false
   form.value = createEmptyForm()
   selectedProviderId.value = ''
   currentView.value = 'form'
@@ -660,6 +648,7 @@ const openCreateForm = () => {
 const openDetailView = async (liq: PurchaseLiquidationItem) => {
   try {
     selectedLiquidation.value = await getPurchaseLiquidationById(liq.id)
+    isReadOnly.value = true
     currentView.value = 'detail'
   } catch (err: any) {
     toast.error(err?.response?.data?.message || 'No se pudo cargar el detalle.')
@@ -667,11 +656,13 @@ const openDetailView = async (liq: PurchaseLiquidationItem) => {
 }
 
 const backToList = () => {
+  isReadOnly.value = false
   currentView.value = 'list'
   selectedLiquidation.value = null
 }
 
 const submitLiquidation = async () => {
+  if (isReadOnly.value) return
   if (!form.value.details.length) {
     toast.warning('Agregue al menos un ítem.')
     return

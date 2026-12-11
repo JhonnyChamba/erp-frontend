@@ -1,39 +1,34 @@
 <template>
   <div class="crud-page-wrapper">
     <!-- VISTA 1: LISTADO (TABLAS Y FILTROS) -->
-    <div v-if="!showModal" class="card rounded-4 border shadow-sm p-4 bg-navy-card">
+    <div v-if="!showModal" class="card rounded-4 border-0 p-4 bg-navy-card">
       <!-- Encabezado con Botón de Acción -->
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div>
-          <h5 class="fw-bold text-body-emphasis mb-1 d-flex align-items-center gap-2">
-            <iconify-icon :icon="currentMeta.icon" class="fs-4 text-primary"></iconify-icon>
-            <span>{{ currentMeta.title }}</span>
-          </h5>
-          <small class="text-secondary">{{ currentMeta.subtitle }}</small>
+          <span class="form-module-badge d-inline-block mb-1">MOD-006 • CATÁLOGOS DEPORTIVOS</span>
+          <h2 class="crud-title mb-1">{{ currentMeta.title }}</h2>
+          <p class="crud-subtitle mb-0">{{ currentMeta.subtitle }}</p>
         </div>
         <div class="d-flex align-items-center gap-2">
           <button
             type="button"
-            class="btn btn-primary d-flex align-items-center gap-1 rounded-pill px-3 fw-semibold shadow-sm text-nowrap"
+            class="btn btn-primary d-flex align-items-center gap-2 text-nowrap"
             @click="openCreateModal"
           >
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
-            <span>{{ tab === 'global_players' ? 'Nuevo' : `+ Nuevo ${currentMeta.entityName}` }}</span>
+            <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
+            <span>{{ tab === 'global_players' ? 'Nuevo' : `Nuevo ${currentMeta.entityName}` }}</span>
           </button>
         </div>
       </div>
 
-    <!-- Barra de Filtros y Búsqueda -->
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-body-tertiary border border-secondary-subtle">
-      <div v-if="tab !== 'global_players'" class="input-group flex-grow-1" style="max-width: 380px;">
-        <span class="input-group-text bg-body border-secondary-subtle text-secondary" style="height: 40px;">
-          <iconify-icon icon="solar:magnifer-line-duotone"></iconify-icon>
-        </span>
+    <!-- Barra de Filtros y Búsqueda (sin caja anidada) -->
+    <div class="gtc-filter-bar mb-3">
+      <div v-if="tab !== 'global_players'" class="gtc-search-wrap" style="max-width: 380px;">
+        <iconify-icon icon="solar:magnifer-line-duotone" class="gtc-search-icon"></iconify-icon>
         <input
           v-model="searchQuery"
           type="text"
-          class="form-control bg-body border-secondary-subtle text-body"
-          style="height: 40px;"
+          class="gtc-search-input"
           :placeholder="`Buscar en ${currentMeta.title.toLowerCase()}...`"
           @input="onSearchInput"
         />
@@ -42,8 +37,8 @@
       <template v-if="tab === 'global_players'">
         <select
           v-model="filterStatus"
-          class="form-select bg-body border-secondary-subtle text-body"
-          style="height: 40px; width: 160px;"
+          class="form-select gtc-control"
+          style="height: 38px; width: 160px;"
           @keyup.enter="loadData"
         >
           <option value="">Estado: Todos</option>
@@ -53,24 +48,24 @@
         <input
           v-model="filterIdentification"
           type="text"
-          class="form-control bg-body border-secondary-subtle text-body"
-          style="height: 40px; width: 190px;"
+          class="form-control gtc-control"
+          style="height: 38px; width: 190px;"
           placeholder="Número de documento"
           @keyup.enter="loadData"
         />
         <input
           v-model="filterName"
           type="text"
-          class="form-control bg-body border-secondary-subtle text-body"
-          style="height: 40px; width: 190px;"
+          class="form-control gtc-control"
+          style="height: 38px; width: 190px;"
           placeholder="Nombre"
           @keyup.enter="loadData"
         />
         <input
           v-model="filterLastName"
           type="text"
-          class="form-control bg-body border-secondary-subtle text-body"
-          style="height: 40px; width: 190px;"
+          class="form-control gtc-control"
+          style="height: 38px; width: 190px;"
           placeholder="Apellido"
           @keyup.enter="loadData"
         />
@@ -78,16 +73,16 @@
       <button
         v-if="tab === 'global_players'"
         type="button"
-        class="btn btn-outline-primary bg-body d-flex align-items-center gap-1 px-3 ms-auto"
-        style="height: 40px;"
+        class="btn btn-outline-secondary d-flex align-items-center gap-1 px-3 ms-auto"
+        style="height: 38px;"
         :disabled="loading"
         @click="loadData"
       >
         <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
         <span>Buscar</span>
       </button>
-      <div v-if="tab !== 'global_players'" class="pe-2 text-secondary fs-2 d-none d-sm-block ms-auto">
-        Total: <span class="text-body fw-bold">{{ items.length }}</span> registro(s)
+      <div v-if="tab !== 'global_players'" class="gtc-text-secondary fs-2 d-none d-sm-block ms-auto">
+        Mostrando <span class="gtc-text-primary fw-bold">{{ items.length }}</span> registro(s)
       </div>
     </div>
 
@@ -117,7 +112,7 @@
           <tr v-else-if="items.length === 0" class="text-center">
             <td colspan="10" class="py-4 text-secondary">No hay futbolistas registrados en el padrón global.</td>
           </tr>
-          <tr v-for="item in items" :key="item.id" class="border-bottom border-dark-subtle">
+          <tr v-for="item in items" :key="item.id">
             <td>
               <img
                 v-if="item.photo"
@@ -128,21 +123,21 @@
               />
               <div
                 v-else
-                class="rounded-circle bg-dark-subtle text-secondary d-flex align-items-center justify-content-center"
+                class="gtc-neutral-badge rounded-circle d-flex align-items-center justify-content-center p-0"
                 style="width: 38px; height: 38px;"
               >
                 <iconify-icon icon="solar:user-bold" class="fs-5"></iconify-icon>
               </div>
             </td>
             <td>
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+              <span class="gtc-neutral-badge font-monospace px-2 py-1">
                 {{ item.code || '-' }}
               </span>
             </td>
-            <td class="font-monospace fw-medium text-white-50">{{ item.identification }}</td>
-            <td class="fw-bold text-white">{{ item.name }} {{ item.lastName }}</td>
+            <td class="font-monospace fw-medium gtc-text-secondary">{{ item.identification }}</td>
+            <td class="fw-bold gtc-text-primary">{{ item.name }} {{ item.lastName }}</td>
             <td>
-              <span v-if="item.ageYears" class="badge bg-info-subtle text-info font-monospace px-2 py-1">
+              <span v-if="item.ageYears" class="gtc-neutral-badge font-monospace px-2 py-1">
                 {{ item.ageYears }} años
               </span>
               <span v-else class="text-muted small">-</span>
@@ -172,33 +167,29 @@
               </span>
             </td>
             <td class="text-end">
-              <div class="dropdown">
-                <button
-                  class="btn btn-action-kebab"
-                  type="button"
-                  data-bs-toggle="dropdown"
-                  data-bs-display="static"
-                  aria-expanded="false"
-                  title="Acciones"
-                >
-                  <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                  <li>
-                    <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditModal(item)">
-                      <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                      <span>Editar Futbolista</span>
-                    </a>
-                  </li>
-                  <li>
-                    <hr class="dropdown-divider">
-                    <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="deleteItem(item.id, true)">
-                      <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                      <span>Eliminar</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
+              <ActionMenu
+                :items="[
+                  {
+                    label: 'Ver Detalle',
+                    icon: 'solar:eye-line-duotone',
+                    iconClass: 'text-secondary',
+                    onClick: () => openViewModal(item),
+                  },
+                  {
+                    label: 'Editar',
+                    icon: 'solar:pen-new-square-line-duotone',
+                    onClick: () => openEditModal(item),
+                  },
+                  { divider: true },
+                  {
+                    label: 'Eliminar',
+                    icon: 'solar:trash-bin-trash-line-duotone',
+                    iconClass: 'text-danger',
+                    itemClass: 'text-danger',
+                    onClick: () => deleteItem(item.id, true),
+                  },
+                ]"
+              />
             </td>
           </tr>
         </tbody>
@@ -226,13 +217,13 @@
           <tr v-else-if="items.length === 0" class="text-center">
             <td colspan="5" class="py-4 text-secondary">No hay gremios arbitrales registrados.</td>
           </tr>
-          <tr v-for="(item, idx) in items" :key="item.id" class="border-bottom border-dark-subtle">
-            <td class="text-secondary">{{ idx + 1 }}</td>
+          <tr v-for="(item, idx) in items" :key="item.id">
+            <td class="gtc-text-secondary">{{ idx + 1 }}</td>
             <td>
-              <span class="fw-bold text-white">{{ item.description }}</span>
+              <span class="fw-bold gtc-text-primary">{{ item.description }}</span>
             </td>
             <td>
-              <span class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+              <span class="gtc-neutral-badge font-monospace px-2 py-1">
                 {{ item.acronyms || '-' }}
               </span>
             </td>
@@ -242,33 +233,29 @@
               </span>
             </td>
             <td class="text-end">
-              <div class="dropdown">
-                <button
-                  class="btn btn-action-kebab"
-                  type="button"
-                  data-bs-toggle="dropdown"
-                  data-bs-display="static"
-                  aria-expanded="false"
-                  title="Acciones"
-                >
-                  <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                  <li>
-                    <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditModal(item)">
-                      <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                      <span>Editar</span>
-                    </a>
-                  </li>
-                  <li>
-                    <hr class="dropdown-divider">
-                    <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="deleteItem(item.id)">
-                      <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                      <span>Eliminar</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
+              <ActionMenu
+                :items="[
+                  {
+                    label: 'Ver Detalle',
+                    icon: 'solar:eye-line-duotone',
+                    iconClass: 'text-secondary',
+                    onClick: () => openViewModal(item),
+                  },
+                  {
+                    label: 'Editar',
+                    icon: 'solar:pen-new-square-line-duotone',
+                    onClick: () => openEditModal(item),
+                  },
+                  { divider: true },
+                  {
+                    label: 'Eliminar',
+                    icon: 'solar:trash-bin-trash-line-duotone',
+                    iconClass: 'text-danger',
+                    itemClass: 'text-danger',
+                    onClick: () => deleteItem(item.id),
+                  },
+                ]"
+              />
             </td>
           </tr>
         </tbody>
@@ -297,13 +284,13 @@
           <tr v-else-if="items.length === 0" class="text-center">
             <td colspan="6" class="py-4 text-secondary">No hay árbitros registrados en el padrón global.</td>
           </tr>
-          <tr v-for="item in items" :key="item.id" class="border-bottom border-dark-subtle">
+          <tr v-for="item in items" :key="item.id">
             <td>
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+              <span class="gtc-neutral-badge font-monospace px-2 py-1">
                 {{ item.identification }}
               </span>
             </td>
-            <td class="fw-bold text-white">
+            <td class="fw-bold gtc-text-primary">
               {{ item.name }} {{ item.lastName }}
             </td>
             <td>
@@ -325,33 +312,29 @@
               </span>
             </td>
             <td class="text-end">
-              <div class="dropdown">
-                <button
-                  class="btn btn-action-kebab"
-                  type="button"
-                  data-bs-toggle="dropdown"
-                  data-bs-display="static"
-                  aria-expanded="false"
-                  title="Acciones"
-                >
-                  <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                  <li>
-                    <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditModal(item)">
-                      <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                      <span>Editar Futbolista</span>
-                    </a>
-                  </li>
-                  <li>
-                    <hr class="dropdown-divider">
-                    <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="deleteItem(item.id, true)">
-                      <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                      <span>Eliminar</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
+              <ActionMenu
+                :items="[
+                  {
+                    label: 'Ver Detalle',
+                    icon: 'solar:eye-line-duotone',
+                    iconClass: 'text-secondary',
+                    onClick: () => openViewModal(item),
+                  },
+                  {
+                    label: 'Editar',
+                    icon: 'solar:pen-new-square-line-duotone',
+                    onClick: () => openEditModal(item),
+                  },
+                  { divider: true },
+                  {
+                    label: 'Eliminar',
+                    icon: 'solar:trash-bin-trash-line-duotone',
+                    iconClass: 'text-danger',
+                    itemClass: 'text-danger',
+                    onClick: () => deleteItem(item.id, true),
+                  },
+                ]"
+              />
             </td>
           </tr>
         </tbody>
@@ -379,12 +362,12 @@
           <tr v-else-if="items.length === 0" class="text-center">
             <td colspan="5" class="py-4 text-secondary">No hay clasificaciones de futbolistas registradas.</td>
           </tr>
-          <tr v-for="item in items" :key="item.id" class="border-bottom border-dark-subtle">
-            <td class="fw-bold text-white">
+          <tr v-for="item in items" :key="item.id">
+            <td class="fw-bold gtc-text-primary">
               🏷️ {{ item.description }}
             </td>
             <td>
-              <span class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+              <span class="gtc-neutral-badge font-monospace px-2 py-1">
                 {{ item.code || '-' }}
               </span>
             </td>
@@ -395,33 +378,29 @@
               </span>
             </td>
             <td class="text-end">
-              <div class="dropdown">
-                <button
-                  class="btn btn-action-kebab"
-                  type="button"
-                  data-bs-toggle="dropdown"
-                  data-bs-display="static"
-                  aria-expanded="false"
-                  title="Acciones"
-                >
-                  <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                  <li>
-                    <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditModal(item)">
-                      <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                      <span>Editar</span>
-                    </a>
-                  </li>
-                  <li>
-                    <hr class="dropdown-divider">
-                    <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="deleteItem(item.id)">
-                      <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                      <span>Eliminar</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
+              <ActionMenu
+                :items="[
+                  {
+                    label: 'Ver Detalle',
+                    icon: 'solar:eye-line-duotone',
+                    iconClass: 'text-secondary',
+                    onClick: () => openViewModal(item),
+                  },
+                  {
+                    label: 'Editar',
+                    icon: 'solar:pen-new-square-line-duotone',
+                    onClick: () => openEditModal(item),
+                  },
+                  { divider: true },
+                  {
+                    label: 'Eliminar',
+                    icon: 'solar:trash-bin-trash-line-duotone',
+                    iconClass: 'text-danger',
+                    itemClass: 'text-danger',
+                    onClick: () => deleteItem(item.id),
+                  },
+                ]"
+              />
             </td>
           </tr>
         </tbody>
@@ -450,17 +429,17 @@
           <tr v-else-if="items.length === 0" class="text-center">
             <td colspan="6" class="py-4 text-secondary">No hay demarcaciones registradas.</td>
           </tr>
-          <tr v-for="item in items" :key="item.id" class="border-bottom border-dark-subtle">
-            <td class="fw-bold text-white">
+          <tr v-for="item in items" :key="item.id">
+            <td class="fw-bold gtc-text-primary">
               🏃 {{ item.name }}
             </td>
             <td>
-              <span class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+              <span class="gtc-neutral-badge font-monospace px-2 py-1">
                 {{ item.code }}
               </span>
             </td>
             <td>
-              <span class="badge bg-info-subtle text-info px-2 py-1">
+              <span class="badge bg-primary-subtle text-primary px-2 py-1">
                 {{ getZoneLabel(item.zone) }}
               </span>
             </td>
@@ -472,33 +451,29 @@
             </td>
             <td class="text-center font-monospace">{{ item.order ?? '-' }}</td>
             <td class="text-end">
-              <div class="dropdown">
-                <button
-                  class="btn btn-action-kebab"
-                  type="button"
-                  data-bs-toggle="dropdown"
-                  data-bs-display="static"
-                  aria-expanded="false"
-                  title="Acciones"
-                >
-                  <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                  <li>
-                    <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditModal(item)">
-                      <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                      <span>Editar</span>
-                    </a>
-                  </li>
-                  <li>
-                    <hr class="dropdown-divider">
-                    <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="deleteItem(item.id)">
-                      <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                      <span>Eliminar</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
+              <ActionMenu
+                :items="[
+                  {
+                    label: 'Ver Detalle',
+                    icon: 'solar:eye-line-duotone',
+                    iconClass: 'text-secondary',
+                    onClick: () => openViewModal(item),
+                  },
+                  {
+                    label: 'Editar',
+                    icon: 'solar:pen-new-square-line-duotone',
+                    onClick: () => openEditModal(item),
+                  },
+                  { divider: true },
+                  {
+                    label: 'Eliminar',
+                    icon: 'solar:trash-bin-trash-line-duotone',
+                    iconClass: 'text-danger',
+                    itemClass: 'text-danger',
+                    onClick: () => deleteItem(item.id),
+                  },
+                ]"
+              />
             </td>
           </tr>
         </tbody>
@@ -529,15 +504,15 @@
           <tr v-else-if="items.length === 0" class="text-center">
             <td colspan="8" class="py-4 text-secondary">No hay formatos de disputa registrados.</td>
           </tr>
-          <tr v-for="item in items" :key="item.id" class="border-bottom border-dark-subtle">
+          <tr v-for="item in items" :key="item.id">
             <td>
-              <span class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+              <span class="gtc-neutral-badge font-monospace px-2 py-1">
                 {{ item.code || '-' }}
               </span>
             </td>
             <td>
-              <div class="fw-bold text-white">{{ item.name }}</div>
-              <small v-if="item.description" class="text-secondary d-block">{{ item.description }}</small>
+              <div class="fw-bold gtc-text-primary">{{ item.name }}</div>
+              <small v-if="item.description" class="gtc-text-secondary d-block">{{ item.description }}</small>
             </td>
             <td>
               <span
@@ -554,20 +529,20 @@
               </span>
               <span
                 v-else-if="item.formatType === 'DOUBLE_ELIMINATION'"
-                class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1"
+                class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1"
               >
                 🔄 Doble Eliminación
               </span>
-              <span v-else class="badge bg-dark-subtle text-secondary">{{ item.formatType }}</span>
+              <span v-else class="gtc-neutral-badge">{{ item.formatType }}</span>
             </td>
             <td>
-              <span v-if="item.defaultLaps === 2" class="badge bg-info-subtle text-info font-monospace">2 Vueltas (Ida y Vuelta)</span>
+              <span v-if="item.defaultLaps === 2" class="badge bg-primary-subtle text-primary font-monospace">2 Vueltas (Ida y Vuelta)</span>
               <span v-else class="badge bg-secondary-subtle text-secondary font-monospace">1 Sola Vuelta (Partido Único)</span>
             </td>
             <td>
               <span v-if="item.defaultTieBreaker === 'PENALTIES'" class="badge bg-success-subtle text-success">Penales Directos</span>
               <span v-else-if="item.defaultTieBreaker === 'SPORTING_ADVANTAGE'" class="badge bg-warning-subtle text-warning">Ventaja Deportiva</span>
-              <span v-else-if="item.defaultTieBreaker === 'EXTRA_TIME_PENALTIES'" class="badge bg-info-subtle text-info">Tiempo Extra + Penales</span>
+              <span v-else-if="item.defaultTieBreaker === 'EXTRA_TIME_PENALTIES'" class="badge bg-primary-subtle text-primary">Tiempo Extra + Penales</span>
               <span v-else class="text-muted small">N/A (Puntos regulares)</span>
             </td>
             <td>
@@ -583,33 +558,29 @@
               </span>
             </td>
             <td class="text-end">
-              <div class="dropdown">
-                <button
-                  class="btn btn-action-kebab"
-                  type="button"
-                  data-bs-toggle="dropdown"
-                  data-bs-display="static"
-                  aria-expanded="false"
-                  title="Acciones"
-                >
-                  <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                  <li>
-                    <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditModal(item)">
-                      <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                      <span>Editar</span>
-                    </a>
-                  </li>
-                  <li>
-                    <hr class="dropdown-divider">
-                    <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="deleteItem(item.id)">
-                      <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                      <span>Eliminar</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
+              <ActionMenu
+                :items="[
+                  {
+                    label: 'Ver Detalle',
+                    icon: 'solar:eye-line-duotone',
+                    iconClass: 'text-secondary',
+                    onClick: () => openViewModal(item),
+                  },
+                  {
+                    label: 'Editar',
+                    icon: 'solar:pen-new-square-line-duotone',
+                    onClick: () => openEditModal(item),
+                  },
+                  { divider: true },
+                  {
+                    label: 'Eliminar',
+                    icon: 'solar:trash-bin-trash-line-duotone',
+                    iconClass: 'text-danger',
+                    itemClass: 'text-danger',
+                    onClick: () => deleteItem(item.id),
+                  },
+                ]"
+              />
             </td>
           </tr>
         </tbody>
@@ -641,22 +612,22 @@
               No se encontraron registros de {{ currentMeta.title.toLowerCase() }}.
             </td>
           </tr>
-          <tr v-for="(item, idx) in items" :key="item.id" class="border-bottom border-dark-subtle">
-            <td class="text-secondary small font-monospace">{{ idx + 1 }}</td>
-            <td class="fw-bold text-white">
+          <tr v-for="(item, idx) in items" :key="item.id">
+            <td class="gtc-text-secondary small font-monospace">{{ idx + 1 }}</td>
+            <td class="fw-bold gtc-text-primary">
               <span v-if="tab === 'competition_types'">🏆</span>
               <span v-else-if="tab === 'competition_laps'">🔄</span>
               <span v-else>⚖️</span>
               {{ item.description }}
             </td>
             <td>
-              <span v-if="item.code" class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+              <span v-if="item.code" class="gtc-neutral-badge font-monospace px-2 py-1">
                 {{ item.code }}
               </span>
               <span v-else class="text-muted small">-</span>
             </td>
             <td v-if="tab === 'competition_laps'" class="text-center">
-              <span class="badge bg-info-subtle text-info font-monospace px-2 py-1">
+              <span class="gtc-neutral-badge font-monospace px-2 py-1">
                 {{ item.numberOfLaps || 1 }} Vuelta(s)
               </span>
             </td>
@@ -667,33 +638,29 @@
               </span>
             </td>
             <td class="text-end">
-              <div class="dropdown">
-                <button
-                  class="btn btn-action-kebab"
-                  type="button"
-                  data-bs-toggle="dropdown"
-                  data-bs-display="static"
-                  aria-expanded="false"
-                  title="Acciones"
-                >
-                  <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                  <li>
-                    <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditModal(item)">
-                      <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                      <span>Editar</span>
-                    </a>
-                  </li>
-                  <li>
-                    <hr class="dropdown-divider">
-                    <a class="dropdown-item py-2 text-danger" href="javascript:void(0)" @click="deleteItem(item.id)">
-                      <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                      <span>Eliminar</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
+              <ActionMenu
+                :items="[
+                  {
+                    label: 'Ver Detalle',
+                    icon: 'solar:eye-line-duotone',
+                    iconClass: 'text-secondary',
+                    onClick: () => openViewModal(item),
+                  },
+                  {
+                    label: 'Editar',
+                    icon: 'solar:pen-new-square-line-duotone',
+                    onClick: () => openEditModal(item),
+                  },
+                  { divider: true },
+                  {
+                    label: 'Eliminar',
+                    icon: 'solar:trash-bin-trash-line-duotone',
+                    iconClass: 'text-danger',
+                    itemClass: 'text-danger',
+                    onClick: () => deleteItem(item.id),
+                  },
+                ]"
+              />
             </td>
           </tr>
         </tbody>
@@ -702,42 +669,25 @@
   </div>
 
     <!-- VISTA 2: FORMULARIO EN PÁGINA (100% ANCHO, NO MODAL) -->
-    <div v-else id="form-page" class="form-page">
-      <div class="form-page-card">
-        <div class="form-page-header">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                MOD-010 · CONFIGURACIÓN GLOBAL
-              </span>
-              <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                {{ isEditing ? 'MODIFICACIÓN' : 'REGISTRO' }}
-              </span>
-            </div>
-            <h3 class="crud-title mb-0">
-              {{ isEditing ? `Editar ${currentMeta.entityName}` : `Nuevo ${currentMeta.entityName}` }}
-            </h3>
-            <p class="crud-subtitle mb-0">
-              Completa los campos requeridos para guardar el registro en el sistema.
-            </p>
-          </div>
-          <button
-            type="button"
-            class="btn btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3"
-            @click="closeModal"
-          >
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-            <span>Volver al Listado</span>
-          </button>
-        </div>
+    <div v-else id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
+      <div class="form-page-card p-4">
+        <FormHeader
+          badge="MOD-010 • CATÁLOGOS DEPORTIVOS"
+          :title="isReadOnly ? `Detalle de ${currentMeta.entityName}` : (isEditing ? `Editar ${currentMeta.entityName}` : `Nuevo ${currentMeta.entityName}`)"
+          subtitle="Completa los campos requeridos para guardar el registro en el sistema."
+          :is-read-only="isReadOnly"
+          back-label="Volver al Listado"
+          @back="closeModal"
+        />
 
         <form @submit.prevent="submitForm">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0" style="min-inline-size: 0; min-width: 0;">
           <div class="form-page-body">
                 <!-- FORMULARIO 0: PADRÓN GLOBAL DE FUTBOLISTAS -->
                 <div v-if="tab === 'global_players'" class="row g-3">
                   <!-- Foto carnet y vista previa -->
                   <div class="col-12">
-                    <div class="d-flex align-items-center gap-3 p-3 bg-dark rounded-3 border border-secondary-subtle">
+                    <div class="gtc-subcard d-flex align-items-center gap-3 p-3">
                       <div class="position-relative">
                         <img
                           v-if="formData.photo"
@@ -748,26 +698,26 @@
                         />
                         <div
                           v-else
-                          class="rounded-3 bg-dark-subtle text-secondary d-flex flex-column align-items-center justify-content-center border border-2 border-dashed border-secondary"
+                          class="gtc-neutral-badge rounded-3 d-flex flex-column align-items-center justify-content-center"
                           style="width: 70px; height: 85px;"
                         >
-                          <iconify-icon icon="solar:user-bold" class="fs-2 text-secondary"></iconify-icon>
+                          <iconify-icon icon="solar:user-bold" class="fs-2 gtc-text-secondary"></iconify-icon>
                           <span style="font-size: 10px;">Foto</span>
                         </div>
                       </div>
                       <div>
-                        <h6 class="fw-bold mb-1 text-white">Foto Oficial del Futbolista</h6>
-                        <small class="text-secondary d-block mb-2">Para carnetización y validación QR en campeonatos.</small>
-                        <div class="d-flex gap-2">
-                          <label class="btn btn-sm btn-primary rounded-pill px-3 cursor-pointer d-inline-flex align-items-center gap-1 mb-0">
+                        <h6 class="fw-bold mb-1 gtc-text-primary">Foto Oficial del Futbolista</h6>
+                        <small class="gtc-text-secondary d-block mb-2">Para carnetización y validación QR en campeonatos.</small>
+                        <div v-if="!isReadOnly" class="d-flex gap-2">
+                          <label class="btn btn-sm btn-primary cursor-pointer d-inline-flex align-items-center gap-1 mb-0">
                             <iconify-icon icon="solar:camera-add-bold" class="fs-5"></iconify-icon>
                             <span>{{ uploadingPhoto ? 'Procesando...' : (formData.photo ? 'Cambiar Foto' : 'Cargar Foto') }}</span>
-                            <input type="file" accept="image/*" class="d-none" @change="onPhotoSelected" :disabled="uploadingPhoto" />
+                            <input type="file" accept="image/*" class="d-none" @change="onPhotoSelected" :disabled="uploadingPhoto || isReadOnly" />
                           </label>
                           <button
                             v-if="formData.photo"
                             type="button"
-                            class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                            class="btn btn-sm btn-outline-danger"
                             @click="formData.photo = ''"
                           >
                             Quitar
@@ -778,7 +728,7 @@
                   </div>
 
                   <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Tipo de Documento *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Tipo de Documento *</label>
                     <AppSelect2
                       v-model="formData.documentType"
                       :options="playerDocumentTypeOptions"
@@ -788,12 +738,12 @@
                   </div>
 
                   <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Cédula / DNI / Pasaporte *</label>
-                    <div class="input-group">
+                    <label class="form-label gtc-text-secondary small fw-semibold">Cédula / DNI / Pasaporte *</label>
+                    <div class="d-flex gap-2">
                       <input
                         v-model="formData.identification"
                         type="text"
-                        class="form-control bg-dark border-secondary-subtle text-white font-monospace"
+                        class="form-control gtc-control font-monospace"
                         :placeholder="identificationPlaceholder"
                         :maxlength="isCedulaType ? 10 : undefined"
                         :inputmode="isCedulaType ? 'numeric' : 'text'"
@@ -803,7 +753,7 @@
                       />
                       <button
                         type="button"
-                        class="btn btn-primary d-inline-flex align-items-center gap-1 px-3"
+                        class="btn btn-outline-secondary d-inline-flex align-items-center gap-1 px-3 flex-shrink-0"
                         :disabled="consultandoCedula || !formData.identification"
                         @click="consultarCedulaRegistroCivil"
                         title="Consultar por Cédula"
@@ -817,57 +767,57 @@
 
                   <!-- El código secuencial JUG-XXXXX se genera automáticamente en el backend al registrar -->
                   <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Fecha de Nacimiento *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Fecha de Nacimiento *</label>
                     <input
                       v-model="formData.birthDate"
                       type="date"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       required
                       @change="onBirthDateChange"
                     />
                   </div>
 
                   <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Nombres *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Nombres *</label>
                     <input
                       v-model="formData.name"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Nombres completos"
                       required
                     />
                   </div>
 
                   <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Apellidos *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Apellidos *</label>
                     <input
                       v-model="formData.lastName"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Apellidos completos"
                       required
                     />
                   </div>
 
                   <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Teléfono Personal</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Teléfono Personal</label>
                     <input
                       v-model="formData.phone"
                       type="text"
                       inputmode="numeric"
                       maxlength="12"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Ej. 0991234567"
                       @input="onlyDigitsInput($event, 'phone')"
                     />
                   </div>
 
                   <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Correo Electrónico</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Correo Electrónico</label>
                     <input
                       v-model="formData.email"
                       type="email"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       :class="{ 'is-invalid': isPlayerEmailInvalid }"
                       placeholder="futbolista@ejemplo.com"
                     />
@@ -875,41 +825,41 @@
                   </div>
 
                   <div class="col-md-8">
-                    <label class="form-label text-secondary small fw-semibold">Dirección</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Dirección</label>
                     <input
                       v-model="formData.address"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Dirección domiciliaria (calle principal, secundaria, sector)"
                     />
                   </div>
 
                   <div class="col-md-6">
-                    <label class="form-label text-secondary small fw-semibold">Contacto de Emergencia</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Contacto de Emergencia</label>
                     <input
                       v-model="formData.emergencyContactName"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Nombre del familiar o contacto"
                     />
                   </div>
 
                   <div class="col-md-6">
-                    <label class="form-label text-secondary small fw-semibold">Teléfono de Emergencia</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Teléfono de Emergencia</label>
                     <input
                       v-model="formData.emergencyContactPhone"
                       type="text"
                       inputmode="numeric"
                       maxlength="12"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Teléfono del contacto de emergencia"
                       @input="onlyDigitsInput($event, 'emergencyContactPhone')"
                     />
                   </div>
 
                   <div class="col-md-3">
-                    <label class="form-label text-secondary small fw-semibold">Tipo de Sangre</label>
-                    <select v-model="formData.bloodType" class="form-select bg-dark border-secondary-subtle text-white">
+                    <label class="form-label gtc-text-secondary small fw-semibold">Tipo de Sangre</label>
+                    <select v-model="formData.bloodType" class="form-select gtc-control">
                       <option value="">-- Seleccionar --</option>
                       <option value="O+">O Positivo (O+)</option>
                       <option value="O-">O Negativo (O-)</option>
@@ -923,8 +873,8 @@
                   </div>
 
                   <div class="col-md-3">
-                    <label class="form-label text-secondary small fw-semibold">Clasificación de Futbolista</label>
-                    <select v-model="formData.playerClassificationId" class="form-select bg-dark border-secondary-subtle text-white">
+                    <label class="form-label gtc-text-secondary small fw-semibold">Clasificación de Futbolista</label>
+                    <select v-model="formData.playerClassificationId" class="form-select gtc-control">
                       <option value="">-- Seleccionar Clasificación --</option>
                       <option v-for="c in classificationsList" :key="c.id" :value="c.id">
                         {{ c.description }} {{ c.code ? '(' + c.code + ')' : '' }}
@@ -933,8 +883,8 @@
                   </div>
 
                   <div class="col-md-3">
-                    <label class="form-label text-secondary small fw-semibold">Posición / Demarcación en Campo</label>
-                    <select v-model="formData.demarcationId" class="form-select bg-dark border-secondary-subtle text-white">
+                    <label class="form-label gtc-text-secondary small fw-semibold">Posición / Demarcación en Campo</label>
+                    <select v-model="formData.demarcationId" class="form-select gtc-control">
                       <option value="">-- Seleccionar Demarcación --</option>
                       <option v-for="d in demarcationsList" :key="d.id" :value="d.id">
                         {{ d.name }} ({{ d.code }})
@@ -943,8 +893,8 @@
                   </div>
 
                   <div class="col-md-3">
-                    <label class="form-label text-secondary small fw-semibold">Pie Dominante</label>
-                    <select v-model="formData.dominantFoot" class="form-select bg-dark border-secondary-subtle text-white">
+                    <label class="form-label gtc-text-secondary small fw-semibold">Pie Dominante</label>
+                    <select v-model="formData.dominantFoot" class="form-select gtc-control">
                       <option value="RIGHT">Diestro (Derecho)</option>
                       <option value="LEFT">Zurdo (Izquierdo)</option>
                       <option value="BOTH">Ambidiestro</option>
@@ -952,10 +902,10 @@
                   </div>
 
                   <div v-if="computedPlayerAge" class="col-12">
-                    <div class="alert alert-info py-2 px-3 mb-0 rounded-3 border-0 bg-info-subtle text-info-emphasis d-flex align-items-center gap-2">
-                      <iconify-icon icon="solar:cake-bold-duotone" class="fs-4 text-info"></iconify-icon>
+                    <div class="py-2 px-3 mb-0 rounded-3 border d-flex align-items-center gap-2" style="background: var(--bg-surface); border-color: var(--border-subtle) !important; color: var(--text-secondary);">
+                      <iconify-icon icon="solar:cake-bold-duotone" class="fs-4 text-primary"></iconify-icon>
                       <span class="small">
-                        Edad calculada: <strong>{{ computedPlayerAge.years }} años</strong> (en meses: <strong>{{ computedPlayerAge.months }} meses</strong> acumulados)
+                        Edad calculada: <strong style="color: var(--text-primary);">{{ computedPlayerAge.years }} años</strong> (en meses: <strong style="color: var(--text-primary);">{{ computedPlayerAge.months }} meses</strong> acumulados)
                       </span>
                     </div>
                   </div>
@@ -964,21 +914,21 @@
                 <!-- FORMULARIO 1: GREMIOS ARBITRALES -->
                 <div v-else-if="tab === 'referee_guilds'" class="row g-3">
                   <div class="col-12">
-                    <label class="form-label text-secondary small fw-semibold">Descripción o Nombre del Gremio / Núcleo *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Descripción o Nombre del Gremio / Núcleo *</label>
                     <input
                       v-model="formData.description"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Ej. Asociación de Árbitros de Pichincha"
                       required
                     />
                   </div>
                   <div class="col-12">
-                    <label class="form-label text-secondary small fw-semibold">Siglas o Abreviatura</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Siglas o Abreviatura</label>
                     <input
                       v-model="formData.acronyms"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white text-uppercase font-monospace"
+                      class="form-control gtc-control text-uppercase font-monospace"
                       placeholder="Ej. AAP, NAC"
                     />
                   </div>
@@ -987,18 +937,18 @@
                 <!-- FORMULARIO 2: PADRÓN GLOBAL DE ÁRBITROS -->
                 <div v-else-if="tab === 'global_referees'" class="row g-3">
                   <div class="col-md-6">
-                    <label class="form-label text-secondary small fw-semibold">Número de Documento / Cédula *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Número de Documento / Cédula *</label>
                     <input
                       v-model="formData.identification"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white font-monospace"
+                      class="form-control gtc-control font-monospace"
                       placeholder="Cédula o pasaporte"
                       required
                     />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary small fw-semibold">Gremio o Núcleo Arbitral</label>
-                    <select v-model="formData.guildId" class="form-select bg-dark border-secondary-subtle text-white">
+                    <label class="form-label gtc-text-secondary small fw-semibold">Gremio o Núcleo Arbitral</label>
+                    <select v-model="formData.guildId" class="form-select gtc-control">
                       <option value="">-- Sin gremio (Independiente) --</option>
                       <option v-for="g in guildsList" :key="g.id" :value="g.id">
                         {{ g.description }} {{ g.acronyms ? '(' + g.acronyms + ')' : '' }}
@@ -1006,40 +956,40 @@
                     </select>
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary small fw-semibold">Nombres *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Nombres *</label>
                     <input
                       v-model="formData.name"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Nombres del árbitro"
                       required
                     />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary small fw-semibold">Apellidos *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Apellidos *</label>
                     <input
                       v-model="formData.lastName"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Apellidos del árbitro"
                       required
                     />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary small fw-semibold">Teléfono Personal</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Teléfono Personal</label>
                     <input
                       v-model="formData.phone"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Ej. 0991234567"
                     />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary small fw-semibold">Correo Electrónico</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Correo Electrónico</label>
                     <input
                       v-model="formData.email"
                       type="email"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="arbitro@ejemplo.com"
                     />
                   </div>
@@ -1048,30 +998,30 @@
                 <!-- FORMULARIO 3: CLASIFICACIÓN DE FUTBOLISTAS -->
                 <div v-else-if="tab === 'player_classifications'" class="row g-3">
                   <div class="col-12">
-                    <label class="form-label text-secondary small fw-semibold">Descripción / Nombre de Clasificación *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Descripción / Nombre de Clasificación *</label>
                     <input
                       v-model="formData.description"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Ej. Juvenil, Nativo, Foráneo, Extranjero"
                       required
                     />
                   </div>
                   <div class="col-12">
-                    <label class="form-label text-secondary small fw-semibold">Código Abreviado</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Código Abreviado</label>
                     <input
                       v-model="formData.code"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white text-uppercase font-monospace"
+                      class="form-control gtc-control text-uppercase font-monospace"
                       placeholder="Ej. JUV, NAT, FOR"
                     />
                   </div>
                   <div class="col-12">
-                    <label class="form-label text-secondary small fw-semibold">Observaciones / Reglamento</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Observaciones / Reglamento</label>
                     <textarea
                       v-model="formData.observation"
                       rows="2"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Notas o condiciones de esta clasificación..."
                     ></textarea>
                   </div>
@@ -1080,28 +1030,28 @@
                 <!-- FORMULARIO 4: DEMARCACIONES -->
                 <div v-else-if="tab === 'demarcations'" class="row g-3">
                   <div class="col-md-6">
-                    <label class="form-label text-secondary small fw-semibold">Nombre de la Demarcación *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Nombre de la Demarcación *</label>
                     <input
                       v-model="formData.name"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Ej. Delantero Centro"
                       required
                     />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary small fw-semibold">Código Único *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Código Único *</label>
                     <input
                       v-model="formData.code"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white text-uppercase font-monospace"
+                      class="form-control gtc-control text-uppercase font-monospace"
                       placeholder="Ej. DEL, ARQ, DEF"
                       required
                     />
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label text-secondary small fw-semibold">Zona de Juego *</label>
-                    <select v-model="formData.zone" class="form-select bg-dark border-secondary-subtle text-white" required>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Zona de Juego *</label>
+                    <select v-model="formData.zone" class="form-select gtc-control" required>
                       <option value="GOALKEEPER">Portero / Arquero</option>
                       <option value="DEFENDER">Defensa</option>
                       <option value="MIDFIELDER">Mediocampista / Volante</option>
@@ -1109,21 +1059,21 @@
                     </select>
                   </div>
                   <div class="col-md-3">
-                    <label class="form-label text-secondary small fw-semibold">Límite Máx. x Equipo</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Límite Máx. x Equipo</label>
                     <input
                       v-model.number="formData.maxPlayers"
                       type="number"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="0 = Sin límite"
                       min="0"
                     />
                   </div>
                   <div class="col-md-3">
-                    <label class="form-label text-secondary small fw-semibold">Orden</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Orden</label>
                     <input
                       v-model.number="formData.order"
                       type="number"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="1"
                       min="1"
                     />
@@ -1133,43 +1083,43 @@
                 <!-- FORMULARIO 5: FORMATOS DE DISPUTA -->
                 <div v-else-if="tab === 'stage_formats'" class="row g-3">
                   <div class="col-md-8">
-                    <label class="form-label text-secondary small fw-semibold">Nombre del Formato de Disputa *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Nombre del Formato de Disputa *</label>
                     <input
                       v-model="formData.name"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       placeholder="Ej. Todos contra Todos (1 Sola Vuelta), Cuartos y Semis Ida y Vuelta..."
                       required
                     />
                   </div>
                   <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Código Único</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Código Único</label>
                     <input
                       v-model="formData.code"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white font-monospace text-uppercase"
+                      class="form-control gtc-control font-monospace text-uppercase"
                       placeholder="Autogenerado ej. FMT-001"
                       :readonly="isEditing"
                     />
                   </div>
                   <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Tipo Principal de Competencia *</label>
-                    <select v-model="formData.formatType" class="form-select bg-dark border-secondary-subtle text-white" required>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Tipo Principal de Competencia *</label>
+                    <select v-model="formData.formatType" class="form-select gtc-control" required>
                       <option value="EVERYONE_AGAINST_EVERYONE">⚽ Todos contra Todos (Liga Regular)</option>
                       <option value="DIRECT_ELIMINATION">🏆 Eliminación Directa (Play-offs / Llaves)</option>
                       <option value="DOUBLE_ELIMINATION">🔄 Doble Eliminación</option>
                     </select>
                   </div>
                   <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Vueltas / Modalidad *</label>
-                    <select v-model.number="formData.defaultLaps" class="form-select bg-dark border-secondary-subtle text-white" required>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Vueltas / Modalidad *</label>
+                    <select v-model.number="formData.defaultLaps" class="form-select gtc-control" required>
                       <option :value="1">1 Sola Vuelta (Partido Único)</option>
                       <option :value="2">2 Vueltas (Ida y Vuelta)</option>
                     </select>
                   </div>
                   <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Criterio de Desempate</label>
-                    <select v-model="formData.defaultTieBreaker" class="form-select bg-dark border-secondary-subtle text-white">
+                    <label class="form-label gtc-text-secondary small fw-semibold">Criterio de Desempate</label>
+                    <select v-model="formData.defaultTieBreaker" class="form-select gtc-control">
                       <option value="PENALTIES">Tiros Penales Directos (Ecuador)</option>
                       <option value="SPORTING_ADVANTAGE">Ventaja Deportiva (Mejor en Tabla)</option>
                       <option value="EXTRA_TIME_PENALTIES">Tiempo Extra + Penales</option>
@@ -1179,7 +1129,7 @@
                   <div class="col-md-6">
                     <div class="form-check form-switch mt-2">
                       <input class="form-check-input" type="checkbox" v-model="formData.requiresGroups" id="fmt_requires_groups" />
-                      <label class="form-check-label text-white fw-semibold small ms-2" for="fmt_requires_groups">
+                      <label class="form-check-label gtc-text-primary fw-semibold small ms-2" for="fmt_requires_groups">
                         Requiere división por Grupos / Series (Serie A, Serie B...)
                       </label>
                     </div>
@@ -1187,16 +1137,16 @@
                   <div v-if="isEditing" class="col-md-6">
                     <div class="form-check form-switch mt-2">
                       <input class="form-check-input" type="checkbox" v-model="formData.isActive" id="fmt_is_active" />
-                      <label class="form-check-label text-white fw-semibold small ms-2" for="fmt_is_active">
+                      <label class="form-check-label gtc-text-primary fw-semibold small ms-2" for="fmt_is_active">
                         {{ formData.isActive ? 'Formato Habilitado / Activo' : 'Formato Deshabilitado / Inactivo' }}
                       </label>
                     </div>
                   </div>
                   <div class="col-12">
-                    <label class="form-label text-secondary small fw-semibold">Descripción / Observaciones</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Descripción / Observaciones</label>
                     <textarea
                       v-model="formData.description"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       rows="2"
                       placeholder="Reglas o detalles de cómo se disputa este formato en el torneo..."
                     ></textarea>
@@ -1206,40 +1156,40 @@
                 <!-- FORMULARIO 6: TIPOS DE COMPETENCIA, VUELTAS Y CRITERIOS DE DESEMPATE -->
                 <div v-else-if="['competition_types', 'competition_laps', 'tie_breaker_criteria'].includes(tab)" class="row g-3">
                   <div :class="tab === 'competition_laps' ? 'col-md-6' : 'col-md-8'">
-                    <label class="form-label text-secondary small fw-semibold">Descripción / Nombre *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Descripción / Nombre *</label>
                     <input
                       v-model="formData.description"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       :placeholder="tab === 'competition_types' ? 'Ej. Todos contra Todos (Liga)' : tab === 'competition_laps' ? 'Ej. Ida y Vuelta (2 Vueltas)' : 'Ej. Gol Diferencia (GD)'"
                       required
                     />
                   </div>
                   <div class="col-md-3" v-if="tab === 'competition_laps'">
-                    <label class="form-label text-secondary small fw-semibold">Número de Vueltas *</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Número de Vueltas *</label>
                     <input
                       v-model.number="formData.numberOfLaps"
                       type="number"
                       min="1"
-                      class="form-control bg-dark border-secondary-subtle text-white font-monospace text-center"
+                      class="form-control gtc-control font-monospace text-center"
                       placeholder="1"
                       required
                     />
                   </div>
                   <div :class="tab === 'competition_laps' ? 'col-md-3' : 'col-md-4'">
-                    <label class="form-label text-secondary small fw-semibold">Código / Siglas</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Código / Siglas</label>
                     <input
                       v-model="formData.code"
                       type="text"
-                      class="form-control bg-dark border-secondary-subtle text-white font-monospace text-uppercase"
+                      class="form-control gtc-control font-monospace text-uppercase"
                       placeholder="Ej. TODOS_VS_TODOS, GOL_DIF"
                     />
                   </div>
                   <div class="col-12">
-                    <label class="form-label text-secondary small fw-semibold">Observación / Regla Reglamentaria</label>
+                    <label class="form-label gtc-text-secondary small fw-semibold">Observación / Regla Reglamentaria</label>
                     <textarea
                       v-model="formData.observation"
-                      class="form-control bg-dark border-secondary-subtle text-white"
+                      class="form-control gtc-control"
                       rows="3"
                       placeholder="Detalle o descripción explicativa de esta opción reglamentaria..."
                     ></textarea>
@@ -1247,26 +1197,18 @@
                   <div v-if="isEditing" class="col-12">
                     <div class="form-check form-switch mt-1">
                       <input class="form-check-input" type="checkbox" v-model="formData.isActive" id="cat_is_active" />
-                      <label class="form-check-label text-white fw-semibold small ms-2" for="cat_is_active">
+                      <label class="form-check-label gtc-text-primary fw-semibold small ms-2" for="cat_is_active">
                         {{ formData.isActive ? 'Registro Habilitado / Activo' : 'Registro Deshabilitado / Inactivo' }}
                       </label>
                     </div>
                   </div>
                 </div>
           </div>
+          </fieldset>
 
-          <!-- Estilo de botones de plantilla (solo Futbolistas, para probar) -->
-          <div v-if="tab === 'global_players'" class="border-top pt-3 mt-3 pb-4 px-4 d-flex align-items-center justify-content-end gap-3">
-            <button type="button" class="btn bg-danger-subtle text-danger" @click="closeModal">Cancelar</button>
-            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" :disabled="saving || uploadingPhoto">
-              <span v-if="saving" class="spinner-grow spinner-grow-sm text-white" role="status"></span>
-              {{ isEditing ? 'Guardar Cambios' : 'Registrar' }}
-            </button>
-          </div>
-
-          <div v-else class="form-page-footer">
-            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="closeModal">Cancelar</button>
-            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold d-flex align-items-center gap-2" :disabled="saving || uploadingPhoto">
+          <div v-if="!isReadOnly" class="form-actions-bar">
+            <button type="button" class="btn btn-outline-secondary" @click="closeModal">Cancelar</button>
+            <button type="submit" class="btn btn-primary fw-semibold d-flex align-items-center gap-2" :disabled="saving || uploadingPhoto">
               <span v-if="saving" class="spinner-grow spinner-grow-sm text-white" role="status"></span>
               <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
               <span>{{ isEditing ? 'Guardar Cambios' : `Registrar ${currentMeta.entityName}` }}</span>
@@ -1284,6 +1226,8 @@ import { CampeonatoApi, uploadPlayerPhoto } from '@/services/campeonato.service'
 import { compressImageToWebP } from '@/utils/image-processor';
 import { toast } from '@/utils/toastr';
 import AppSelect2 from '@/components/common/AppSelect2.vue';
+import FormHeader from '@/components/common/FormHeader.vue';
+import ActionMenu from '@/components/common/ActionMenu.vue';
 
 const playerDocumentTypeOptions = [
   { value: '05', label: 'Cédula de Identidad (05)' },
@@ -1326,6 +1270,7 @@ watch(showModal, (val) => {
   emit('update:formOpen', val);
 });
 const isEditing = ref(false);
+const isReadOnly = ref(false);
 const editingId = ref<number | null>(null);
 const formData = ref<Record<string, any>>({});
 
@@ -1637,6 +1582,7 @@ const onSearchInput = () => {
 };
 
 const openCreateModal = async () => {
+  isReadOnly.value = false;
   isEditing.value = false;
   editingId.value = null;
 
@@ -1700,9 +1646,7 @@ const openCreateModal = async () => {
   showModal.value = true;
 };
 
-const openEditModal = (item: any) => {
-  isEditing.value = true;
-  editingId.value = item.id;
+const populateFormForItem = (item: any) => {
   formData.value = { ...item };
   if (props.tab === 'global_players') {
     if (!formData.value.documentType) {
@@ -1717,12 +1661,28 @@ const openEditModal = (item: any) => {
       }
     }
   }
+};
+
+const openViewModal = (item: any) => {
+  isReadOnly.value = true;
+  isEditing.value = true;
+  editingId.value = item.id;
+  populateFormForItem(item);
+  showModal.value = true;
+};
+
+const openEditModal = (item: any) => {
+  isReadOnly.value = false;
+  isEditing.value = true;
+  editingId.value = item.id;
+  populateFormForItem(item);
   showModal.value = true;
 };
 
 const closeModal = () => {
   showModal.value = false;
   formData.value = {};
+  isReadOnly.value = false;
   isEditing.value = false;
   editingId.value = null;
 };
@@ -1925,19 +1885,88 @@ onMounted(() => {
 
 <style scoped>
 .bg-navy-card {
-  background: var(--bg-surface);
-  color: var(--bs-body-color);
-}
-
-[data-bs-theme="dark"] .bg-navy-card {
-  background-color: var(--bg-surface) !important;
-}
-
-[data-bs-theme="light"] .bg-navy-card {
-  background-color: var(--bg-surface) !important;
+  background: var(--bg-surface) !important;
   border: 1px solid var(--border-subtle) !important;
-  box-shadow: 0 4px 20px var(--bg-surface-hover) !important;
+  box-shadow: none !important;
+  color: var(--text-primary) !important;
+}
+
+.gtc-text-primary {
+  color: var(--text-primary) !important;
+}
+
+.gtc-text-secondary {
   color: var(--text-secondary) !important;
+}
+
+.gtc-neutral-badge {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.gtc-subcard {
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+.gtc-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.gtc-search-wrap {
+  position: relative;
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+}
+
+.gtc-search-icon {
+  position: absolute;
+  left: 11px;
+  font-size: 1rem;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.gtc-search-input {
+  width: 100%;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--bg-input, var(--bg-app));
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  padding: 0 12px 0 34px;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gtc-search-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.gtc-control {
+  background-color: var(--bg-input, var(--bg-app)) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+  border-radius: 8px !important;
+}
+
+.gtc-control:focus {
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 3px var(--color-primary-soft) !important;
 }
 
 .cursor-pointer {

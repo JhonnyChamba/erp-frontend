@@ -16,7 +16,7 @@
           class="btn crud-btn-new"
           @click="openCreateForm"
         >
-          <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+          <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
           <span>Nueva Orden de Trabajo</span>
         </button>
       </div>
@@ -252,53 +252,38 @@
 
               <!-- Acciones (Spike UI Dropdown) -->
               <td class="text-center pe-4">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <!-- Imprimir Ticket -->
-                    <li>
-                      <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTicketModal(order)">
-                        <iconify-icon icon="solar:printer-line-duotone" class="fs-5 text-primary"></iconify-icon>
-                        <span>Imprimir Ticket / Orden</span>
-                      </a>
-                    </li>
-
-                    <!-- Cambiar Estado Rápido -->
-                    <li>
-                      <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="javascript:void(0)" @click="openStatusModal(order)">
-                        <iconify-icon icon="solar:refresh-line-duotone" class="fs-5 text-info"></iconify-icon>
-                        <span>Cambiar Estado</span>
-                      </a>
-                    </li>
-
-                    <li><hr class="dropdown-divider"></li>
-
-                    <!-- Editar Orden -->
-                    <li>
-                      <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="javascript:void(0)" @click="openEditForm(order)">
-                        <iconify-icon icon="solar:pen-2-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar Orden</span>
-                      </a>
-                    </li>
-
-                    <!-- Eliminar -->
-                    <li>
-                      <a class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger" href="javascript:void(0)" @click="confirmDelete(order)">
-                        <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                        <span>Eliminar Orden</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu
+                  :items="[
+                    {
+                      label: 'Ver Detalle',
+                      icon: 'solar:eye-line-duotone',
+                      onClick: () => openViewForm(order),
+                    },
+                    {
+                      label: 'Imprimir Ticket / Orden',
+                      icon: 'solar:printer-line-duotone',
+                      onClick: () => openTicketModal(order),
+                    },
+                    {
+                      label: 'Cambiar Estado',
+                      icon: 'solar:refresh-line-duotone',
+                      onClick: () => openStatusModal(order),
+                    },
+                    { divider: true },
+                    {
+                      label: 'Editar Orden',
+                      icon: 'solar:pen-2-line-duotone',
+                      onClick: () => openEditForm(order),
+                    },
+                    {
+                      label: 'Eliminar Orden',
+                      icon: 'solar:trash-bin-trash-line-duotone',
+                      iconClass: 'text-danger',
+                      itemClass: 'text-danger',
+                      onClick: () => confirmDelete(order),
+                    },
+                  ]"
+                />
               </td>
             </tr>
           </tbody>
@@ -310,36 +295,27 @@
     <!-- ============================================================== -->
     <!-- 5. FORMULARIO EN PÁGINA (100% ANCHO, NO MODAL, FLUJO COMPLETO) -->
     <!-- ============================================================== -->
-    <div v-if="isFormOpen" id="form-page" class="form-page w-100 mt-2">
+    <div v-if="isFormOpen" id="form-page" class="form-page w-100 mt-2" :class="{ 'is-readonly': isReadOnly }">
       <div class="form-page-card w-100 shadow-sm border border-secondary-subtle">
-        
-        <!-- Cabecera del Formulario -->
-        <div class="modal-header-custom d-flex justify-content-between align-items-center p-3 px-4 border-bottom border-dark-subtle app-modal-header">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
-                {{ isEditing ? 'ORDEN: ' + form.order_number : 'NUEVA RECEPCIÓN' }}
-              </span>
-              <span class="text-muted small">Servicio Técnico Electrónico</span>
-            </div>
-            <h4 class="text-body-emphasis fw-bold mb-0">
-              {{ isEditing ? 'Editar Orden de Trabajo #' + form.order_number : 'Registrar Nueva Orden de Servicio Técnico' }}
-            </h4>
-          </div>
-          <!-- Botón Volver al Listado -->
-          <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-1 shadow-sm" @click="closeForm">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-            <span>Volver al Listado</span>
-          </button>
+        <div class="p-4 pb-0">
+          <FormHeader
+            :badge="isEditing || isReadOnly ? 'ORDEN: ' + form.order_number : 'NUEVA RECEPCIÓN'"
+            :title="isReadOnly ? 'Detalle de Orden de Trabajo #' + form.order_number : isEditing ? 'Editar Orden de Trabajo #' + form.order_number : 'Registrar Nueva Orden de Servicio Técnico'"
+            subtitle="Servicio Técnico Electrónico"
+            :is-read-only="isReadOnly"
+            back-label="Volver al Listado"
+            @back="closeForm"
+          />
         </div>
 
         <!-- Cuerpo del Formulario 100% Ancho -->
         <form @submit.prevent="submitForm" class="p-4">
+          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
           <div class="row g-4">
             
             <!-- SECCIÓN 1: DATOS DE RECEPCIÓN Y CLIENTE -->
             <div class="col-12">
-              <div class="p-3 rounded-3 bg-body-tertiary border border-secondary-subtle">
+              <div class="pb-1">
                 <div class="d-flex align-items-center gap-2 mb-3">
                   <iconify-icon icon="solar:user-hand-up-bold-duotone" class="fs-4 text-primary"></iconify-icon>
                   <h5 class="fw-bold mb-0 text-body-emphasis">1. Datos del Cliente & Recepción</h5>
@@ -457,7 +433,7 @@
 
             <!-- SECCIÓN 2: DATOS DEL EQUIPO ELECTRÓNICO -->
             <div class="col-12">
-              <div class="p-3 rounded-3 bg-body-tertiary border border-secondary-subtle">
+              <div class="pt-3 border-top">
                 <div class="d-flex align-items-center gap-2 mb-3">
                   <iconify-icon icon="solar:devices-bold-duotone" class="fs-4 text-warning"></iconify-icon>
                   <h5 class="fw-bold mb-0 text-body-emphasis">2. Datos del Dispositivo o Equipo Electrónico</h5>
@@ -567,7 +543,7 @@
 
             <!-- SECCIÓN 3: FALLA Y DIAGNÓSTICO -->
             <div class="col-12">
-              <div class="p-3 rounded-3 bg-body-tertiary border border-secondary-subtle">
+              <div class="pt-3 border-top">
                 <div class="d-flex align-items-center gap-2 mb-3">
                   <iconify-icon icon="solar:danger-circle-bold-duotone" class="fs-4 text-danger"></iconify-icon>
                   <h5 class="fw-bold mb-0 text-body-emphasis">3. Falla Reportada por el Cliente & Diagnóstico Técnico</h5>
@@ -602,7 +578,7 @@
 
             <!-- SECCIÓN 4: REPUESTOS, MATERIALES Y MANO DE OBRA -->
             <div class="col-12">
-              <div class="p-3 rounded-3 bg-body-tertiary border border-secondary-subtle">
+              <div class="pt-3 border-top">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                   <div class="d-flex align-items-center gap-2">
                     <iconify-icon icon="solar:box-bold-duotone" class="fs-4 text-info"></iconify-icon>
@@ -610,15 +586,15 @@
                   </div>
                   <button
                     type="button"
-                    class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+                    class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1"
                     @click="addItemRow"
                   >
-                    <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
-                    <span>+ Agregar Ítem</span>
+                    <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
+                    <span>Agregar Ítem</span>
                   </button>
                 </div>
 
-                <div class="table-responsive">
+                <div class="table-responsive table-scroll-mobile">
                   <table class="table table-bordered table-sm align-middle mb-0 app-table">
                     <thead class="table-light">
                       <tr>
@@ -729,7 +705,7 @@
 
             <!-- SECCIÓN 5: LIQUIDACIÓN ECONÓMICA Y CONDICIONES -->
             <div class="col-12">
-              <div class="p-3 rounded-3 bg-body-tertiary border border-secondary-subtle">
+              <div class="pt-3 border-top">
                 <div class="row g-4 align-items-center">
                   <!-- Notas y Términos de Garantía -->
                   <div class="col-lg-6 col-12">
@@ -794,7 +770,7 @@
 
                       <div class="d-flex justify-content-between mb-3 border-top pt-2">
                         <span class="fw-bold fs-4 text-body-emphasis">TOTAL DE LA ORDEN:</span>
-                        <span class="fw-bold fs-4 text-success">${{ calculatedTotal.toFixed(2) }}</span>
+                        <span class="fw-bold fs-4" style="color: var(--text-primary);">${{ calculatedTotal.toFixed(2) }}</span>
                       </div>
 
                       <div class="d-flex justify-content-between mb-2">
@@ -822,17 +798,18 @@
               </div>
             </div>
 
-            <!-- BOTONES DE PIE DE FORMULARIO -->
-            <div class="col-12 text-end border-top pt-3 d-flex justify-content-end gap-2">
-              <button type="button" class="btn btn-outline-secondary px-4 py-2" @click="closeForm">
-                Cancelar
-              </button>
-              <button type="submit" class="btn btn-primary px-4 py-2 fw-bold d-inline-flex align-items-center gap-2" :disabled="saving">
-                <span v-if="saving" class="spinner-border spinner-border-sm" role="status"></span>
-                <span>{{ isEditing ? 'Guardar Cambios' : 'Registrar Orden de Trabajo' }}</span>
-              </button>
-            </div>
+          </div>
+          </fieldset>
 
+          <!-- BOTONES DE PIE DE FORMULARIO -->
+          <div class="form-actions-bar">
+            <button type="button" class="btn btn-outline-secondary" @click="closeForm">
+              {{ isReadOnly ? 'Volver' : 'Cancelar' }}
+            </button>
+            <button v-if="!isReadOnly" type="submit" class="btn btn-primary fw-bold d-inline-flex align-items-center gap-2" :disabled="saving">
+              <span v-if="saving" class="spinner-border spinner-border-sm" role="status"></span>
+              <span>{{ isEditing ? 'Guardar Cambios' : 'Registrar Orden de Trabajo' }}</span>
+            </button>
           </div>
         </form>
 
@@ -994,6 +971,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import AppSelect2, { type Select2Option } from '@/components/common/AppSelect2.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import FormHeader from '@/components/common/FormHeader.vue';
+import ActionMenu from '@/components/common/ActionMenu.vue';
 import { toast } from '@/utils/toastr';
 import { useAuthStore } from '@/stores/auth.store';
 import {
@@ -1034,6 +1013,7 @@ const loading = ref(false);
 const saving = ref(false);
 const isFormOpen = ref(false);
 const isEditing = ref(false);
+const isReadOnly = ref(false);
 const editingId = ref<number | null>(null);
 
 const orders = ref<WorkOrder[]>([]);
@@ -1331,6 +1311,7 @@ const loadAuxiliaryData = async () => {
 // Form Actions
 const openCreateForm = async () => {
   isEditing.value = false;
+  isReadOnly.value = false;
   editingId.value = null;
   form.value = initialForm();
 
@@ -1352,6 +1333,7 @@ const openCreateForm = async () => {
 };
 
 const openEditForm = async (order: WorkOrder) => {
+  isReadOnly.value = false;
   try {
     const detail = await technicalServiceService.getById(order.id);
     isEditing.value = true;
@@ -1403,13 +1385,20 @@ const openEditForm = async (order: WorkOrder) => {
   }
 };
 
+const openViewForm = async (order: WorkOrder) => {
+  await openEditForm(order);
+  isReadOnly.value = true;
+};
+
 const closeForm = () => {
   isFormOpen.value = false;
   isEditing.value = false;
+  isReadOnly.value = false;
   editingId.value = null;
 };
 
 const submitForm = async () => {
+  if (isReadOnly.value) return;
   // El backend exige un cliente registrado (customerId obligatorio).
   if (!form.value.customer_id) {
     toast.warning('Por favor seleccione un cliente registrado');

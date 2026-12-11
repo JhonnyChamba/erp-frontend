@@ -53,17 +53,6 @@ const selectCardStyle = (style: CardStyle) => {
 </script>
 
 <template>
-  <!-- BOTÓN FLOTANTE ESTILO SPIKE ADMIN -->
-  <button
-    class="btn btn-primary p-3 rounded-circle d-flex align-items-center justify-content-center customizer-btn shadow-lg"
-    type="button"
-    @click="openDrawer"
-    title="Personalizar apariencia"
-    aria-label="Abrir configuración de apariencia"
-  >
-    <iconify-icon icon="solar:settings-bold-duotone" class="fs-6"></iconify-icon>
-  </button>
-
   <!-- TELÓN DE FONDO (BACKDROP) -->
   <div
     v-if="isOpen"
