@@ -1,187 +1,186 @@
 <template>
-  <div class="crud-page appointment-schedules-page">
-    <!-- SELECCIÓN DE ESPECIALISTA -->
-    <div class="crud-card mb-3">
-      <div class="crud-card-header">
-        <div>
-          <h5 class="crud-card-title">
-            <iconify-icon icon="solar:clock-circle-line-duotone" class="fs-5"></iconify-icon>
-            <span>Horarios & Disponibilidad de Especialistas</span>
-          </h5>
-          <small class="crud-card-subtitle">Configura días laborables, turnos de atención y horas de almuerzo</small>
-        </div>
-        <button class="btn crud-btn-new" :disabled="saving || !selectedEmployeeId" @click="saveSchedules()">
-          <iconify-icon icon="solar:diskette-bold" class="fs-5"></iconify-icon>
+  <div class="w-full space-y-4">
+    <PageHeader
+      title="Horarios & Disponibilidad de Especialistas"
+      subtitle="Configura días laborables, turnos de atención y horas de almuerzo"
+    >
+      <template #actions>
+        <Button
+          :loading="saving"
+          :disabled="saving || !selectedEmployeeId"
+          @click="saveSchedules"
+        >
+          <Save class="h-4 w-4" />
           <span>{{ saving ? 'Guardando...' : 'Guardar Horarios' }}</span>
-        </button>
-      </div>
+        </Button>
+      </template>
+    </PageHeader>
 
-      <div class="row align-items-center">
-        <div class="col-md-5">
-          <label class="form-label fw-semibold mb-1">Seleccionar Colaborador / Especialista</label>
-          <p class="text-secondary fs-2 mb-0">Elige un colaborador para editar su horario semanal.</p>
+    <Card>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+        <div class="md:col-span-5">
+          <p class="text-sm font-semibold text-ds-text mb-0.5">
+            Seleccionar Colaborador / Especialista
+          </p>
+          <p class="text-xs text-ds-text-secondary mb-0">
+            Elige un colaborador para editar su horario semanal.
+          </p>
         </div>
-        <div class="col-md-7">
-          <div class="d-flex align-items-center gap-3">
-            <select v-model="selectedEmployeeId" class="form-select" @change="loadEmployeeSchedule()">
-              <option :value="null" disabled>-- Seleccione un colaborador --</option>
-              <option v-for="emp in specialists" :key="emp.id" :value="emp.id">
-                {{ emp.first_name }} {{ emp.last_name }} - {{ emp.category?.name || 'Spa' }}
-              </option>
-            </select>
-            <button class="btn btn-outline-secondary d-flex align-items-center gap-1 text-nowrap" @click="copyMondayToAll()" :disabled="!selectedEmployeeId">
-              <iconify-icon icon="solar:copy-line-duotone"></iconify-icon>
-              <span>Replicar Lunes a Sábado</span>
-            </button>
+        <div class="md:col-span-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div class="flex-1 min-w-0">
+            <Select
+              v-model="selectedEmployeeValue"
+              :options="specialistOptions"
+              placeholder="-- Seleccione un colaborador --"
+              @update:model-value="onSelectSpecialist"
+            />
           </div>
+          <Button
+            variant="outline"
+            :disabled="!selectedEmployeeId"
+            @click="copyMondayToAll"
+          >
+            <Copy class="h-4 w-4" />
+            <span>Replicar Lunes a Sábado</span>
+          </Button>
         </div>
       </div>
-    </div>
+    </Card>
 
-    <!-- TABLA DE CONFIGURACIÓN DÍA POR DÍA -->
-    <div class="card border-0 shadow-sm" v-if="selectedEmployeeId">
-      <div class="card-body p-0">
-        
-        <div v-if="loading" class="text-center py-5">
-          <div class="spinner-border text-primary" role="status"></div>
-          <p class="text-muted mt-2 mb-0">Cargando horario semanal...</p>
-        </div>
+    <Card v-if="selectedEmployeeId" padding="none">
+      <DataTable
+        :columns="scheduleColumns"
+        :items="weekDays"
+        row-key="day_of_week"
+        :loading="loading"
+      >
+        <template #mobile-card="{ item: day }">
+          <div class="space-y-3" :class="!day.active ? 'opacity-70' : ''">
+            <div class="flex items-center justify-between border-b border-ds-border pb-2.5">
+              <div class="flex items-center gap-2 font-semibold text-ds-text">
+                <CalendarCheck v-if="day.active" class="h-4 w-4 text-ds-primary shrink-0" />
+                <CalendarX v-else class="h-4 w-4 text-ds-text-muted shrink-0" />
+                <span>{{ day.name }}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <Badge :variant="day.active ? 'success' : 'neutral'">
+                  {{ day.active ? 'Disponible' : 'Descanso' }}
+                </Badge>
+                <Switch v-model="day.active" />
+              </div>
+            </div>
 
-        <div v-else class="table-responsive">
-          <table class="table table-hover align-middle mb-0 crud-table app-table">
-            <thead class="table-primary">
-              <tr>
-                <th class="ps-4" style="width: 180px;">DÍA DE LA SEMANA</th>
-                <th class="text-center" style="width: 140px;">¿LABORA?</th>
-                <th>HORA INICIO JORNADA</th>
-                <th>HORA FIN JORNADA</th>
-                <th>INICIO RECESO / ALMUERZO</th>
-                <th>FIN RECESO / ALMUERZO</th>
-                <th class="text-end pe-4" style="width: 120px;">ESTADO</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="day in weekDays" :key="day.day_of_week" :class="{ 'bg-light-subtle': !day.active }">
-                
-                <!-- DÍA -->
-                <td class="ps-4 fw-bold text-dark">
-                  <div class="d-flex align-items-center gap-2">
-                    <iconify-icon
-                      :icon="day.active ? 'solar:calendar-check-bold' : 'solar:calendar-cross-bold'"
-                      :class="day.active ? 'text-primary' : 'text-muted'"
-                      class="fs-5"
-                    ></iconify-icon>
-                    <span>{{ day.name }}</span>
-                  </div>
-                </td>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <span class="mb-1 block text-ds-text-secondary">Inicio jornada</span>
+                <Input v-model="day.start_time" type="time" :disabled="!day.active" />
+              </div>
+              <div>
+                <span class="mb-1 block text-ds-text-secondary">Fin jornada</span>
+                <Input v-model="day.end_time" type="time" :disabled="!day.active" />
+              </div>
+              <div>
+                <span class="mb-1 block text-ds-text-secondary">Inicio receso</span>
+                <Input v-model="day.break_start" type="time" :disabled="!day.active" />
+              </div>
+              <div>
+                <span class="mb-1 block text-ds-text-secondary">Fin receso</span>
+                <Input v-model="day.break_end" type="time" :disabled="!day.active" />
+              </div>
+            </div>
+          </div>
+        </template>
 
-                <!-- SWITCH ACTIVO -->
-                <td class="text-center">
-                  <div class="form-check form-switch d-inline-block">
-                    <input
-                      type="checkbox"
-                      class="form-check-input"
-                      v-model="day.active"
-                      role="switch"
-                    />
-                  </div>
-                </td>
+        <template #cell-name="{ item: day }">
+          <div class="flex items-center gap-2 font-semibold text-ds-text whitespace-nowrap">
+            <CalendarCheck v-if="day.active" class="h-4 w-4 text-ds-primary shrink-0" />
+            <CalendarX v-else class="h-4 w-4 text-ds-text-muted shrink-0" />
+            <span>{{ day.name }}</span>
+          </div>
+        </template>
+        <template #cell-active="{ item: day }">
+          <div class="inline-flex justify-center">
+            <Switch v-model="day.active" />
+          </div>
+        </template>
+        <template #cell-start_time="{ item: day }">
+          <div class="w-32">
+            <Input v-model="day.start_time" type="time" :disabled="!day.active" />
+          </div>
+        </template>
+        <template #cell-end_time="{ item: day }">
+          <div class="w-32">
+            <Input v-model="day.end_time" type="time" :disabled="!day.active" />
+          </div>
+        </template>
+        <template #cell-break_start="{ item: day }">
+          <div class="w-32">
+            <Input v-model="day.break_start" type="time" :disabled="!day.active" />
+          </div>
+        </template>
+        <template #cell-break_end="{ item: day }">
+          <div class="w-32">
+            <Input v-model="day.break_end" type="time" :disabled="!day.active" />
+          </div>
+        </template>
+        <template #cell-status="{ item: day }">
+          <Badge :variant="day.active ? 'success' : 'neutral'">
+            {{ day.active ? 'Disponible' : 'Descanso' }}
+          </Badge>
+        </template>
+      </DataTable>
 
-                <!-- HORA INICIO -->
-                <td>
-                  <input
-                    type="time"
-                    v-model="day.start_time"
-                    class="form-control form-control-sm"
-                    :disabled="!day.active"
-                    style="max-width: 140px;"
-                  />
-                </td>
-
-                <!-- HORA FIN -->
-                <td>
-                  <input
-                    type="time"
-                    v-model="day.end_time"
-                    class="form-control form-control-sm"
-                    :disabled="!day.active"
-                    style="max-width: 140px;"
-                  />
-                </td>
-
-                <!-- RECESO INICIO -->
-                <td>
-                  <input
-                    type="time"
-                    v-model="day.break_start"
-                    class="form-control form-control-sm"
-                    :disabled="!day.active"
-                    style="max-width: 140px;"
-                  />
-                </td>
-
-                <!-- RECESO FIN -->
-                <td>
-                  <input
-                    type="time"
-                    v-model="day.break_end"
-                    class="form-control form-control-sm"
-                    :disabled="!day.active"
-                    style="max-width: 140px;"
-                  />
-                </td>
-
-                <!-- ESTADO -->
-                <td class="text-end pe-4">
-                  <span
-                    class="badge px-3 py-1 fs-2"
-                    :class="day.active ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-muted'"
-                  >
-                    {{ day.active ? 'Disponible' : 'Descanso' }}
-                  </span>
-                </td>
-
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="card-footer bg-light-subtle d-flex justify-content-end p-3">
-          <button class="btn btn-primary d-inline-flex align-items-center gap-2" :disabled="saving" @click="saveSchedules()">
-            <iconify-icon icon="solar:diskette-bold" class="fs-5"></iconify-icon>
-            <span>{{ saving ? 'Guardando cambios...' : 'Guardar Configuración Semanal' }}</span>
-          </button>
-        </div>
-
+      <div class="flex justify-end px-5 py-4 border-t border-ds-border">
+        <Button :loading="saving" :disabled="saving" @click="saveSchedules">
+          <Save class="h-4 w-4" />
+          <span>{{ saving ? 'Guardando cambios...' : 'Guardar Configuración Semanal' }}</span>
+        </Button>
       </div>
-    </div>
-
+    </Card>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { appointmentsService } from '@/services/appointments.service';
-import { getEmployees, type EmployeeItem } from '@/services/hr.service';
-import { toast } from '@/utils/toastr';
+import { computed, onMounted, ref } from 'vue'
+import { CalendarCheck, CalendarX, Copy, Save } from 'lucide-vue-next'
+import { appointmentsService } from '@/services/appointments.service'
+import { getEmployees, type EmployeeItem } from '@/services/hr.service'
+import { toastService } from '@/lib/services/toast'
+import Badge from '@/components/ui/Badge.vue'
+import Button from '@/components/ui/Button.vue'
+import Card from '@/components/ui/Card.vue'
+import Input from '@/components/ui/Input.vue'
+import Select, { type SelectOption } from '@/components/ui/Select.vue'
+import DataTable, { type DataTableColumn } from '@/components/ui/DataTable.vue'
+
+const scheduleColumns: DataTableColumn[] = [
+  { key: 'name', label: 'Día de la semana' },
+  { key: 'active', label: '¿Labora?', align: 'center' },
+  { key: 'start_time', label: 'Inicio jornada' },
+  { key: 'end_time', label: 'Fin jornada' },
+  { key: 'break_start', label: 'Inicio receso' },
+  { key: 'break_end', label: 'Fin receso' },
+  { key: 'status', label: 'Estado', align: 'right' },
+]
+import Skeleton from '@/components/ui/Skeleton.vue'
+import Switch from '@/components/ui/Switch.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
 
 interface DayConfig {
-  day_of_week: number;
-  name: string;
-  start_time: string;
-  end_time: string;
-  break_start: string;
-  break_end: string;
-  active: boolean;
+  day_of_week: number
+  name: string
+  start_time: string
+  end_time: string
+  break_start: string
+  break_end: string
+  active: boolean
 }
 
-const loading = ref(false);
-const saving = ref(false);
-const specialists = ref<EmployeeItem[]>([]);
-const selectedEmployeeId = ref<number | null>(null);
-// Especialista cuyo horario está realmente cargado en la tabla. Si la carga falla
-// queda en null y no se permite guardar (se grabaría el horario del anterior).
-const loadedEmployeeId = ref<number | null>(null);
+const loading = ref(false)
+const saving = ref(false)
+const specialists = ref<EmployeeItem[]>([])
+const selectedEmployeeId = ref<number | null>(null)
+const loadedEmployeeId = ref<number | null>(null)
 
 const defaultWeekDays: DayConfig[] = [
   { day_of_week: 1, name: 'Lunes', start_time: '09:00', end_time: '19:00', break_start: '13:00', break_end: '14:00', active: true },
@@ -191,91 +190,113 @@ const defaultWeekDays: DayConfig[] = [
   { day_of_week: 5, name: 'Viernes', start_time: '09:00', end_time: '19:00', break_start: '13:00', break_end: '14:00', active: true },
   { day_of_week: 6, name: 'Sábado', start_time: '09:00', end_time: '18:00', break_start: '13:00', break_end: '14:00', active: true },
   { day_of_week: 0, name: 'Domingo', start_time: '10:00', end_time: '16:00', break_start: '13:00', break_end: '14:00', active: false },
-];
+]
 
-const weekDays = ref<DayConfig[]>(JSON.parse(JSON.stringify(defaultWeekDays)));
+const weekDays = ref<DayConfig[]>(defaultWeekDays.map((d) => ({ ...d })))
+
+const specialistOptions = computed<SelectOption[]>(() =>
+  specialists.value.map((emp) => ({
+    value: emp.id,
+    label: `${emp.first_name} ${emp.last_name} - ${emp.category?.name || 'General'}`,
+  })),
+)
+
+const selectedEmployeeValue = computed(() =>
+  selectedEmployeeId.value ? String(selectedEmployeeId.value) : '',
+)
+
+const onSelectSpecialist = (val: string) => {
+  const num = Number(val)
+  selectedEmployeeId.value = Number.isFinite(num) && num > 0 ? num : null
+  loadEmployeeSchedule()
+}
 
 const loadSpecialists = async () => {
   try {
-    specialists.value = await getEmployees(undefined, { acceptsAppointments: true, status: 'ACTIVO' });
+    specialists.value = await getEmployees(undefined, { acceptsAppointments: true, status: 'ACTIVO' })
     if (specialists.value.length > 0 && !selectedEmployeeId.value) {
-      selectedEmployeeId.value = specialists.value[0]?.id ?? null;
-      loadEmployeeSchedule();
+      selectedEmployeeId.value = specialists.value[0]?.id ?? null
+      await loadEmployeeSchedule()
     }
   } catch (err) {
-    console.error('Error loading specialists:', err);
+    console.error('Error loading specialists:', err)
   }
-};
+}
 
 const loadEmployeeSchedule = async () => {
-  if (!selectedEmployeeId.value) return;
-  const employeeId = selectedEmployeeId.value;
-  loadedEmployeeId.value = null;
-  loading.value = true;
+  if (!selectedEmployeeId.value) return
+  const employeeId = selectedEmployeeId.value
+  loadedEmployeeId.value = null
+  loading.value = true
   try {
-    const existing = await appointmentsService.getSchedules(employeeId);
-    // El usuario cambió de especialista mientras se cargaba: esta respuesta ya no aplica.
-    if (employeeId !== selectedEmployeeId.value) return;
+    const existing = await appointmentsService.getSchedules(employeeId)
+    if (employeeId !== selectedEmployeeId.value) return
     if (existing && existing.length > 0) {
       weekDays.value = defaultWeekDays.map((defDay) => {
-        const found = existing.find((e) => e.day_of_week === defDay.day_of_week);
+        const found = existing.find((e) => e.day_of_week === defDay.day_of_week)
         if (found) {
           return {
             day_of_week: defDay.day_of_week,
             name: defDay.name,
             start_time: found.start_time?.substring(0, 5) || defDay.start_time,
             end_time: found.end_time?.substring(0, 5) || defDay.end_time,
-            // Un día guardado sin receso se muestra sin receso (no se rellena con el de por defecto).
             break_start: found.break_start?.substring(0, 5) || '',
             break_end: found.break_end?.substring(0, 5) || '',
             active: found.active,
-          };
+          }
         }
-        return { ...defDay };
-      });
+        return { ...defDay }
+      })
     } else {
-      weekDays.value = JSON.parse(JSON.stringify(defaultWeekDays));
+      weekDays.value = defaultWeekDays.map((d) => ({ ...d }))
     }
-    loadedEmployeeId.value = employeeId;
+    loadedEmployeeId.value = employeeId
   } catch (err) {
-    console.error('Error loading schedule:', err);
+    console.error('Error loading schedule:', err)
     if (employeeId === selectedEmployeeId.value) {
-      toast.error('No se pudo cargar el horario de la especialista. Vuelve a seleccionarla antes de guardar.', 'Error');
+      toastService.error(
+        'No se pudo cargar el horario del especialista. Vuelve a seleccionarlo antes de guardar.',
+      )
     }
   } finally {
-    if (employeeId === selectedEmployeeId.value) loading.value = false;
+    if (employeeId === selectedEmployeeId.value) loading.value = false
   }
-};
+}
 
 const copyMondayToAll = () => {
-  const monday = weekDays.value.find((d) => d.day_of_week === 1);
-  if (!monday) return;
+  const monday = weekDays.value.find((d) => d.day_of_week === 1)
+  if (!monday) return
   weekDays.value.forEach((d) => {
-    if (d.day_of_week !== 0) { // Don't overwrite Sunday
-      d.start_time = monday.start_time;
-      d.end_time = monday.end_time;
-      d.break_start = monday.break_start;
-      d.break_end = monday.break_end;
-      d.active = monday.active;
+    if (d.day_of_week !== 0) {
+      d.start_time = monday.start_time
+      d.end_time = monday.end_time
+      d.break_start = monday.break_start
+      d.break_end = monday.break_end
+      d.active = monday.active
     }
-  });
-  toast.info('Se han copiado las horas del Lunes a los días Martes a Sábado.', 'Horario Replicado');
-};
+  })
+  toastService.info('Se han copiado las horas del Lunes a los días Martes a Sábado.', 'Horario Replicado')
+}
 
 const saveSchedules = async () => {
-  if (!selectedEmployeeId.value) return;
+  if (!selectedEmployeeId.value) return
   if (loadedEmployeeId.value !== selectedEmployeeId.value) {
-    toast.warning('El horario de esta especialista no se cargó. Vuelve a seleccionarla antes de guardar.', 'Horario no cargado');
-    return;
+    toastService.warning(
+      'El horario de este especialista no se cargó. Vuelve a seleccionarlo antes de guardar.',
+      'Horario no cargado',
+    )
+    return
   }
-  const incompleteBreak = weekDays.value.find((d) => Boolean(d.break_start) !== Boolean(d.break_end));
+  const incompleteBreak = weekDays.value.find((d) => Boolean(d.break_start) !== Boolean(d.break_end))
   if (incompleteBreak) {
-    toast.warning(`Completa o borra ambas horas del receso del día ${incompleteBreak.name}.`, 'Receso incompleto');
-    return;
+    toastService.warning(
+      `Completa o borra ambas horas del receso del día ${incompleteBreak.name}.`,
+      'Receso incompleto',
+    )
+    return
   }
-  saving.value = true;
+  saving.value = true
   try {
-    // Receso vacío = día sin receso (el backend lo guarda como null).
     const payload = weekDays.value.map((d) => ({
       day_of_week: d.day_of_week,
       start_time: d.start_time,
@@ -283,18 +304,18 @@ const saveSchedules = async () => {
       break_start: d.break_start || undefined,
       break_end: d.break_end || undefined,
       active: d.active,
-    }));
-
-    await appointmentsService.saveSchedules(selectedEmployeeId.value, payload);
-    toast.success('La jornada y disponibilidad de la especialista ha sido actualizada.', '¡Horarios Guardados!');
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message || 'No se pudieron guardar los horarios.', 'Error');
+    }))
+    await appointmentsService.saveSchedules(selectedEmployeeId.value, payload)
+    toastService.success('La jornada y disponibilidad ha sido actualizada.', '¡Horarios Guardados!')
+  } catch (err: unknown) {
+    const message =
+      (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+      'No se pudieron guardar los horarios.'
+    toastService.error(message)
   } finally {
-    saving.value = false;
+    saving.value = false
   }
-};
+}
 
-onMounted(async () => {
-  await loadSpecialists();
-});
+onMounted(loadSpecialists)
 </script>

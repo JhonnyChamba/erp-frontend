@@ -1,138 +1,268 @@
+<template>
+  <div class="flex w-full flex-1 flex-col space-y-6">
+    <template v-if="currentView === 'list'">
+      <Card padding="none" class="flex flex-1 flex-col overflow-hidden">
+        <div class="px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
+          <PageHeader
+            title="Puntos de Emisión"
+            subtitle="Series de establecimientos y secuenciales autorizados"
+          >
+            <template #actions>
+              <Button @click="openCreateForm">
+                <Plus class="h-4 w-4" />
+                <span>Nuevo Punto de Emisión</span>
+              </Button>
+            </template>
+          </PageHeader>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 px-5 pb-4 sm:px-6">
+          <div class="relative min-w-[220px] flex-1">
+            <Search
+              class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+            />
+            <Input
+              v-model="searchTerm"
+              placeholder="Buscar por descripción, serie o sucursal..."
+              class="pl-9"
+              @keyup.enter="loadData"
+            />
+          </div>
+
+          <div class="flex items-center gap-2">
+            <Button
+              v-if="searchTerm"
+              variant="outline"
+              @click="searchTerm = ''; loadData()"
+            >
+              <X class="h-4 w-4" />
+              <span>Limpiar</span>
+            </Button>
+            <Button variant="outline" :loading="loading" @click="loadData">
+              <Search class="h-4 w-4" />
+              <span>Buscar</span>
+            </Button>
+          </div>
+        </div>
+
+        <div class="flex flex-1 flex-col justify-between px-5 pb-5 sm:px-6">
+          <div class="overflow-hidden rounded-xl border border-[var(--border-subtle)]">
+            <DataTable
+              :columns="columns"
+              :items="paginatedPoints"
+              :loading="loading"
+              empty-title="No se encontraron puntos de emisión"
+              empty-description="Haz clic en + Nuevo Punto de Emisión en la parte superior para habilitar series de facturación."
+            >
+          <template #cell-branch="{ item }">
+            <div class="flex items-center gap-2.5">
+              <Badge variant="primary" class="font-mono">
+                {{ item.branch?.code || '001' }}
+              </Badge>
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-ds-text mb-0">
+                  {{ item.branch?.name || 'Sucursal' }}
+                </p>
+                <p class="text-[11px] text-ds-text-secondary mb-0 truncate">
+                  {{ item.branch?.address || 'Sin dirección' }}
+                </p>
+              </div>
+            </div>
+          </template>
+
+          <template #cell-description="{ item }">
+            <span class="font-semibold text-ds-text">{{ item.description }}</span>
+          </template>
+
+          <template #cell-serie="{ item }">
+            <Badge variant="neutral" class="font-mono font-semibold">
+              {{ item.serie }}
+            </Badge>
+          </template>
+
+          <template #cell-sequences="{ item }">
+            <div class="flex flex-wrap gap-1.5">
+              <Badge
+                v-for="seq in item.sequences"
+                :key="seq.id"
+                variant="neutral"
+                class="font-mono"
+              >
+                {{ shortSeqLabel(seq.document_type) }}: #{{ seq.correlative }}
+              </Badge>
+            </div>
+          </template>
+
+          <template #cell-enabled="{ item }">
+            <StatusPill :status="item.enabled ? 'ACTIVO' : 'INACTIVO'" />
+          </template>
+
+          <template #cell-actions="{ item }">
+            <ActionMenu :items="buildRowActions(item)" />
+          </template>
+        </DataTable>
+          </div>
+
+          <Pagination
+            v-if="filteredPoints.length > 0"
+            class="mt-4"
+            :page="currentPage"
+            :page-size="pageSize"
+            :total-items="filteredPoints.length"
+            @update:page="currentPage = $event"
+          />
+        </div>
+      </Card>
+    </template>
+
+    <EmissionPointForm
+      v-else-if="currentView === 'form'"
+      :initial-data="form"
+      :branch-options="branchSelectOptions"
+      :is-editing="Boolean(editingPoint)"
+      :serie="editingPoint?.serie"
+      :saving="saving"
+      @submit="submitPoint"
+      @cancel="backToList"
+    />
+
+    <EmissionPointSequences
+      v-else-if="currentView === 'sequences' && selectedPointForSequences"
+      :point="selectedPointForSequences"
+      :correlatives="editingCorrelative"
+      :saving-sequence-id="savingSequenceId"
+      @back="backToList"
+      @update-correlative="(id, val) => (editingCorrelative[id] = val)"
+      @save-sequence="saveSequenceCorrelative"
+    />
+
+    <ConfirmDialog
+      :open="Boolean(deleteTarget)"
+      title="Eliminar punto de emisión"
+      :message="`¿Estás seguro de eliminar el punto de emisión &quot;${deleteTarget?.serie || ''} - ${deleteTarget?.description || ''}&quot;?`"
+      confirm-label="Eliminar"
+      :loading="Boolean(deletingId)"
+      @confirm="confirmDeletePoint"
+      @cancel="deleteTarget = null"
+    />
+  </div>
+</template>
+
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-import EmptyState from '@/components/EmptyState.vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { FileText, Pencil, Plus, Search, Trash2, X } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth.store'
 import {
-  getEmissionPoints,
   createEmissionPoint,
-  updateEmissionPoint,
   deleteEmissionPoint,
+  getEmissionPoints,
+  updateEmissionPoint,
   updateSequenceCorrelative,
+  type CreateEmissionPointPayload,
   type EmissionPointItem,
   type EmissionPointSequence,
-  type CreateEmissionPointPayload
 } from '@/services/emission-points.service'
 import { getBranches, type BranchItem } from '@/services/config.service'
-import { toast } from '@/utils/toastr'
+import { getActiveCompanyId } from '@/lib/services/company-context'
+import { toastService } from '@/lib/services/toast'
+import ActionMenu, { type UiActionMenuItem } from '@/components/ui/ActionMenu.vue'
+import Badge from '@/components/ui/Badge.vue'
+import Button from '@/components/ui/Button.vue'
+import Card from '@/components/ui/Card.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DataTable, { type DataTableColumn } from '@/components/ui/DataTable.vue'
+import Input from '@/components/ui/Input.vue'
+import Pagination from '@/components/ui/Pagination.vue'
+import type { SelectOption } from '@/components/ui/Select.vue'
+import StatusPill from '@/components/ui/StatusPill.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import EmissionPointForm, { type EmissionPointFormState } from './components/EmissionPointForm.vue'
+import EmissionPointSequences from './components/EmissionPointSequences.vue'
 
 const authStore = useAuthStore()
 
-const getActiveCompanyId = (): number => {
-  try {
-    const raw = localStorage.getItem('selectedCompany')
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      const id = Number(parsed?.companyId || parsed?.company?.id || parsed?.id)
-      if (!Number.isNaN(id) && id > 0) return id
-    }
-  } catch {}
-  return Number(authStore.accessInfo?.companyId || authStore.tokenPayload?.company_id || 1)
-}
-
-// Estados
 const loading = ref(false)
 const saving = ref(false)
 const savingSequenceId = ref<number | null>(null)
 const deletingId = ref<number | null>(null)
+const deleteTarget = ref<EmissionPointItem | null>(null)
 
-// Vista actual: 'list' (tabla y KPIs), 'form' (formulario de registro/edición), 'sequences' (detalle de secuencias)
 const currentView = ref<'list' | 'form' | 'sequences'>('list')
-
-// Datos
 const emissionPointsList = ref<EmissionPointItem[]>([])
 const branchesList = ref<BranchItem[]>([])
-
-// Filtros
 const searchTerm = ref('')
-const filterBranchId = ref<string>('TODAS')
+const currentPage = ref(1)
+const pageSize = 10
 
-// Selección
 const editingPoint = ref<EmissionPointItem | null>(null)
 const selectedPointForSequences = ref<EmissionPointItem | null>(null)
+const editingCorrelative = ref<Record<number, number>>({})
 
-// Formulario Punto de Emisión
-const form = ref<{
-  branch_id: number | null
-  description: string
-  serie: string
-  initial_correlative: number
-  enabled: boolean
-}>({
+const form = ref<EmissionPointFormState>({
   branch_id: null,
   description: '',
   serie: '',
   initial_correlative: 0,
-  enabled: true
+  enabled: true,
 })
 
-// Edición de correlativo en vista de secuencias
-const editingCorrelative = ref<Record<number, number>>({})
+const columns: DataTableColumn[] = [
+  { key: 'branch', label: 'Sucursal / Establecimiento' },
+  { key: 'description', label: 'Descripción' },
+  { key: 'serie', label: 'Serie', align: 'center' },
+  { key: 'sequences', label: 'Secuencias de Documentos' },
+  { key: 'enabled', label: 'Estado', align: 'center' },
+  { key: 'actions', label: 'Acciones', align: 'right', width: '70px' },
+]
 
-const showFeedback = (text: string, type: 'success' | 'error' | 'warning' | 'info' = 'success', title?: string) => {
-  if (type === 'success') {
-    toast.success(text, title || 'Puntos de Emisión')
-  } else if (type === 'error') {
-    toast.error(text, title || 'Error en Punto de Emisión')
-  } else if (type === 'warning') {
-    toast.warning(text, title || 'Atención')
-  } else {
-    toast.info(text, title || 'Información')
-  }
-}
-
-// Cargar datos
-const loadData = async () => {
-  loading.value = true
-  const companyId = getActiveCompanyId()
-  try {
-    const [pts, brs] = await Promise.all([
-      getEmissionPoints(companyId),
-      getBranches(companyId).catch(() => ({ data: [] }))
-    ])
-    emissionPointsList.value = Array.isArray(pts) ? pts : []
-    const branchesData = (brs as any)?.data || brs || []
-    branchesList.value = Array.isArray(branchesData) ? branchesData : []
-  } catch (err: any) {
-    showFeedback(err?.response?.data?.message || 'Error al cargar los puntos de emisión', 'error')
-  } finally {
-    loading.value = false
-  }
-}
-
-// Sucursales activas para emitir
-const activeBranches = computed(() =>
-  branchesList.value.filter((b: BranchItem) => b.enabled !== false)
-)
-
-// Opciones Select2
-const branchFilterOptions = computed(() => [
-  { value: 'TODAS', label: '-- Todas las Sucursales --' },
-  ...branchesList.value.map((b) => ({
-    value: String(b.id),
-    label: `${b.code} - ${b.name}${b.isMatrix ? ' (Matriz)' : ''}`,
-  })),
-])
-
-const branchSelectOptions = computed(() =>
-  activeBranches.value.map((b) => ({
-    value: b.id,
-    label: `${b.code} - ${b.name}${b.isMatrix ? ' (Matriz)' : ''}`,
-    sublabel: b.address || '',
-  }))
-)
+const activeCompanyId = () =>
+  getActiveCompanyId(authStore.accessInfo?.companyId || authStore.tokenPayload?.company_id)
 
 const getActiveBranchId = (): number | null => {
   try {
     const raw = localStorage.getItem('selectedBranch')
     if (raw) {
-      const b = JSON.parse(raw)
+      const b = JSON.parse(raw) as { id?: number }
       if (b?.id && Number(b.id) > 0) return Number(b.id)
     }
-  } catch {}
+  } catch {
+    // ignore storage parse error
+  }
   return null
 }
 
-// Puntos filtrados automáticamente por sucursal activa
+const loadData = async () => {
+  loading.value = true
+  const companyId = activeCompanyId()
+  try {
+    const [pts, brs] = await Promise.all([
+      getEmissionPoints(companyId),
+      getBranches(companyId).catch(() => []),
+    ])
+    emissionPointsList.value = Array.isArray(pts) ? pts : []
+    const branchesData = (brs as { data?: BranchItem[] })?.data || brs || []
+    branchesList.value = Array.isArray(branchesData) ? branchesData : []
+  } catch (err: unknown) {
+    const msg =
+      (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+      'Error al cargar los puntos de emisión'
+    toastService.error(msg, 'Error en Punto de Emisión')
+  } finally {
+    loading.value = false
+  }
+}
+
+const activeBranches = computed(() =>
+  branchesList.value.filter((b: BranchItem) => b.enabled !== false),
+)
+
+const branchSelectOptions = computed<SelectOption[]>(() =>
+  activeBranches.value.map((b) => ({
+    value: b.id,
+    label: `${b.code} - ${b.name}${b.isMatrix ? ' (Matriz)' : ''}`,
+  })),
+)
+
 const filteredPoints = computed(() => {
   let list = emissionPointsList.value
   const activeBranchId = getActiveBranchId()
@@ -146,27 +276,28 @@ const filteredPoints = computed(() => {
         p.description?.toLowerCase().includes(term) ||
         p.serie?.toLowerCase().includes(term) ||
         p.branch?.name?.toLowerCase().includes(term) ||
-        p.branch?.code?.toLowerCase().includes(term)
+        p.branch?.code?.toLowerCase().includes(term),
     )
   }
   return list
 })
 
-// KPIs
-const totalPointsCount = computed(() => emissionPointsList.value.length)
-const activePointsCount = computed(
-  () => emissionPointsList.value.filter((p) => p.enabled).length
-)
-const branchesWithPointsCount = computed(() => {
-  const branchIds = new Set(
-    emissionPointsList.value
-      .map((p) => p.branch?.id)
-      .filter((id): id is number => typeof id === 'number')
-  )
-  return branchIds.size
+const paginatedPoints = computed(() => {
+  const start = (currentPage.value - 1) * pageSize
+  return filteredPoints.value.slice(start, start + pageSize)
 })
 
-// Navegar a formulario de creación
+watch(filteredPoints, () => {
+  currentPage.value = 1
+})
+
+const shortSeqLabel = (docType: string) => {
+  if (docType === 'FACTURAS') return 'FAC'
+  if (docType === 'NOTAS DE CRÉDITO') return 'NC'
+  if (docType === 'GUÍAS DE REMISIÓN') return 'GR'
+  return 'ND'
+}
+
 const openCreateForm = () => {
   editingPoint.value = null
   const defaultBranch = activeBranches.value[0]
@@ -175,12 +306,11 @@ const openCreateForm = () => {
     description: '',
     serie: '',
     initial_correlative: 0,
-    enabled: true
+    enabled: true,
   }
   currentView.value = 'form'
 }
 
-// Navegar a formulario de edición
 const openEditForm = (point: EmissionPointItem) => {
   editingPoint.value = point
   form.value = {
@@ -188,72 +318,67 @@ const openEditForm = (point: EmissionPointItem) => {
     description: point.description,
     serie: point.serie,
     initial_correlative: 0,
-    enabled: point.enabled
+    enabled: point.enabled,
   }
   currentView.value = 'form'
 }
 
-// Volver al listado
 const backToList = () => {
   currentView.value = 'list'
   editingPoint.value = null
   selectedPointForSequences.value = null
 }
 
-// Guardar punto de emisión (crear o editar)
-const submitPoint = async () => {
-  if (!form.value.description.trim()) {
-    showFeedback('Ingresa una descripción para el punto de emisión.', 'warning')
+const submitPoint = async (payloadData: EmissionPointFormState) => {
+  if (!payloadData.description.trim()) {
+    toastService.warning('Ingresa una descripción para el punto de emisión.', 'Atención')
     return
   }
-  if (!form.value.serie.trim()) {
-    showFeedback('Ingresa la serie de 3 dígitos (ej: 001, 856).', 'warning')
+  if (!payloadData.serie.trim()) {
+    toastService.warning('Ingresa la serie de 3 dígitos (ej: 001, 856).', 'Atención')
     return
   }
-  if (!editingPoint.value && !form.value.branch_id) {
-    showFeedback('Selecciona una sucursal para el punto de emisión.', 'warning')
+  if (!editingPoint.value && !payloadData.branch_id) {
+    toastService.warning('Selecciona una sucursal para el punto de emisión.', 'Atención')
     return
   }
 
   saving.value = true
-  const companyId = getActiveCompanyId()
-
+  const companyId = activeCompanyId()
   try {
     if (editingPoint.value) {
       await updateEmissionPoint(
         editingPoint.value.id,
         {
-          description: form.value.description.trim(),
-          serie: form.value.serie.trim(),
-          enabled: form.value.enabled
+          description: payloadData.description.trim(),
+          serie: payloadData.serie.trim(),
+          enabled: payloadData.enabled,
         },
-        companyId
+        companyId,
       )
-      showFeedback('Punto de emisión actualizado con éxito.', 'success')
+      toastService.success('Punto de emisión actualizado con éxito.', 'Puntos de Emisión')
     } else {
       const payload: CreateEmissionPointPayload = {
-        branch_id: Number(form.value.branch_id),
-        description: form.value.description.trim(),
-        serie: form.value.serie.trim(),
-        initial_correlative: Number(form.value.initial_correlative || 0)
+        branch_id: Number(payloadData.branch_id),
+        description: payloadData.description.trim(),
+        serie: payloadData.serie.trim(),
+        initial_correlative: Number(payloadData.initial_correlative || 0),
       }
       await createEmissionPoint(payload, companyId)
-      showFeedback('Punto de emisión y secuencias registradas con éxito.', 'success')
+      toastService.success('Punto de emisión y secuencias registradas con éxito.', 'Puntos de Emisión')
     }
-
     backToList()
     await loadData()
-  } catch (err: any) {
-    showFeedback(
-      err?.response?.data?.message || 'Error al guardar el punto de emisión',
-      'error'
-    )
+  } catch (err: unknown) {
+    const msg =
+      (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+      'Error al guardar el punto de emisión'
+    toastService.error(msg, 'Error en Punto de Emisión')
   } finally {
     saving.value = false
   }
 }
 
-// Abrir vista de secuencias
 const openSequencesView = (point: EmissionPointItem) => {
   selectedPointForSequences.value = point
   editingCorrelative.value = {}
@@ -265,65 +390,79 @@ const openSequencesView = (point: EmissionPointItem) => {
   currentView.value = 'sequences'
 }
 
-// Guardar correlativo de una secuencia específica
 const saveSequenceCorrelative = async (seq: EmissionPointSequence) => {
   const newCorrelative = Number(editingCorrelative.value[seq.id])
-  if (isNaN(newCorrelative) || newCorrelative < 0) {
-    showFeedback('El correlativo debe ser un número igual o mayor a 0.', 'warning')
+  if (Number.isNaN(newCorrelative) || newCorrelative < 0) {
+    toastService.warning('El correlativo debe ser un número igual o mayor a 0.', 'Atención')
     return
   }
 
   savingSequenceId.value = seq.id
-  const companyId = getActiveCompanyId()
-
+  const companyId = activeCompanyId()
   try {
     const updated = await updateSequenceCorrelative(seq.id, newCorrelative, companyId)
     seq.correlative = updated.correlative
-    showFeedback(`Correlativo de ${seq.document_type} actualizado a ${updated.correlative}.`, 'success')
+    toastService.success(
+      `Correlativo de ${seq.document_type} actualizado a ${updated.correlative}.`,
+      'Puntos de Emisión',
+    )
     await loadData()
-    // Actualizar referencia en la vista
     if (selectedPointForSequences.value) {
-      const refreshed = emissionPointsList.value.find((p) => p.id === selectedPointForSequences.value?.id)
+      const refreshed = emissionPointsList.value.find(
+        (p) => p.id === selectedPointForSequences.value?.id,
+      )
       if (refreshed) selectedPointForSequences.value = refreshed
     }
-  } catch (err: any) {
-    showFeedback(err?.response?.data?.message || 'Error al actualizar el correlativo', 'error')
+  } catch (err: unknown) {
+    const msg =
+      (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+      'Error al actualizar el correlativo'
+    toastService.error(msg, 'Error en Punto de Emisión')
   } finally {
     savingSequenceId.value = null
   }
 }
 
-// Eliminar punto de emisión
-const onDeletePoint = async (point: EmissionPointItem) => {
-  if (
-    !confirm(
-      `¿Estás seguro de eliminar el punto de emisión "${point.serie} - ${point.description}"?`
-    )
-  ) {
-    return
-  }
-
-  deletingId.value = point.id
-  const companyId = getActiveCompanyId()
-
+const confirmDeletePoint = async () => {
+  if (!deleteTarget.value) return
+  deletingId.value = deleteTarget.value.id
   try {
-    await deleteEmissionPoint(point.id, companyId)
-    showFeedback('Punto de emisión eliminado correctamente.', 'success')
+    await deleteEmissionPoint(deleteTarget.value.id, activeCompanyId())
+    toastService.success('Punto de emisión eliminado correctamente.', 'Puntos de Emisión')
+    deleteTarget.value = null
     await loadData()
-  } catch (err: any) {
-    showFeedback(
-      err?.response?.data?.message || 'Error al eliminar el punto de emisión',
-      'error'
-    )
+  } catch (err: unknown) {
+    const msg =
+      (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+      'Error al eliminar el punto de emisión'
+    toastService.error(msg, 'Error en Punto de Emisión')
   } finally {
     deletingId.value = null
   }
 }
 
-// Obtener formato con ceros a la izquierda
-const padSequential = (num: number, digits = 9) => {
-  return String(num).padStart(digits, '0')
-}
+const buildRowActions = (point: EmissionPointItem): UiActionMenuItem[] => [
+  {
+    label: 'Secuencias de Emisión',
+    icon: FileText,
+    onClick: () => openSequencesView(point),
+  },
+  {
+    label: 'Editar Serie',
+    icon: Pencil,
+    onClick: () => openEditForm(point),
+  },
+  { divider: true },
+  {
+    label: 'Eliminar',
+    icon: Trash2,
+    danger: true,
+    disabled: deletingId.value === point.id,
+    onClick: () => {
+      deleteTarget.value = point
+    },
+  },
+]
 
 const handleBranchChanged = () => {
   loadData()
@@ -340,462 +479,3 @@ onUnmounted(() => {
   window.removeEventListener('storage', handleBranchChanged)
 })
 </script>
-
-<template>
-  <div class="crud-page emission-points-page">
-
-    <!-- ============================================================== -->
-    <!-- VISTA 1: LISTADO PRINCIPAL (TABLA, KPIS Y FILTROS)             -->
-    <!-- ============================================================== -->
-    <template v-if="currentView === 'list'">
-      <div class="crud-card">
-        <div class="crud-card-header">
-          <div>
-            <h5 class="crud-card-title">
-              <iconify-icon icon="solar:printer-line-duotone" class="fs-5"></iconify-icon>
-              <span>Puntos de Emisión</span>
-            </h5>
-            <small class="crud-card-subtitle">Series de establecimientos y secuenciales autorizados</small>
-          </div>
-          <button
-            type="button"
-            class="btn crud-btn-new"
-            @click="openCreateForm"
-          >
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
-            <span>Nuevo Punto de Emisión</span>
-          </button>
-        </div>
-
-        <!-- BARRA DE BÚSQUEDA Y FILTRO -->
-        <div class="crud-filters">
-          <input
-            v-model="searchTerm"
-            type="text"
-            class="form-control"
-            placeholder="Buscar por descripción, serie o sucursal..."
-            @keyup.enter="loadData"
-          />
-
-          <div class="crud-filters-actions">
-            <button
-              v-if="searchTerm"
-              type="button"
-              class="btn crud-btn-clear"
-              @click="searchTerm = ''; loadData()"
-            >
-              <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
-              <span>Limpiar</span>
-            </button>
-            <button
-              type="button"
-              class="btn crud-btn-search"
-              :disabled="loading"
-              @click="loadData"
-            >
-              <span v-if="loading" class="spinner-border spinner-border-sm"></span>
-              <iconify-icon v-else icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
-              <span>Buscar</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- TABLA DE PUNTOS DE EMISIÓN -->
-        <div class="table-responsive">
-          <table class="crud-table app-table">
-            <thead>
-              <tr>
-                <th scope="col" style="min-width: 180px;">Sucursal / Establecimiento</th>
-                <th scope="col" style="min-width: 180px;">Descripción</th>
-                <th scope="col" class="text-center" style="width: 110px;">Serie</th>
-                <th scope="col" style="min-width: 220px;">Secuencias de Documentos</th>
-                <th scope="col" class="text-center" style="width: 110px;">Estado</th>
-                <th scope="col" class="text-end" style="width: 70px;">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="loading">
-                <td colspan="6" class="text-center py-5 text-muted">
-                  <div class="spinner-grow spinner-grow-sm text-primary mb-2" role="status"></div>
-                  <p class="mb-0 fs-2">Cargando puntos de emisión...</p>
-                </td>
-              </tr>
-              <tr v-else-if="filteredPoints.length === 0">
-                <td colspan="6" class="p-0 border-0">
-                  <EmptyState
-                    icon="solar:printer-line-duotone"
-                    title="No se encontraron puntos de emisión"
-                    subtitle="Haz clic en + Nuevo Punto de Emisión en la parte superior para habilitar series de facturación."
-                  />
-                </td>
-              </tr>
-              <tr v-for="point in filteredPoints" :key="point.id">
-                <td>
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
-                      {{ point.branch?.code || '001' }}
-                    </span>
-                    <div>
-                      <span class="fw-semibold d-block text-body-emphasis">
-                        {{ point.branch?.name || 'Sucursal' }}
-                      </span>
-                      <small class="text-muted d-block fs-1">
-                        {{ point.branch?.address || 'Sin dirección' }}
-                      </small>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <span class="fw-semibold text-body-emphasis">{{ point.description }}</span>
-                </td>
-                <td class="text-center">
-                  <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace fs-3 px-3 py-1">
-                    {{ point.serie }}
-                  </span>
-                </td>
-                <td>
-                  <div class="d-flex flex-wrap gap-1 align-items-center">
-                    <span
-                      v-for="seq in point.sequences"
-                      :key="seq.id"
-                      class="crud-chip"
-                      :title="`${seq.document_type}: Último correlativo ${seq.correlative}`"
-                    >
-                      <span class="text-muted me-1">{{ seq.document_type === 'FACTURAS' ? 'FAC' : seq.document_type === 'NOTAS DE CRÉDITO' ? 'NC' : seq.document_type === 'GUÍAS DE REMISIÓN' ? 'GR' : 'ND' }}:</span>
-                      <span class="text-info">#{{ seq.correlative }}</span>
-                    </span>
-                  </div>
-                </td>
-                <td class="text-center">
-                  <span
-                    class="badge"
-                    :class="point.enabled ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'"
-                  >
-                    {{ point.enabled ? 'Activo' : 'Inactivo' }}
-                  </span>
-                </td>
-                <td class="text-end">
-                  <div class="dropdown">
-                    <button
-                      class="btn btn-action-kebab"
-                      type="button"
-                      data-bs-toggle="dropdown"
-                      data-bs-display="static"
-                      aria-expanded="false"
-                      title="Acciones"
-                    >
-                      <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                      <!-- Configurar Secuencias -->
-                      <li>
-                        <a class="dropdown-item py-2" href="javascript:void(0)" @click="openSequencesView(point)">
-                          <iconify-icon icon="solar:document-text-line-duotone" class="fs-5 text-info"></iconify-icon>
-                          <span>Secuencias de Emisión</span>
-                        </a>
-                      </li>
-
-                      <!-- Editar Punto de Emisión -->
-                      <li>
-                        <a class="dropdown-item py-2 text-warning" href="javascript:void(0)" @click="openEditForm(point)">
-                          <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                          <span>Editar Serie</span>
-                        </a>
-                      </li>
-
-                      <!-- Eliminar Punto de Emisión -->
-                      <li>
-                        <hr class="dropdown-divider">
-                        <a
-                          class="dropdown-item py-2 text-danger"
-                          href="javascript:void(0)"
-                          :class="{ disabled: deletingId === point.id }"
-                          @click="onDeletePoint(point)"
-                        >
-                          <span v-if="deletingId === point.id" class="spinner-grow spinner-grow-sm text-danger" role="status"></span>
-                          <iconify-icon v-else icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                          <span>Eliminar</span>
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </template>
-
-    <!-- ============================================================== -->
-    <!-- VISTA 2: FORMULARIO NORMAL EN PÁGINA (CREAR / EDITAR)         -->
-    <!-- REGLA DEL SISTEMA: FORMULARIO NORMAL, NO MODAL FLOTANTE        -->
-    <!-- ============================================================== -->
-    <div v-else-if="currentView === 'form'" class="form-page">
-      <div class="form-page-card">
-        <!-- CABECERA DEL FORMULARIO CON BOTÓN VOLVER -->
-        <div class="form-page-header">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                VENTAS · CONFIGURACIÓN
-              </span>
-              <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                {{ editingPoint ? 'MODIFICACIÓN' : 'REGISTRO' }}
-              </span>
-            </div>
-            <h3 class="crud-title mb-0">
-              {{ editingPoint ? `Editar Punto de Emisión (${editingPoint.serie})` : 'Nuevo Punto de Emisión' }}
-            </h3>
-            <p class="crud-subtitle">
-              Configura los datos del punto de emisión y sus secuencias autorizadas por el SRI.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            class="btn btn-outline-secondary d-flex align-items-center gap-1 px-3"
-            @click="backToList"
-          >
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-            <span>Volver al Listado</span>
-          </button>
-        </div>
-
-        <!-- CUERPO DEL FORMULARIO -->
-        <form @submit.prevent="submitPoint">
-          <div class="form-card">
-            <div class="form-card-header">
-              <h5 class="form-card-title">
-                <iconify-icon icon="solar:printer-line-duotone" class="fs-5 text-primary"></iconify-icon>
-                <span>Datos del Punto de Emisión</span>
-              </h5>
-              <p class="form-card-subtitle">Configura sucursal, serie SRI de 3 dígitos y correlativo inicial.</p>
-            </div>
-
-            <div class="form-grid">
-              <!-- Sucursal -->
-              <div class="col-6">
-                <label class="form-label">Sucursal / Establecimiento <span class="required-mark">*</span></label>
-                <AppSelect2
-                  v-model="form.branch_id"
-                  :options="branchSelectOptions"
-                  placeholder="-- Selecciona la Sucursal --"
-                  search-placeholder="Buscar sucursal..."
-                  :disabled="!!editingPoint"
-                  required
-                />
-                <small v-if="editingPoint" class="text-muted fs-1 d-block mt-1">
-                  La sucursal está vinculada a este punto y no se modifica para mantener coherencia fiscal.
-                </small>
-              </div>
-
-              <!-- Serie -->
-              <div class="col-6">
-                <label class="form-label">N° de Serie (3 dígitos SRI) <span class="required-mark">*</span></label>
-                <input
-                  v-model="form.serie"
-                  type="text"
-                  maxlength="3"
-                  class="form-control font-monospace text-center fw-bold"
-                  placeholder="001"
-                  required
-                />
-                <small class="text-muted fs-1 d-block mt-1">Ej: 001, 002, 856</small>
-              </div>
-
-              <!-- Descripción -->
-              <div class="col-12">
-                <label class="form-label">Descripción del Punto de Emisión <span class="required-mark">*</span></label>
-                <input
-                  v-model="form.description"
-                  type="text"
-                  class="form-control"
-                  placeholder="Ej: Facturación Mostrador, Caja Principal 1, Punto Norte"
-                  required
-                />
-              </div>
-
-              <!-- Correlativo Inicial de Facturas (Solo en creación) -->
-              <div v-if="!editingPoint" class="col-6">
-                <label class="form-label">Correlativo Inicial (Facturas)</label>
-                <input
-                  v-model.number="form.initial_correlative"
-                  type="number"
-                  min="0"
-                  class="form-control font-monospace text-center"
-                  placeholder="0"
-                />
-                <small class="text-muted fs-1 d-block mt-1">
-                  El próximo secuencial será: <strong class="text-info">{{ padSequential((form.initial_correlative || 0) + 1) }}</strong>
-                </small>
-              </div>
-
-              <!-- Estado Activo (En edición) -->
-              <div v-if="editingPoint" class="col-6 d-flex align-items-center">
-                <div class="form-check form-switch mt-2">
-                  <input
-                    v-model="form.enabled"
-                    class="form-check-input"
-                    type="checkbox"
-                    id="pointStatusSwitch"
-                  />
-                  <label class="form-check-label text-body-emphasis fw-semibold small ms-2" for="pointStatusSwitch">
-                    {{ form.enabled ? 'Punto Habilitado para Facturación' : 'Punto Deshabilitado' }}
-                  </label>
-                </div>
-              </div>
-
-              <!-- Nota informativa sobre secuencias -->
-              <div v-if="!editingPoint" class="col-12">
-                <div class="p-3 rounded-3 small" style="background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-secondary);">
-                  <iconify-icon icon="solar:info-circle-line-duotone" class="text-info me-1 fs-4 align-middle"></iconify-icon>
-                  <span>
-                    Al registrar este punto de emisión, el sistema insertará automáticamente el detalle de 4 secuencias:
-                    <strong class="text-body-emphasis">FACTURAS</strong>, 
-                    <strong class="text-body-emphasis">NOTAS DE CRÉDITO</strong>, 
-                    <strong class="text-body-emphasis">GUÍAS DE REMISIÓN</strong> y 
-                    <strong class="text-body-emphasis">NOTAS DE DÉBITO</strong>.
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- PIE DE ACCIONES DEL FORMULARIO -->
-          <div class="form-actions-bar">
-            <button
-              type="button"
-              class="btn btn-outline-secondary"
-              @click="backToList"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              class="btn btn-primary"
-              :disabled="saving"
-            >
-              <span v-if="saving" class="spinner-border spinner-border-sm"></span>
-              <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-5"></iconify-icon>
-              <span>{{ editingPoint ? 'Guardar Cambios' : 'Registrar Punto de Emisión' }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ============================================================== -->
-    <!-- VISTA 3: SECUENCIAS DEL PUNTO DE EMISIÓN EN PÁGINA (NO MODAL)  -->
-    <!-- REPLICA EXACTA DE LA IMAGEN DE REFERENCIA                      -->
-    <!-- ============================================================== -->
-    <div v-else-if="currentView === 'sequences' && selectedPointForSequences" class="form-page">
-      <div class="form-page-card">
-        <!-- CABECERA DE SECUENCIAS -->
-        <div class="form-page-header">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-2">
-                {{ selectedPointForSequences.branch?.code }} - {{ selectedPointForSequences.branch?.name }}
-              </span>
-              <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 fs-2">
-                SERIE: {{ selectedPointForSequences.serie }}
-              </span>
-            </div>
-            <h3 class="crud-title mb-0">
-              Punto de Emisión: {{ selectedPointForSequences.description }}
-            </h3>
-            <p class="crud-subtitle">
-              Secuencias activas y correlativos para emisión de documentos electrónicos SRI.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            class="btn btn-outline-secondary d-flex align-items-center gap-1 px-3"
-            @click="backToList"
-          >
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-            <span>Volver al Listado</span>
-          </button>
-        </div>
-
-        <div class="form-page-body">
-          <!-- TÍTULO DE LA SECCIÓN IGUAL QUE EN LA IMAGEN DE REFERENCIA -->
-          <div class="d-flex align-items-center gap-2 mb-3">
-            <h5 class="fw-bold mb-0" style="color: var(--text-primary);">Secuencias</h5>
-          </div>
-
-          <!-- TABLA DE SECUENCIAS -->
-          <div class="crud-table-card">
-            <div class="table-responsive">
-              <table class="crud-table app-table">
-                <thead>
-                  <tr>
-                    <th scope="col" style="width: 60px;">N°</th>
-                    <th scope="col" style="min-width: 200px;">Comprobante</th>
-                    <th scope="col" class="text-center" style="width: 140px;">N° de Serie</th>
-                    <th scope="col" class="text-center" style="width: 160px;">Correlativo</th>
-                    <th scope="col" class="text-center" style="min-width: 180px;">Próximo a Emitir</th>
-                    <th scope="col" class="text-end" style="width: 120px;">Acción</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(seq, index) in selectedPointForSequences.sequences" :key="seq.id">
-                    <td class="text-muted fw-bold">{{ index + 1 }}</td>
-                    <td>
-                      <span class="fw-bold text-body-emphasis">{{ seq.document_type }}</span>
-                    </td>
-                    <td class="text-center font-monospace text-muted fs-4">
-                      {{ seq.serie }}
-                    </td>
-                    <td class="text-center">
-                      <input
-                        v-model.number="editingCorrelative[seq.id]"
-                        type="number"
-                        min="0"
-                        class="form-control form-control-sm font-monospace text-center mx-auto"
-                        style="max-width: 110px;"
-                      />
-                    </td>
-                    <td class="text-center">
-                      <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace fs-2 px-2 py-1">
-                        {{ selectedPointForSequences.branch?.code || '001' }}-{{ seq.serie }}-{{ padSequential(Number(editingCorrelative[seq.id] ?? seq.correlative) + 1) }}
-                      </span>
-                    </td>
-                    <td class="text-end">
-                      <button
-                        class="btn btn-sm btn-primary px-3 d-inline-flex align-items-center gap-1"
-                        :disabled="savingSequenceId === seq.id || editingCorrelative[seq.id] === seq.correlative"
-                        @click="saveSequenceCorrelative(seq)"
-                        title="Guardar nuevo correlativo"
-                      >
-                        <span v-if="savingSequenceId === seq.id" class="spinner-grow spinner-grow-sm text-white" role="status" aria-hidden="true"></span>
-                        <iconify-icon v-else icon="solar:check-circle-bold" class="fs-4"></iconify-icon>
-                        <span class="small">Guardar</span>
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top border-secondary-subtle">
-            <small class="text-muted">
-              El correlativo se actualiza automáticamente al emitir comprobantes en el sistema.
-            </small>
-            <button
-              type="button"
-              class="btn btn-outline-secondary px-4"
-              @click="backToList"
-            >
-              Volver al Listado
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-  </div>
-</template>

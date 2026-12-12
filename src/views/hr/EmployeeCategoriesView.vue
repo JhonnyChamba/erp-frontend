@@ -1,162 +1,269 @@
+<template>
+  <div class="flex w-full flex-1 flex-col space-y-6">
+    <template v-if="!formState.isOpen.value">
+      <Card padding="none" class="flex flex-1 flex-col overflow-hidden">
+        <div class="px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
+          <PageHeader
+            title="Categorías y Cargos"
+            subtitle="Puestos de trabajo, especialidades operativas y comisión sugerida por servicio"
+          >
+            <template #actions>
+              <Button @click="onOpenCreate">
+                <Plus class="h-4 w-4" />
+                <span>Nuevo Cargo</span>
+              </Button>
+            </template>
+          </PageHeader>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 px-5 pb-4 sm:px-6">
+          <div class="relative min-w-[220px] flex-1">
+            <Search
+              class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+            />
+            <Input
+              v-model="list.search.value"
+              placeholder="Buscar categoría o cargo..."
+              class="pl-9"
+            />
+          </div>
+
+          <Button
+            v-if="list.search.value"
+            variant="outline"
+            @click="list.search.value = ''"
+          >
+            <X class="h-4 w-4" />
+            <span>Limpiar</span>
+          </Button>
+        </div>
+
+        <div class="flex flex-1 flex-col justify-between px-5 pb-5 sm:px-6">
+          <div class="overflow-hidden rounded-xl border border-[var(--border-subtle)]">
+            <DataTable
+              :columns="columns"
+              :items="list.paginatedItems.value"
+              :loading="list.loading.value"
+              empty-title="Sin cargos registrados"
+              empty-description="No hay cargos registrados coincidentes con tu búsqueda."
+            >
+          <template #cell-name="{ item }">
+            <span class="font-semibold text-ds-text">{{ item.name }}</span>
+          </template>
+
+          <template #cell-description="{ item }">
+            <span class="text-xs text-ds-text-secondary">
+              {{ item.description || 'Sin descripción' }}
+            </span>
+          </template>
+
+          <template #cell-default_commission_rate="{ item }">
+            <span class="font-mono text-xs font-semibold text-ds-text">
+              {{ item.default_commission_rate }}%
+            </span>
+          </template>
+
+          <template #cell-active="{ item }">
+            <StatusPill
+              :status="item.active ? 'ACTIVO' : 'INACTIVO'"
+              clickable
+              @click="onToggleStatus(item)"
+            />
+          </template>
+
+          <template #cell-actions="{ item }">
+            <ActionMenu
+              :items="[
+                { label: 'Ver Detalle', icon: Eye, onClick: () => onOpenView(item) },
+                { label: 'Editar Cargo', icon: Pencil, onClick: () => onOpenEdit(item) },
+                { divider: true },
+                { label: 'Eliminar Cargo', icon: Trash2, danger: true, onClick: () => askDelete(item) },
+              ]"
+            />
+          </template>
+        </DataTable>
+          </div>
+
+          <Pagination
+            v-if="list.totalItems.value > 0"
+            v-model:page="list.page.value"
+            :page-size="list.pageSize.value"
+            :total-items="list.totalItems.value"
+            class="mt-4"
+          />
+        </div>
+      </Card>
+    </template>
+
+    <EmployeeCategoryForm
+      v-else
+      :initial-data="formData"
+      :is-editing="formState.isEditing.value"
+      :is-read-only="formState.isReadOnly.value"
+      :saving="formState.saving.value"
+      @submit="saveCategory"
+      @cancel="formState.close()"
+    />
+
+    <ConfirmDialog
+      :open="Boolean(deleteTarget)"
+      title="Eliminar cargo"
+      :message="`¿Estás seguro de eliminar el cargo &quot;${deleteTarget?.name || ''}&quot;?`"
+      confirm-label="Eliminar"
+      :loading="deleting"
+      @confirm="confirmDelete"
+      @cancel="deleteTarget = null"
+    />
+  </div>
+</template>
+
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { Eye, Pencil, Plus, Search, Trash2, X } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth.store'
 import {
-  getEmployeeCategories,
   createEmployeeCategory,
-  updateEmployeeCategory,
-  toggleEmployeeCategoryStatus,
   deleteEmployeeCategory,
+  getEmployeeCategories,
+  toggleEmployeeCategoryStatus,
+  updateEmployeeCategory,
   type EmployeeCategoryItem,
 } from '@/services/hr.service'
-import { toast } from '@/utils/toastr'
-import FormHeader from '@/components/common/FormHeader.vue'
-import ActionMenu from '@/components/common/ActionMenu.vue'
+import { getActiveCompanyId } from '@/lib/services/company-context'
+import { toastService } from '@/lib/services/toast'
+import { useCrudList } from '@/composables/useCrudList'
+import { useFormState } from '@/composables/useFormState'
+import ActionMenu from '@/components/ui/ActionMenu.vue'
+import Button from '@/components/ui/Button.vue'
+import Card from '@/components/ui/Card.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DataTable, { type DataTableColumn } from '@/components/ui/DataTable.vue'
+import Input from '@/components/ui/Input.vue'
+import Pagination from '@/components/ui/Pagination.vue'
+import StatusPill from '@/components/ui/StatusPill.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import EmployeeCategoryForm, {
+  type EmployeeCategoryFormState,
+} from './components/EmployeeCategoryForm.vue'
 
 const authStore = useAuthStore()
-
-const getActiveCompanyId = (): number => {
-  try {
-    const raw = localStorage.getItem('selectedCompany')
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      const id = Number(parsed?.companyId || parsed?.company?.id || parsed?.id)
-      if (!Number.isNaN(id) && id > 0) return id
-    }
-  } catch {}
-  return Number(authStore.accessInfo?.companyId || authStore.tokenPayload?.company_id || 1)
-}
-
-const loading = ref(false)
-const saving = ref(false)
-const search = ref('')
 const categoriesList = ref<EmployeeCategoryItem[]>([])
+const formState = useFormState<number>()
+const deleteTarget = ref<EmployeeCategoryItem | null>(null)
+const deleting = ref(false)
 
-// Modal / Formulario
-const isFormOpen = ref(false)
-const isEditing = ref(false)
-const isReadOnly = ref(false)
-const editingId = ref<number | null>(null)
-
-const form = ref({
+const formData = ref<EmployeeCategoryFormState>({
   name: '',
   description: '',
-  default_commission_rate: 0.0,
+  default_commission_rate: 0,
   active: true,
 })
 
-const loadData = async () => {
-  loading.value = true
-  const companyId = getActiveCompanyId()
-  try {
-    const cats = await getEmployeeCategories(companyId).catch(() => [])
-    categoriesList.value = cats
-  } catch (err: any) {
-    toast.error('Error al cargar cargos y categorías', 'Error')
-  } finally {
-    loading.value = false
-  }
-}
+const columns: DataTableColumn[] = [
+  { key: 'name', label: 'Nombre del Cargo' },
+  { key: 'description', label: 'Descripción' },
+  { key: 'default_commission_rate', label: 'Comisión Sugerida (%)', align: 'center' },
+  { key: 'active', label: 'Estado', align: 'center' },
+  { key: 'actions', label: 'Acciones', align: 'right', width: '70px' },
+]
 
-const filteredCategories = computed(() => {
-  if (!search.value.trim()) return categoriesList.value
-  const term = search.value.toLowerCase().trim()
-  return categoriesList.value.filter(
-    (c) =>
-      c.name.toLowerCase().includes(term) ||
-      (c.description && c.description.toLowerCase().includes(term))
-  )
+const list = useCrudList(categoriesList, {
+  pageSize: 15,
+  searchPredicate: (c, q) =>
+    c.name.toLowerCase().includes(q) ||
+    Boolean(c.description && c.description.toLowerCase().includes(q)),
 })
 
-const openCreate = () => {
-  isEditing.value = false
-  isReadOnly.value = false
-  editingId.value = null
-  form.value = {
-    name: '',
-    description: '',
-    default_commission_rate: 0.0,
-    active: true,
+const activeCompanyId = () =>
+  getActiveCompanyId(authStore.accessInfo?.companyId || authStore.tokenPayload?.company_id)
+
+const loadData = async () => {
+  list.loading.value = true
+  try {
+    categoriesList.value = await getEmployeeCategories(activeCompanyId()).catch(() => [])
+  } catch {
+    toastService.error('Error al cargar cargos y categorías')
+  } finally {
+    list.loading.value = false
   }
-  isFormOpen.value = true
 }
 
-const openEdit = (cat: EmployeeCategoryItem) => {
-  isEditing.value = true
-  isReadOnly.value = false
-  editingId.value = cat.id
-  form.value = {
+const onOpenCreate = () => {
+  formData.value = { name: '', description: '', default_commission_rate: 0, active: true }
+  formState.openCreate()
+}
+
+const onOpenEdit = (cat: EmployeeCategoryItem) => {
+  formData.value = {
     name: cat.name,
     description: cat.description || '',
     default_commission_rate: Number(cat.default_commission_rate || 0),
     active: cat.active,
   }
-  isFormOpen.value = true
+  formState.openEdit(cat.id)
 }
 
-const openView = (cat: EmployeeCategoryItem) => {
-  openEdit(cat)
-  isReadOnly.value = true
+const onOpenView = (cat: EmployeeCategoryItem) => {
+  onOpenEdit(cat)
+  formState.openView(cat.id)
 }
 
-const saveCategory = async () => {
-  if (isReadOnly.value) return
-  if (!form.value.name.trim()) {
-    toast.warning('Ingresa el nombre del cargo o categoría.', 'Requerido')
-    return
-  }
-
-  saving.value = true
-  const companyId = getActiveCompanyId()
+const saveCategory = async (payload: EmployeeCategoryFormState) => {
+  formState.saving.value = true
+  const companyId = activeCompanyId()
   try {
-    const payload = {
-      ...form.value,
-      default_commission_rate: Number(form.value.default_commission_rate || 0),
-    }
-
-    if (isEditing.value && editingId.value) {
-      await updateEmployeeCategory(editingId.value, payload, companyId)
-      toast.success('Cargo actualizado exitosamente.', 'Configuración')
+    if (formState.isEditing.value && formState.editingId.value) {
+      await updateEmployeeCategory(formState.editingId.value, payload, companyId)
+      toastService.success('Cargo actualizado exitosamente.', 'Configuración')
     } else {
       await createEmployeeCategory(payload, companyId)
-      toast.success('Cargo registrado exitosamente.', 'Configuración')
+      toastService.success('Cargo registrado exitosamente.', 'Configuración')
     }
-
-    isFormOpen.value = false
+    formState.close()
     await loadData()
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message || 'Error al guardar el cargo.', 'Error')
+  } catch (err: unknown) {
+    const message =
+      (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+      'Error al guardar el cargo.'
+    toastService.error(message)
   } finally {
-    saving.value = false
+    formState.saving.value = false
   }
 }
 
 const onToggleStatus = async (cat: EmployeeCategoryItem) => {
-  const companyId = getActiveCompanyId()
   try {
-    await toggleEmployeeCategoryStatus(cat.id, companyId)
+    await toggleEmployeeCategoryStatus(cat.id, activeCompanyId())
     cat.active = !cat.active
-    toast.success(`Estado de "${cat.name}" actualizado.`)
-  } catch (err) {
-    toast.error('Error al cambiar estado del cargo.')
+    toastService.success(`Estado de "${cat.name}" actualizado.`)
+  } catch {
+    toastService.error('Error al cambiar estado del cargo.')
   }
 }
 
-const onDelete = async (cat: EmployeeCategoryItem) => {
-  if (!confirm(`¿Estás seguro de eliminar el cargo "${cat.name}"?`)) return
-  const companyId = getActiveCompanyId()
+const askDelete = (cat: EmployeeCategoryItem) => {
+  deleteTarget.value = cat
+}
+
+const confirmDelete = async () => {
+  if (!deleteTarget.value) return
+  deleting.value = true
   try {
-    await deleteEmployeeCategory(cat.id, companyId)
-    toast.success('Cargo eliminado.')
+    await deleteEmployeeCategory(deleteTarget.value.id, activeCompanyId())
+    toastService.success('Cargo eliminado.')
+    deleteTarget.value = null
     await loadData()
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message || 'No se puede eliminar el cargo si tiene empleados asignados.')
+  } catch (err: unknown) {
+    const message =
+      (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+      'No se puede eliminar el cargo si tiene empleados asignados.'
+    toastService.error(message)
+  } finally {
+    deleting.value = false
   }
 }
 
-const closeForm = () => {
-  isFormOpen.value = false
-}
+const closeForm = () => formState.close()
 
 onMounted(() => {
   loadData()
@@ -167,186 +274,3 @@ onUnmounted(() => {
   window.removeEventListener('deskounta:reset-view', closeForm)
 })
 </script>
-
-<template>
-  <div class="crud-page categories-page" :class="{ 'form-open': isFormOpen }">
-    <!-- Lista de Categorías -->
-    <template v-if="!isFormOpen">
-      <div class="crud-card">
-        <div class="crud-card-header">
-          <div>
-            <h5 class="crud-card-title">
-              <iconify-icon icon="solar:case-minimalistic-line-duotone" class="fs-5"></iconify-icon>
-              <span>Categorías y Cargos</span>
-            </h5>
-            <small class="crud-card-subtitle">Puestos de trabajo, especialidades operativas y comisión sugerida por servicio</small>
-          </div>
-          <button
-            class="btn crud-btn-new"
-            @click="openCreate"
-          >
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
-            <span>Nuevo Cargo</span>
-          </button>
-        </div>
-
-        <div class="crud-filters">
-          <input
-            v-model="search"
-            type="text"
-            class="form-control"
-            placeholder="Buscar categoría o cargo..."
-          />
-          <div v-if="search" class="crud-filters-actions">
-            <button
-              type="button"
-              class="btn crud-btn-clear"
-              @click="search = ''"
-            >
-              <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
-              <span>Limpiar</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="table-responsive">
-          <table class="crud-table app-table">
-            <thead>
-              <tr class="border-bottom border-dark-subtle text-secondary fs-2 text-uppercase">
-                <th>Nombre del Cargo</th>
-                <th>Descripción</th>
-                <th class="text-center">Comisión Sugerida (%)</th>
-                <th class="text-center">Estado</th>
-                <th class="text-end">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="loading">
-                <td colspan="5" class="text-center py-5">
-                  <div class="spinner-grow text-primary" role="status"></div>
-                </td>
-              </tr>
-              <tr v-else-if="filteredCategories.length === 0">
-                <td colspan="5" class="text-center py-5 text-secondary">
-                  <span>No hay cargos registrados coincidentes.</span>
-                </td>
-              </tr>
-              <tr v-for="cat in filteredCategories" :key="cat.id" class="border-bottom border-dark-subtle">
-                <td>
-                  <span class="text-white fw-bold">{{ cat.name }}</span>
-                </td>
-                <td>
-                  <small class="text-secondary">{{ cat.description || 'Sin descripción' }}</small>
-                </td>
-                <td class="text-center font-monospace fw-bold text-info">
-                  {{ cat.default_commission_rate }}%
-                </td>
-                <td class="text-center">
-                  <span
-                    class="badge rounded-pill px-2.5 py-1 fs-1 cursor-pointer"
-                    :class="cat.active ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'"
-                    @click="onToggleStatus(cat)"
-                    title="Clic para cambiar estado"
-                  >
-                    {{ cat.active ? 'ACTIVO' : 'INACTIVO' }}
-                  </span>
-                </td>
-                <td class="text-end">
-                  <ActionMenu
-                    :items="[
-                      {
-                        label: 'Ver Detalle',
-                        icon: 'solar:eye-line-duotone',
-                        onClick: () => openView(cat),
-                      },
-                      {
-                        label: 'Editar Cargo',
-                        icon: 'solar:pen-new-square-line-duotone',
-                        onClick: () => openEdit(cat),
-                      },
-                      { divider: true },
-                      {
-                        label: 'Eliminar Cargo',
-                        icon: 'solar:trash-bin-trash-line-duotone',
-                        iconClass: 'text-danger',
-                        itemClass: 'text-danger',
-                        onClick: () => onDelete(cat),
-                      },
-                    ]"
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </template>
-
-    <!-- Formulario en Página -->
-    <div v-if="isFormOpen" class="form-page" :class="{ 'is-readonly': isReadOnly }">
-      <div class="form-page-card" style="max-width: 720px; margin: 0 auto;">
-        <form @submit.prevent="saveCategory">
-          <div class="form-card">
-            <FormHeader
-              badge="RR.HH. • CARGOS Y ESPECIALIDADES"
-              :title="isReadOnly ? 'Detalle de Cargo' : isEditing ? 'Editar Cargo' : 'Nuevo Cargo / Especialidad'"
-              subtitle="Define el nombre del puesto, responsabilidades y comisión sugerida."
-              :is-read-only="isReadOnly"
-              @back="isFormOpen = false"
-            />
-
-            <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
-              <div class="form-grid">
-              <div class="col-8">
-                <label class="form-label">Nombre del Cargo / Especialidad <span class="required-mark">*</span></label>
-                <input
-                  v-model="form.name"
-                  type="text"
-                  required
-                  class="form-control"
-                  placeholder="Ej. Manicurista / Pedicurista, Esteticista, Cajera..."
-                />
-              </div>
-
-              <div class="col-4">
-                <label class="form-label">% Comisión Sugerida</label>
-                <input
-                  v-model.number="form.default_commission_rate"
-                  type="number"
-                  step="0.5"
-                  min="0"
-                  max="100"
-                  class="form-control font-monospace"
-                  placeholder="40"
-                />
-              </div>
-
-              <div class="col-12">
-                <label class="form-label">Descripción</label>
-                <textarea
-                  v-model="form.description"
-                  rows="3"
-                  class="form-control"
-                  placeholder="Breve descripción de funciones y responsabilidades..."
-                ></textarea>
-              </div>
-              </div>
-            </fieldset>
-          </div>
-
-          <div class="form-actions-bar">
-            <button type="button" class="btn btn-outline-secondary" @click="isFormOpen = false">
-              {{ isReadOnly ? 'Volver' : 'Cancelar' }}
-            </button>
-            <button v-if="!isReadOnly" type="submit" class="btn btn-primary" :disabled="saving">
-              <span v-if="saving" class="spinner-border spinner-border-sm"></span>
-              <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-5"></iconify-icon>
-              <span>{{ isEditing ? 'Guardar Cambios' : 'Registrar Cargo' }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-</template>
-

@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
+import { ref, watch } from 'vue'
+import { CheckCircle2, Crop, Loader2, RotateCw, ZoomIn, ZoomOut } from 'lucide-vue-next'
+import Modal from '@/components/ui/Modal.vue'
+import Button from '@/components/ui/Button.vue'
 import { createCroppedImage, type CropArea } from '@/utils/image-processor'
 
 interface Props {
@@ -39,7 +42,7 @@ watch(
       rotation.value = 0
       position.value = { x: 0, y: 0 }
     }
-  }
+  },
 )
 
 const handleMouseDown = (e: MouseEvent) => {
@@ -140,7 +143,7 @@ const handleApply = async () => {
       cropArea,
       rotation.value,
       'image/webp',
-      0.9
+      0.9,
     )
 
     const previewUrl = URL.createObjectURL(croppedBlob)
@@ -154,28 +157,17 @@ const handleApply = async () => {
 </script>
 
 <template>
-  <div v-if="isOpen" class="image-crop-backdrop" @click.self="$emit('cancel')">
-    <div class="image-crop-card">
-      <!-- Header -->
-      <div class="image-crop-header">
-        <div class="d-flex align-items-center gap-2">
-          <div class="crop-icon-box">
-            <iconify-icon icon="solar:crop-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-          </div>
-          <div>
-            <h6 class="mb-0 fw-bold text-white">{{ title }}</h6>
-            <small class="text-secondary">Arrastra y usa el zoom para centrar</small>
-          </div>
-        </div>
-        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle p-1" @click="$emit('cancel')">
-          <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
-        </button>
-      </div>
-
-      <!-- Área de Recorte Interactiva -->
+  <Modal
+    :open="isOpen"
+    size="md"
+    :title="title"
+    subtitle="Arrastra y usa el zoom para centrar"
+    @close="emit('cancel')"
+  >
+    <div class="space-y-3">
       <div
         ref="containerRef"
-        class="crop-viewport-container"
+        class="relative flex h-[320px] w-full touch-none select-none items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)]"
         @mousedown="handleMouseDown"
         @mousemove="handleMouseMove"
         @mouseup="handleMouseUp"
@@ -185,12 +177,11 @@ const handleApply = async () => {
         @touchend="handleMouseUp"
         @wheel="handleWheel"
       >
-        <!-- Imagen que se arrastra y transforma -->
         <img
           ref="imageRef"
           :src="imageSrc"
           alt="Recortar"
-          class="crop-target-image"
+          class="pointer-events-none max-h-[85%] max-w-[85%] origin-center object-contain transition-transform duration-75 ease-out"
           :style="{
             transform: `translate(${position.x}px, ${position.y}px) scale(${zoom}) rotate(${rotation}deg)`,
             cursor: isDragging ? 'grabbing' : 'grab',
@@ -198,187 +189,56 @@ const handleApply = async () => {
           draggable="false"
         />
 
-        <!-- Cuadro / Círculo Guía de Recorte con oscurecimiento exterior -->
-        <div class="crop-overlay-backdrop"></div>
         <div
-          class="crop-target-frame"
-          :class="{ 'is-round': cropShape === 'round' }"
-          :style="{
-            aspectRatio: String(aspectRatio),
-          }"
+          class="pointer-events-none absolute z-[2] h-[250px] w-[250px] border-2 border-[var(--color-primary)] shadow-[0_0_0_9999px_var(--bg-backdrop)]"
+          :class="cropShape === 'round' ? 'rounded-full' : 'rounded-xl'"
+          :style="{ aspectRatio: String(aspectRatio) }"
         >
-          <div class="crop-grid-lines">
-            <span class="line-v"></span>
-            <span class="line-h"></span>
-          </div>
+          <span class="absolute inset-y-0 left-1/2 w-px bg-[var(--border-strong)]" />
+          <span class="absolute inset-x-0 top-1/2 h-px bg-[var(--border-strong)]" />
         </div>
       </div>
 
-      <!-- Controles de Zoom y Rotación -->
-      <div class="crop-controls-bar">
-        <div class="d-flex align-items-center gap-2 flex-grow-1">
-          <iconify-icon icon="solar:magnifer-zoom-out-line-duotone" class="text-secondary fs-5"></iconify-icon>
+      <div
+        class="flex items-center gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] px-4 py-2.5"
+      >
+        <div class="flex flex-1 items-center gap-2">
+          <ZoomOut class="h-4 w-4 text-[var(--text-secondary)]" />
           <input
             v-model.number="zoom"
             type="range"
             min="1"
             max="3"
             step="0.05"
-            class="form-range flex-grow-1"
+            class="w-full accent-[var(--color-primary)]"
           />
-          <iconify-icon icon="solar:magnifer-zoom-in-line-duotone" class="text-secondary fs-5"></iconify-icon>
+          <ZoomIn class="h-4 w-4 text-[var(--text-secondary)]" />
         </div>
 
-        <button
+        <Button
           type="button"
-          class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3"
-          @click="handleRotate"
+          variant="outline"
+          size="sm"
           title="Rotar 90 grados"
+          @click="handleRotate"
         >
-          <iconify-icon icon="solar:restart-bold" class="fs-5"></iconify-icon>
-          <span>Rotar</span>
-        </button>
-      </div>
-
-      <!-- Footer / Acciones -->
-      <div class="image-crop-footer">
-        <button type="button" class="btn btn-outline-secondary rounded-pill px-3" @click="$emit('cancel')">
-          Cancelar
-        </button>
-        <button
-          type="button"
-          class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-1 fw-semibold"
-          :disabled="isProcessing"
-          @click="handleApply"
-        >
-          <iconify-icon v-if="!isProcessing" icon="solar:check-circle-bold" class="fs-5"></iconify-icon>
-          <span v-if="isProcessing" class="spinner-border spinner-border-sm me-1"></span>
-          <span>{{ isProcessing ? 'Procesando...' : 'Aplicar Recorte' }}</span>
-        </button>
+          <RotateCw class="h-3.5 w-3.5" />
+          Rotar
+        </Button>
       </div>
     </div>
-  </div>
+
+    <template #footer>
+      <div class="flex items-center justify-end gap-2">
+        <Button type="button" variant="outline" @click="emit('cancel')">
+          Cancelar
+        </Button>
+        <Button type="button" variant="primary" :disabled="isProcessing" @click="handleApply">
+          <Loader2 v-if="isProcessing" class="h-4 w-4 animate-spin" />
+          <CheckCircle2 v-else class="h-4 w-4" />
+          <span>{{ isProcessing ? 'Procesando...' : 'Aplicar Recorte' }}</span>
+        </Button>
+      </div>
+    </template>
+  </Modal>
 </template>
-
-<style scoped>
-.image-crop-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 10500;
-  background-color: var(--bg-backdrop);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-}
-
-.image-crop-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  width: 100%;
-  max-width: 480px;
-  overflow: hidden;
-  box-shadow: var(--shadow-md);
-  display: flex;
-  flex-direction: column;
-}
-
-.image-crop-header {
-  padding: 1rem 1.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.crop-icon-box {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-md);
-  background: var(--color-primary-soft);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.crop-viewport-container {
-  position: relative;
-  width: 100%;
-  height: 320px;
-  background-color: var(--bg-app);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  user-select: none;
-  touch-action: none;
-}
-
-.crop-target-image {
-  max-width: 85%;
-  max-height: 85%;
-  object-fit: contain;
-  transform-origin: center center;
-  transition: transform 0.05s ease-out;
-  pointer-events: none;
-}
-
-.crop-target-frame {
-  position: absolute;
-  width: 250px;
-  height: 250px;
-  border: 2px solid var(--color-primary);
-  box-shadow: 0 0 0 9999px var(--bg-backdrop);
-  border-radius: var(--radius-lg);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.crop-target-frame.is-round {
-  border-radius: 50% !important;
-}
-
-.crop-grid-lines {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.crop-grid-lines .line-v {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
-  background: var(--border-strong);
-}
-
-.crop-grid-lines .line-h {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: var(--border-strong);
-}
-
-.crop-controls-bar {
-  padding: 0.85rem 1.25rem;
-  background: var(--bg-surface-alt);
-  border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.image-crop-footer {
-  padding: 0.85rem 1.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.75rem;
-}
-</style>

@@ -1,42 +1,228 @@
+<template>
+  <div class="flex w-full flex-1 flex-col space-y-6">
+    <template v-if="!formState.isOpen.value">
+      <Card padding="none" class="flex flex-1 flex-col overflow-hidden">
+        <div class="px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
+          <PageHeader
+            title="Registro de Empleados y Colaboradores"
+            subtitle="Administración de colaboradores, especialistas, sucursal y comisiones por servicio"
+          >
+            <template #actions>
+              <Button @click="openCreateEmployee">
+                <UserPlus class="h-4 w-4" />
+                <span>Nuevo Colaborador</span>
+              </Button>
+            </template>
+          </PageHeader>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 px-5 pb-4 sm:px-6">
+          <div class="relative min-w-[220px] flex-1">
+            <Search
+              class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+            />
+            <Input
+              v-model="search"
+              placeholder="Buscar colaborador..."
+              class="pl-9"
+            />
+          </div>
+
+          <div class="w-full sm:w-52">
+            <SearchableSelect
+              v-model="filterCategoryValue"
+              :options="filterCategoryOptions"
+              placeholder="Cargo..."
+              search-placeholder="Buscar cargo..."
+            />
+          </div>
+
+          <Button
+            :variant="filterOnlySpa ? 'primary' : 'outline'"
+            size="md"
+            @click="filterOnlySpa = !filterOnlySpa"
+          >
+            <Calendar class="h-4 w-4" />
+            <span>{{ filterOnlySpa ? 'Solo Spa / Citas' : 'Filtrar Spa / Citas' }}</span>
+          </Button>
+
+          <Button
+            v-if="search || filterCategory || filterOnlySpa"
+            variant="outline"
+            size="md"
+            @click="search = ''; filterCategory = null; filterOnlySpa = false"
+          >
+            <X class="h-4 w-4" />
+            <span>Limpiar</span>
+          </Button>
+        </div>
+
+        <div class="flex flex-1 flex-col justify-between px-5 pb-5 sm:px-6">
+          <div class="overflow-hidden rounded-xl border border-[var(--border-subtle)]">
+            <DataTable
+              :columns="columns"
+              :items="paginatedEmployees"
+              :loading="loading"
+              empty-title="Sin colaboradores"
+              empty-description="No se encontraron colaboradores registrados o coincidentes."
+            >
+          <template #cell-employee="{ item }">
+            <div class="flex items-center gap-3">
+              <div
+                class="h-9 w-9 rounded-full bg-ds-primary text-white flex items-center justify-center text-xs font-bold shrink-0"
+              >
+                {{ item.first_name.charAt(0) }}{{ item.last_name.charAt(0) }}
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-ds-text mb-0">
+                  {{ item.first_name }} {{ item.last_name }}
+                </p>
+                <p class="text-[11px] font-mono text-ds-text-secondary mb-1">
+                  {{ item.id_number }} · {{ item.phone || 'Sin WhatsApp' }}
+                </p>
+                <Badge v-if="item.user" variant="success" class="font-mono">
+                  {{ item.user.email }} ({{ item.user.role?.description || 'Usuario' }})
+                </Badge>
+                <Badge v-else variant="neutral" class="font-mono">Sin usuario ERP</Badge>
+              </div>
+            </div>
+          </template>
+
+          <template #cell-category="{ item }">
+            <Badge variant="neutral">{{ item.category?.name || 'Sin Cargo' }}</Badge>
+          </template>
+
+          <template #cell-branch="{ item }">
+            <span class="text-xs text-ds-text-secondary">
+              {{ item.branch ? `${item.branch.code} - ${item.branch.name}` : 'Matriz' }}
+            </span>
+          </template>
+
+          <template #cell-accepts_appointments="{ item }">
+            <Badge v-if="item.accepts_appointments" variant="primary">Atiende Citas</Badge>
+            <span v-else class="text-xs text-ds-text-muted">No</span>
+          </template>
+
+          <template #cell-commission_rate="{ item }">
+            <span class="font-mono font-semibold text-ds-text">{{ item.commission_rate }}%</span>
+          </template>
+
+          <template #cell-base_salary="{ item }">
+            <span class="font-mono font-semibold text-ds-text">
+              {{ formatMoney(item.base_salary) }}
+            </span>
+          </template>
+
+          <template #cell-status="{ item }">
+            <StatusPill
+              :status="item.status"
+              clickable
+              @click="onToggleEmployeeStatus(item)"
+            />
+          </template>
+
+          <template #cell-actions="{ item }">
+            <ActionMenu
+              :items="[
+                { label: 'Ver Detalle', icon: Eye, onClick: () => openViewEmployee(item) },
+                { label: 'Editar Colaborador', icon: Pencil, onClick: () => openEditEmployee(item) },
+                { divider: true },
+                { label: 'Eliminar Colaborador', icon: Trash2, danger: true, onClick: () => (deleteTarget = item) },
+              ]"
+            />
+          </template>
+        </DataTable>
+          </div>
+
+          <Pagination
+            v-if="filteredEmployees.length > 0"
+            class="mt-4"
+            :page="currentPage"
+            :page-size="pageSize"
+            :total-items="filteredEmployees.length"
+            @update:page="currentPage = $event"
+          />
+        </div>
+      </Card>
+    </template>
+
+    <EmployeeForm
+      v-else
+      :initial-data="employeeForm"
+      :is-editing="formState.isEditing.value"
+      :is-read-only="formState.isReadOnly.value"
+      :saving="formState.saving.value"
+      :user-password-required="userPasswordRequired"
+      :doc-type-options="docTypeOptions"
+      :category-options="categoryOptions"
+      :branch-options="branchOptions"
+      :role-options="roleOptions"
+      :user-options="userOptions"
+      @category-change="onCategoryChange"
+      @submit="saveEmployee"
+      @cancel="formState.close()"
+    />
+
+    <ConfirmDialog
+      :open="Boolean(deleteTarget)"
+      title="Eliminar colaborador"
+      :message="`¿Estás seguro de eliminar a ${deleteTarget?.first_name || ''} ${deleteTarget?.last_name || ''}?`"
+      confirm-label="Eliminar"
+      :loading="deleting"
+      @confirm="confirmDeleteEmployee"
+      @cancel="deleteTarget = null"
+    />
+  </div>
+</template>
+
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { Calendar, Eye, Pencil, Search, Trash2, UserPlus, X } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth.store'
 import {
-  getEmployees,
   createEmployee,
-  updateEmployee,
-  toggleEmployeeStatus,
   deleteEmployee,
   getEmployeeCategories,
-  type EmployeeItem,
+  getEmployees,
+  toggleEmployeeStatus,
+  updateEmployee,
   type EmployeeCategoryItem,
+  type EmployeeItem,
 } from '@/services/hr.service'
-import { getBranches, getUsers, getRoles, type BranchItem, type UserItem, type RoleItem } from '@/services/config.service'
+import {
+  getBranches,
+  getRoles,
+  getUsers,
+  type BranchItem,
+  type RoleItem,
+  type UserItem,
+} from '@/services/config.service'
 import { getDocumentTypes, type DocumentTypeItem } from '@/services/document-types.service'
-import AppSelect2 from '@/components/common/AppSelect2.vue'
-import FormHeader from '@/components/common/FormHeader.vue'
-import ActionMenu from '@/components/common/ActionMenu.vue'
-import { toast } from '@/utils/toastr'
+import { getActiveCompanyId } from '@/lib/services/company-context'
+import { formatMoney } from '@/lib/services/formatters'
+import { toastService } from '@/lib/services/toast'
+import { useFormState } from '@/composables/useFormState'
+import ActionMenu from '@/components/ui/ActionMenu.vue'
+import Badge from '@/components/ui/Badge.vue'
+import Button from '@/components/ui/Button.vue'
+import Card from '@/components/ui/Card.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DataTable, { type DataTableColumn } from '@/components/ui/DataTable.vue'
+import Input from '@/components/ui/Input.vue'
+import { type SelectOption } from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
+import Pagination from '@/components/ui/Pagination.vue'
+import StatusPill from '@/components/ui/StatusPill.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import EmployeeForm, { type EmployeeFormState } from './components/EmployeeForm.vue'
 
 const authStore = useAuthStore()
+const formState = useFormState<number>()
 
-const getActiveCompanyId = (): number => {
-  try {
-    const raw = localStorage.getItem('selectedCompany')
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      const id = Number(parsed?.companyId || parsed?.company?.id || parsed?.id)
-      if (!Number.isNaN(id) && id > 0) return id
-    }
-  } catch {}
-  return Number(authStore.accessInfo?.companyId || authStore.tokenPayload?.company_id || 1)
-}
-
-// Estados generales
 const loading = ref(false)
-const saving = ref(false)
+const deleting = ref(false)
+const deleteTarget = ref<EmployeeItem | null>(null)
 
-// Listados
 const employeesList = ref<EmployeeItem[]>([])
 const categoriesList = ref<EmployeeCategoryItem[]>([])
 const branchesList = ref<BranchItem[]>([])
@@ -44,40 +230,24 @@ const docTypesList = ref<DocumentTypeItem[]>([])
 const usersList = ref<UserItem[]>([])
 const rolesList = ref<RoleItem[]>([])
 
-// Filtros
 const search = ref('')
 const filterCategory = ref<number | null>(null)
-const filterBranch = ref<number | null>(null)
 const filterOnlySpa = ref(false)
-const filterStatus = ref<'TODOS' | 'ACTIVO' | 'INACTIVO'>('TODOS')
+const currentPage = ref(1)
+const pageSize = 10
 
-// Paleta de colores para agenda de citas / Spa
-const CALENDAR_COLORS = [
-  '#0085db', // Azul primario
-  '#ec4899', // Rosa / Fucsia (Uñas / Estética)
-  '#8b5cf6', // Púrpura / Lavanda
-  '#10b981', // Verde esmeralda
-  '#06b6d4', // Cyan
-  '#f59e0b', // Ámbar / Dorado
-  '#ef4444', // Coral / Rojo
-  '#6366f1', // Índigo
+const columns: DataTableColumn[] = [
+  { key: 'employee', label: 'Colaborador' },
+  { key: 'category', label: 'Cargo / Especialidad' },
+  { key: 'branch', label: 'Sucursal' },
+  { key: 'accepts_appointments', label: 'Agenda / Spa', align: 'center' },
+  { key: 'commission_rate', label: 'Comisión (%)', align: 'center' },
+  { key: 'base_salary', label: 'Sueldo Base', align: 'right' },
+  { key: 'status', label: 'Estado', align: 'center' },
+  { key: 'actions', label: 'Acciones', align: 'right', width: '70px' },
 ]
 
-// Modal / Formulario de Empleado
-const isEmployeeFormOpen = ref(false)
-const isEditingEmployee = ref(false)
-const isReadOnly = ref(false)
-const editingEmployeeId = ref<number | null>(null)
-
-// En modo "crear usuario" la contraseña es obligatoria salvo que el colaborador
-// editado ya tenga un usuario vinculado (ahí en blanco significa "no cambiar").
-const userPasswordRequired = computed(() => {
-  if (!isEditingEmployee.value) return true
-  const current = employeesList.value.find((e) => e.id === editingEmployeeId.value)
-  return !(current?.user_id || current?.user?.id)
-})
-
-const employeeForm = ref({
+const employeeForm = ref<EmployeeFormState>({
   first_name: '',
   last_name: '',
   id_type: '05',
@@ -87,11 +257,11 @@ const employeeForm = ref({
   phone: '',
   email: '',
   address: '',
-  branch_id: null as number | null,
-  category_id: null as number | null,
-  hire_date: new Date().toISOString().split('T')[0],
+  branch_id: null,
+  category_id: null,
+  hire_date: new Date().toISOString().split('T')[0] || '',
   contract_type: 'INDEFINIDO',
-  base_salary: 460.0,
+  base_salary: 460,
   payment_frequency: 'MENSUAL',
   bank_name: '',
   bank_account_type: 'AHORROS',
@@ -99,21 +269,28 @@ const employeeForm = ref({
   iess_affiliation_code: '',
   accepts_appointments: true,
   calendar_color: '#ec4899',
-  commission_rate: 40.0,
+  commission_rate: 40,
   status: 'ACTIVO',
-  // Acceso y Usuario ERP
   enable_system_user: false,
-  user_mode: 'create' as 'create' | 'link',
-  user_id: null as number | null,
+  user_mode: 'create',
+  user_id: null,
   user_email: '',
   user_password: '',
-  user_role_id: null as number | null,
+  user_role_id: null,
 })
 
-// Cargar Datos
+const activeCompanyId = () =>
+  getActiveCompanyId(authStore.accessInfo?.companyId || authStore.tokenPayload?.company_id)
+
+const userPasswordRequired = computed(() => {
+  if (!formState.isEditing.value) return true
+  const current = employeesList.value.find((e) => e.id === formState.editingId.value)
+  return !(current?.user_id || current?.user?.id)
+})
+
 const loadData = async () => {
   loading.value = true
-  const companyId = getActiveCompanyId()
+  const companyId = activeCompanyId()
   try {
     const [emp, cats, brs, dts, usrs, rls] = await Promise.all([
       getEmployees(companyId).catch(() => []),
@@ -125,51 +302,50 @@ const loadData = async () => {
     ])
     employeesList.value = emp
     categoriesList.value = cats
-    branchesList.value = Array.isArray(brs) ? brs : (brs as any)?.data || []
+    branchesList.value = Array.isArray(brs) ? brs : (brs as { data?: BranchItem[] })?.data || []
     docTypesList.value = dts
-    usersList.value = Array.isArray(usrs?.data) ? usrs.data : Array.isArray(usrs) ? usrs : []
-    rolesList.value = Array.isArray(rls?.data) ? rls.data : Array.isArray(rls) ? rls : []
-  } catch (err: any) {
-    toast.error('Error al cargar datos de Talento Humano', 'Error')
+    usersList.value = Array.isArray((usrs as { data?: UserItem[] })?.data)
+      ? (usrs as { data: UserItem[] }).data
+      : Array.isArray(usrs)
+        ? usrs
+        : []
+    rolesList.value = Array.isArray((rls as { data?: RoleItem[] })?.data)
+      ? (rls as { data: RoleItem[] }).data
+      : Array.isArray(rls)
+        ? rls
+        : []
+  } catch {
+    toastService.error('Error al cargar datos de Talento Humano')
   } finally {
     loading.value = false
   }
 }
 
-// Opciones Select2
-const categoryOptions = computed(() => [
-  { value: null, label: '-- Seleccionar Cargo / Especialidad --' },
-  ...categoriesList.value.filter((c) => c.active).map((c) => ({
-    value: c.id,
-    label: `${c.name} (${c.default_commission_rate}% com.)`,
-  })),
+const filterCategoryOptions = computed<SelectOption[]>(() => [
+  { value: '', label: 'Todos los cargos' },
+  ...categoriesList.value.map((c) => ({ value: c.id, label: c.name })),
 ])
 
-const filterCategoryOptions = computed(() => [
-  { value: null, label: 'Todos los cargos' },
-  ...categoriesList.value.map((c) => ({
-    value: c.id,
-    label: c.name,
-  })),
+const filterCategoryValue = computed({
+  get: () => (filterCategory.value ? String(filterCategory.value) : ''),
+  set: (v: string) => {
+    filterCategory.value = v ? Number(v) : null
+  },
+})
+
+const categoryOptions = computed<SelectOption[]>(() => [
+  { value: '', label: '-- Seleccionar Cargo / Especialidad --' },
+  ...categoriesList.value
+    .filter((c) => c.active)
+    .map((c) => ({ value: c.id, label: `${c.name} (${c.default_commission_rate}% com.)` })),
 ])
 
-const branchOptions = computed(() => [
-  { value: null, label: '-- Sucursal Principal (Matriz) --' },
-  ...branchesList.value.map((b) => ({
-    value: b.id,
-    label: `${b.code} - ${b.name}`,
-  })),
+const branchOptions = computed<SelectOption[]>(() => [
+  { value: '', label: '-- Sucursal Principal (Matriz) --' },
+  ...branchesList.value.map((b) => ({ value: b.id, label: `${b.code} - ${b.name}` })),
 ])
 
-const filterBranchOptions = computed(() => [
-  { value: null, label: 'Todas las sucursales' },
-  ...branchesList.value.map((b) => ({
-    value: b.id,
-    label: `${b.code} - ${b.name}`,
-  })),
-])
-
-const docTypeOptions = computed(() => {
+const docTypeOptions = computed<SelectOption[]>(() => {
   if (docTypesList.value.length === 0) {
     return [
       { value: '05', label: 'Cédula de Identidad (05)' },
@@ -177,45 +353,48 @@ const docTypeOptions = computed(() => {
       { value: '06', label: 'Pasaporte (06)' },
     ]
   }
-  return docTypesList.value.map((dt) => ({
-    value: dt.code,
-    label: `${dt.name} (${dt.code})`,
-  }))
+  return docTypesList.value.map((dt) => ({ value: dt.code, label: `${dt.name} (${dt.code})` }))
 })
 
-// Al seleccionar cargo en formulario, sugerir su comisión por defecto si está en 0
-watch(
-  () => employeeForm.value.category_id,
-  (newId) => {
-    if (newId && !isEditingEmployee.value) {
-      const cat = categoriesList.value.find((c) => c.id === newId)
-      if (cat && cat.default_commission_rate > 0) {
-        employeeForm.value.commission_rate = cat.default_commission_rate
-      }
-    }
-  }
+const roleOptions = computed<SelectOption[]>(() =>
+  rolesList.value.map((r) => ({ value: r.id, label: r.description })),
 )
+
+const userOptions = computed<SelectOption[]>(() =>
+  usersList.value.map((u) => ({
+    value: u.id,
+    label: `${u.name_user} ${u.last_name_user} (${u.email})`,
+  })),
+)
+
+const paginatedEmployees = computed(() => {
+  const start = (currentPage.value - 1) * pageSize
+  return filteredEmployees.value.slice(start, start + pageSize)
+})
+
+watch([search, filterCategory, filterOnlySpa], () => {
+  currentPage.value = 1
+})
 
 const getActiveBranchId = (): number | null => {
   try {
     const raw = localStorage.getItem('selectedBranch')
     if (raw) {
-      const b = JSON.parse(raw)
+      const b = JSON.parse(raw) as { id?: number }
       if (b?.id && Number(b.id) > 0) return Number(b.id)
     }
-  } catch {}
+  } catch {
+    // ignore
+  }
   return null
 }
 
-// Filtrado de Empleados
 const filteredEmployees = computed(() => {
   const activeBranchId = getActiveBranchId()
   return employeesList.value.filter((e) => {
     if (activeBranchId && e.branch_id && e.branch_id !== activeBranchId) return false
     if (filterOnlySpa.value && !e.accepts_appointments) return false
     if (filterCategory.value && e.category_id !== filterCategory.value) return false
-    if (filterStatus.value !== 'TODOS' && e.status !== filterStatus.value) return false
-
     if (search.value.trim()) {
       const term = search.value.toLowerCase().trim()
       const fullName = `${e.first_name} ${e.last_name}`.toLowerCase()
@@ -227,11 +406,17 @@ const filteredEmployees = computed(() => {
   })
 })
 
-// Acciones de Empleado
+const onCategoryChange = (newId: number | null) => {
+  employeeForm.value.category_id = newId
+  if (newId && !formState.isEditing.value) {
+    const cat = categoriesList.value.find((c) => c.id === newId)
+    if (cat && cat.default_commission_rate > 0) {
+      employeeForm.value.commission_rate = cat.default_commission_rate
+    }
+  }
+}
+
 const openCreateEmployee = () => {
-  isEditingEmployee.value = false
-  isReadOnly.value = false
-  editingEmployeeId.value = null
   employeeForm.value = {
     first_name: '',
     last_name: '',
@@ -244,9 +429,9 @@ const openCreateEmployee = () => {
     address: '',
     branch_id: branchesList.value[0]?.id || null,
     category_id: categoriesList.value[0]?.id || null,
-    hire_date: new Date().toISOString().split('T')[0]!,
+    hire_date: new Date().toISOString().split('T')[0] || '',
     contract_type: 'INDEFINIDO',
-    base_salary: 460.0,
+    base_salary: 460,
     payment_frequency: 'MENSUAL',
     bank_name: '',
     bank_account_type: 'AHORROS',
@@ -254,9 +439,8 @@ const openCreateEmployee = () => {
     iess_affiliation_code: '',
     accepts_appointments: true,
     calendar_color: '#ec4899',
-    commission_rate: categoriesList.value[0]?.default_commission_rate || 40.0,
+    commission_rate: categoriesList.value[0]?.default_commission_rate || 40,
     status: 'ACTIVO',
-    // Acceso y Usuario ERP
     enable_system_user: false,
     user_mode: 'create',
     user_id: null,
@@ -264,26 +448,25 @@ const openCreateEmployee = () => {
     user_password: '',
     user_role_id: rolesList.value[0]?.id || null,
   }
-  isEmployeeFormOpen.value = true
+  formState.openCreate()
 }
 
-const openEditEmployee = (emp: EmployeeItem) => {
-  isEditingEmployee.value = true
-  isReadOnly.value = false
-  editingEmployeeId.value = emp.id
+const populateEmployeeForm = (emp: EmployeeItem) => {
   employeeForm.value = {
     first_name: emp.first_name,
     last_name: emp.last_name,
     id_type: emp.id_type || '05',
     id_number: emp.id_number,
-    birth_date: emp.birth_date ? String(emp.birth_date).split('T')[0]! : '',
+    birth_date: emp.birth_date ? String(emp.birth_date).split('T')[0] || '' : '',
     gender: emp.gender || 'Femenino',
     phone: emp.phone || '',
     email: emp.email || '',
     address: emp.address || '',
     branch_id: emp.branch_id || null,
     category_id: emp.category_id || null,
-    hire_date: emp.hire_date ? String(emp.hire_date).split('T')[0]! : new Date().toISOString().split('T')[0]!,
+    hire_date: emp.hire_date
+      ? String(emp.hire_date).split('T')[0] || ''
+      : new Date().toISOString().split('T')[0] || '',
     contract_type: emp.contract_type || 'INDEFINIDO',
     base_salary: Number(emp.base_salary || 0),
     payment_frequency: emp.payment_frequency || 'MENSUAL',
@@ -295,7 +478,6 @@ const openEditEmployee = (emp: EmployeeItem) => {
     calendar_color: emp.calendar_color || '#ec4899',
     commission_rate: Number(emp.commission_rate || 0),
     status: emp.status || 'ACTIVO',
-    // Acceso y Usuario ERP
     enable_system_user: Boolean(emp.user_id || emp.user),
     user_mode: emp.user_id ? 'link' : 'create',
     user_id: emp.user_id || emp.user?.id || null,
@@ -303,832 +485,143 @@ const openEditEmployee = (emp: EmployeeItem) => {
     user_password: '',
     user_role_id: emp.user?.role?.id || rolesList.value[0]?.id || null,
   }
-  isEmployeeFormOpen.value = true
+}
+
+const openEditEmployee = (emp: EmployeeItem) => {
+  populateEmployeeForm(emp)
+  formState.openEdit(emp.id)
 }
 
 const openViewEmployee = (emp: EmployeeItem) => {
-  openEditEmployee(emp)
-  isReadOnly.value = true
+  populateEmployeeForm(emp)
+  formState.openView(emp.id)
 }
 
-const saveEmployee = async () => {
-  if (isReadOnly.value) return
-  if (!employeeForm.value.first_name || !employeeForm.value.last_name || !employeeForm.value.id_number) {
-    toast.warning('Por favor completa los nombres, apellidos y número de identificación.', 'Campos Requeridos')
+const saveEmployee = async (formVal: EmployeeFormState) => {
+  if (formState.isReadOnly.value) return
+  if (!formVal.first_name || !formVal.last_name || !formVal.id_number) {
+    toastService.warning(
+      'Por favor completa los nombres, apellidos y número de identificación.',
+      'Campos Requeridos',
+    )
     return
   }
-  if (!employeeForm.value.category_id) {
-    toast.warning('Debes seleccionar un cargo o especialidad para el colaborador.', 'Cargo Requerido')
+  if (!formVal.category_id) {
+    toastService.warning('Debes seleccionar un cargo o especialidad para el colaborador.', 'Cargo Requerido')
     return
   }
 
-  // Validaciones de usuario si está activo el switch
-  if (employeeForm.value.enable_system_user) {
-    if (employeeForm.value.user_mode === 'create') {
-      if (!employeeForm.value.user_email || !employeeForm.value.user_email.includes('@')) {
-        toast.warning('Debes ingresar un correo electrónico válido para crear el usuario de acceso.', 'Usuario ERP Requerido')
+  if (formVal.enable_system_user) {
+    if (formVal.user_mode === 'create') {
+      if (!formVal.user_email || !formVal.user_email.includes('@')) {
+        toastService.warning('Debes ingresar un correo electrónico válido para crear el usuario de acceso.')
         return
       }
-      const typedPassword = employeeForm.value.user_password || ''
+      const typedPassword = formVal.user_password || ''
       if ((userPasswordRequired.value || typedPassword.length > 0) && typedPassword.length < 4) {
-        toast.warning('Debes asignar una contraseña de acceso de al menos 4 caracteres.', 'Contraseña Requerida')
+        toastService.warning('Debes asignar una contraseña de acceso de al menos 4 caracteres.')
         return
       }
-    } else if (employeeForm.value.user_mode === 'link') {
-      if (!employeeForm.value.user_id) {
-        toast.warning('Debes seleccionar un usuario del sistema existente para homologar.', 'Usuario Requerido')
-        return
-      }
+    } else if (!formVal.user_id) {
+      toastService.warning('Debes seleccionar un usuario del sistema existente para homologar.')
+      return
     }
   }
 
-  saving.value = true
-  const companyId = getActiveCompanyId()
+  formState.saving.value = true
+  const companyId = activeCompanyId()
   try {
-    // enable_system_user / user_mode son solo de la interfaz: el backend rechaza (400)
-    // cualquier campo que no esté en su DTO. Los datos de usuario se agregan abajo.
     const {
-      enable_system_user: _enableSystemUser,
-      user_mode: _userMode,
-      user_id: _userId,
-      user_email: _userEmail,
-      user_password: _userPassword,
-      user_role_id: _userRoleId,
+      enable_system_user: _e,
+      user_mode: _m,
+      user_id: _uid,
+      user_email: _ue,
+      user_password: _up,
+      user_role_id: _ur,
       ...employeeFields
-    } = employeeForm.value
+    } = formVal
 
-    const payload: any = {
+    const payload: Record<string, unknown> = {
       ...employeeFields,
-      // Vacíos como null: '' no pasa @IsEmail y no es válido para una columna date.
       email: employeeFields.email.trim() || null,
       birth_date: employeeFields.birth_date || null,
-      base_salary: Number(employeeForm.value.base_salary || 0),
-      commission_rate: Number(employeeForm.value.commission_rate || 0),
+      base_salary: Number(formVal.base_salary || 0),
+      commission_rate: Number(formVal.commission_rate || 0),
     }
     if (!payload.hire_date) delete payload.hire_date
 
-    if (employeeForm.value.enable_system_user) {
-      if (employeeForm.value.user_mode === 'create') {
+    if (formVal.enable_system_user) {
+      if (formVal.user_mode === 'create') {
         payload.create_user_account = true
-        payload.user_email = employeeForm.value.user_email.trim()
-        if (employeeForm.value.user_password) payload.user_password = employeeForm.value.user_password
-        if (employeeForm.value.user_role_id) payload.user_role_id = employeeForm.value.user_role_id
+        payload.user_email = formVal.user_email.trim()
+        if (formVal.user_password) payload.user_password = formVal.user_password
+        if (formVal.user_role_id) payload.user_role_id = formVal.user_role_id
       } else {
         payload.create_user_account = false
-        payload.user_id = Number(employeeForm.value.user_id)
+        payload.user_id = Number(formVal.user_id)
       }
     } else {
       payload.create_user_account = false
       payload.user_id = null
     }
 
-    if (isEditingEmployee.value && editingEmployeeId.value) {
-      await updateEmployee(editingEmployeeId.value, payload, companyId)
-      toast.success('Colaborador actualizado exitosamente.', 'Talento Humano')
+    if (formState.isEditing.value && formState.editingId.value) {
+      await updateEmployee(formState.editingId.value, payload as Partial<EmployeeItem>, companyId)
+      toastService.success('Colaborador actualizado exitosamente.', 'Talento Humano')
     } else {
-      await createEmployee(payload, companyId)
-      toast.success('Colaborador registrado exitosamente.', 'Talento Humano')
+      await createEmployee(payload as Partial<EmployeeItem>, companyId)
+      toastService.success('Colaborador registrado exitosamente.', 'Talento Humano')
     }
-
-    isEmployeeFormOpen.value = false
+    formState.close()
     await loadData()
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message || 'Error al guardar el colaborador', 'Error')
+  } catch (err: unknown) {
+    const msg =
+      (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+      'Error al guardar el colaborador'
+    toastService.error(msg)
   } finally {
-    saving.value = false
+    formState.saving.value = false
   }
 }
 
 const onToggleEmployeeStatus = async (emp: EmployeeItem) => {
-  const companyId = getActiveCompanyId()
   try {
-    await toggleEmployeeStatus(emp.id, companyId)
+    await toggleEmployeeStatus(emp.id, activeCompanyId())
     emp.status = emp.status === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO'
-    toast.success(`Estado de ${emp.first_name} ${emp.last_name} actualizado a ${emp.status}.`)
-  } catch (err: any) {
-    toast.error('Error al cambiar estado del colaborador.')
+    toastService.success(`Estado de ${emp.first_name} ${emp.last_name} actualizado a ${emp.status}.`)
+  } catch {
+    toastService.error('Error al cambiar estado del colaborador.')
   }
 }
 
-const onDeleteEmployee = async (emp: EmployeeItem) => {
-  if (!confirm(`¿Estás seguro de eliminar a ${emp.first_name} ${emp.last_name}?`)) return
-  const companyId = getActiveCompanyId()
+const confirmDeleteEmployee = async () => {
+  if (!deleteTarget.value) return
+  deleting.value = true
   try {
-    await deleteEmployee(emp.id, companyId)
-    toast.success('Colaborador eliminado del registro.')
+    await deleteEmployee(deleteTarget.value.id, activeCompanyId())
+    toastService.success('Colaborador eliminado del registro.')
+    deleteTarget.value = null
     await loadData()
-  } catch (err: any) {
-    toast.error('Error al eliminar colaborador.')
+  } catch {
+    toastService.error('Error al eliminar colaborador.')
+  } finally {
+    deleting.value = false
   }
 }
 
-const closeEmployeeForm = () => {
-  isEmployeeFormOpen.value = false
-}
-
-const handleBranchChanged = () => {
-  loadData()
-}
+const closeForm = () => formState.close()
+const handleBranchChanged = () => loadData()
 
 onMounted(() => {
   loadData()
-  window.addEventListener('deskounta:reset-view', closeEmployeeForm)
+  window.addEventListener('deskounta:reset-view', closeForm)
   window.addEventListener('deskounta:branch-changed', handleBranchChanged)
   window.addEventListener('storage', handleBranchChanged)
 })
 
 onUnmounted(() => {
-  window.removeEventListener('deskounta:reset-view', closeEmployeeForm)
+  window.removeEventListener('deskounta:reset-view', closeForm)
   window.removeEventListener('deskounta:branch-changed', handleBranchChanged)
   window.removeEventListener('storage', handleBranchChanged)
 })
 </script>
-
-<template>
-  <div class="crud-page hr-page" :class="{ 'form-open': isEmployeeFormOpen }">
-    <!-- ======================================================== -->
-    <!-- LISTADO DE COLABORADORES / EMPLEADOS                     -->
-    <!-- ======================================================== -->
-    <template v-if="!isEmployeeFormOpen">
-      <div class="crud-card">
-        <div class="crud-card-header">
-          <div>
-            <h5 class="crud-card-title">
-              <iconify-icon icon="solar:users-group-rounded-line-duotone" class="fs-5"></iconify-icon>
-              <span>Registro de Empleados y Colaboradores</span>
-            </h5>
-            <small class="crud-card-subtitle">Administración de colaboradores, especialistas, sucursal y comisiones por servicio</small>
-          </div>
-          <button
-            class="btn crud-btn-new"
-            @click="openCreateEmployee"
-          >
-            <iconify-icon icon="solar:user-plus-line-duotone" class="fs-5"></iconify-icon>
-            <span>Nuevo Colaborador</span>
-          </button>
-        </div>
-
-        <!-- Barra de Filtros -->
-        <div class="crud-filters">
-          <!-- Buscador -->
-          <input
-            v-model="search"
-            type="text"
-            class="form-control"
-            placeholder="Buscar colaborador..."
-          />
-
-          <!-- Filtro Cargo -->
-          <div>
-            <AppSelect2
-              v-model="filterCategory"
-              :options="filterCategoryOptions"
-              placeholder="Todos los cargos"
-            />
-          </div>
-
-          <!-- Switch Solo Especialistas Spa + Limpiar -->
-          <div class="crud-filters-actions">
-            <button
-              v-if="search || filterCategory || filterOnlySpa"
-              type="button"
-              class="btn crud-btn-clear"
-              @click="search = ''; filterCategory = null; filterOnlySpa = false"
-            >
-              <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
-              <span>Limpiar</span>
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm px-3 d-flex align-items-center gap-2"
-              :class="filterOnlySpa ? 'btn-primary' : 'btn-outline-secondary'"
-              style="height: 38px;"
-              @click="filterOnlySpa = !filterOnlySpa"
-            >
-              <iconify-icon icon="solar:scissors-square-bold-duotone" class="fs-4"></iconify-icon>
-              <span>{{ filterOnlySpa ? '★ Solo Spa / Citas' : 'Filtrar Spa / Citas' }}</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Tabla de Colaboradores -->
-        <div class="table-responsive">
-          <table class="crud-table app-table">
-            <thead>
-              <tr class="border-bottom border-dark-subtle text-secondary fs-2 text-uppercase">
-                <th>Colaborador</th>
-                <th>Cargo / Especialidad</th>
-                <th>Sucursal</th>
-                <th class="text-center">Agenda / Spa</th>
-                <th class="text-center">Comisión (%)</th>
-                <th class="text-end">Sueldo Base</th>
-                <th class="text-center">Estado</th>
-                <th class="text-end" style="width: 70px;">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="loading">
-                <td colspan="8" class="text-center py-5">
-                  <div class="spinner-grow text-primary" role="status"></div>
-                </td>
-              </tr>
-              <tr v-else-if="filteredEmployees.length === 0">
-                <td colspan="8" class="text-center py-5 text-secondary">
-                  <iconify-icon icon="solar:user-block-line-duotone" class="fs-9 mb-2 d-block"></iconify-icon>
-                  <span>No se encontraron colaboradores registrados o coincidentes.</span>
-                </td>
-              </tr>
-              <tr v-for="emp in filteredEmployees" :key="emp.id" class="border-bottom border-dark-subtle">
-                <!-- Colaborador -->
-                <td>
-                  <div class="d-flex align-items-center gap-2.5">
-                    <div
-                      class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold shadow-sm flex-shrink-0"
-                      :style="{
-                        width: '38px',
-                        height: '38px',
-                        backgroundColor: emp.calendar_color || '#0085db',
-                      }"
-                    >
-                      {{ emp.first_name.charAt(0) }}{{ emp.last_name.charAt(0) }}
-                    </div>
-                    <div>
-                      <span class="text-white fw-bold d-block">{{ emp.first_name }} {{ emp.last_name }}</span>
-                      <small class="text-secondary font-monospace">{{ emp.id_number }} · {{ emp.phone || 'Sin WhatsApp' }}</small>
-                      <div class="mt-1">
-                        <span v-if="emp.user" class="badge bg-success-subtle text-success fs-1 d-inline-flex align-items-center gap-1 font-monospace">
-                          <iconify-icon icon="solar:user-check-bold"></iconify-icon>
-                          {{ emp.user.email }} ({{ emp.user.role?.description || 'Usuario' }})
-                        </span>
-                        <span v-else class="badge bg-secondary-subtle text-muted fs-1 font-monospace">
-                          Sin usuario ERP
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </td>
-
-                <!-- Cargo -->
-                <td>
-                  <span class="badge bg-dark-subtle text-white border border-secondary-subtle px-2 py-1 fs-2">
-                    {{ emp.category?.name || 'Sin Cargo' }}
-                  </span>
-                </td>
-
-                <!-- Sucursal -->
-                <td>
-                  <small class="text-secondary">{{ emp.branch ? `${emp.branch.code} - ${emp.branch.name}` : 'Matriz' }}</small>
-                </td>
-
-                <!-- Spa / Citas -->
-                <td class="text-center">
-                  <span
-                    v-if="emp.accepts_appointments"
-                    class="badge rounded-pill px-2.5 py-1 fs-1 d-inline-flex align-items-center gap-1"
-                    :style="{
-                      backgroundColor: `${emp.calendar_color}25`,
-                      color: emp.calendar_color,
-                      border: `1px solid ${emp.calendar_color}60`,
-                    }"
-                  >
-                    <span class="badge-dot" :style="{ backgroundColor: emp.calendar_color }"></span>
-                    Atiende Citas
-                  </span>
-                  <span v-else class="text-secondary fs-1">No</span>
-                </td>
-
-                <!-- Comisión -->
-                <td class="text-center">
-                  <span class="fw-bold text-info font-monospace">{{ emp.commission_rate }}%</span>
-                </td>
-
-                <!-- Sueldo Base -->
-                <td class="text-end font-monospace text-white fw-semibold">
-                  ${{ Number(emp.base_salary || 0).toFixed(2) }}
-                </td>
-
-                <!-- Estado -->
-                <td class="text-center">
-                  <span
-                    class="badge rounded-pill px-2.5 py-1 fs-1 cursor-pointer"
-                    :class="emp.status === 'ACTIVO' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'"
-                    @click="onToggleEmployeeStatus(emp)"
-                    title="Clic para cambiar estado"
-                  >
-                    {{ emp.status }}
-                  </span>
-                </td>
-
-                <!-- Acciones -->
-                <td class="text-end">
-                  <ActionMenu
-                    :items="[
-                      {
-                        label: 'Ver Detalle',
-                        icon: 'solar:eye-line-duotone',
-                        onClick: () => openViewEmployee(emp),
-                      },
-                      {
-                        label: 'Editar Colaborador',
-                        icon: 'solar:pen-new-square-line-duotone',
-                        onClick: () => openEditEmployee(emp),
-                      },
-                      { divider: true },
-                      {
-                        label: 'Eliminar Colaborador',
-                        icon: 'solar:trash-bin-trash-line-duotone',
-                        iconClass: 'text-danger',
-                        itemClass: 'text-danger',
-                        onClick: () => onDeleteEmployee(emp),
-                      },
-                    ]"
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </template>
-
-    <!-- ======================================================== -->
-    <!-- FORMULARIO EN PÁGINA: REGISTRAR / EDITAR COLABORADOR     -->
-    <!-- ======================================================== -->
-    <div v-if="isEmployeeFormOpen" class="form-page" :class="{ 'is-readonly': isReadOnly }">
-      <div class="form-page-card">
-        <div class="card bg-navy-card border border-secondary-subtle rounded-4 shadow-sm p-4">
-          <FormHeader
-            badge="RR.HH. • COLABORADORES"
-            :title="isReadOnly ? 'Detalle del Colaborador' : isEditingEmployee ? 'Editar Ficha del Colaborador' : 'Registrar Nuevo Colaborador'"
-            subtitle="Información personal, contrato, nómina y configuración de citas"
-            :is-read-only="isReadOnly"
-            @back="isEmployeeFormOpen = false"
-          />
-
-          <form @submit.prevent="saveEmployee" class="pt-2">
-            <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
-            <!-- SECCIÓN 1: DATOS PERSONALES -->
-            <div class="mb-4">
-              <h6 class="text-primary fw-bold mb-3 d-flex align-items-center gap-2">
-                <iconify-icon icon="solar:user-check-bold" class="fs-4"></iconify-icon>
-                <span>1. Información Personal y Contacto</span>
-              </h6>
-              <div class="row g-3">
-                <div class="col-md-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Tipo Identificación *</label>
-                  <AppSelect2
-                    v-model="employeeForm.id_type"
-                    :options="docTypeOptions"
-                    placeholder="Tipo Doc."
-                    required
-                  />
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Número de Identificación *</label>
-                  <input
-                    v-model="employeeForm.id_number"
-                    type="text"
-                    required
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace"
-                    placeholder="Ej. 1723064117"
-                  />
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Nombres *</label>
-                  <input
-                    v-model="employeeForm.first_name"
-                    type="text"
-                    required
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white"
-                    placeholder="Ej. Andrea Nicole"
-                  />
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Apellidos *</label>
-                  <input
-                    v-model="employeeForm.last_name"
-                    type="text"
-                    required
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white"
-                    placeholder="Ej. Mendoza Morales"
-                  />
-                </div>
-
-                <div class="col-md-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Teléfono / WhatsApp</label>
-                  <input
-                    v-model="employeeForm.phone"
-                    type="text"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace"
-                    placeholder="Ej. 0998765432"
-                  />
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Correo Electrónico</label>
-                  <input
-                    v-model="employeeForm.email"
-                    type="email"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white"
-                    placeholder="andrea@gmail.com"
-                  />
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Fecha de Nacimiento</label>
-                  <input
-                    v-model="employeeForm.birth_date"
-                    type="date"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white"
-                  />
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Género</label>
-                  <select v-model="employeeForm.gender" class="form-select bg-dark-subtle border-secondary-subtle text-white">
-                    <option value="Femenino">Femenino</option>
-                    <option value="Masculino">Masculino</option>
-                    <option value="Otro">Otro</option>
-                  </select>
-                </div>
-
-                <div class="col-12">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Dirección Domiciliaria</label>
-                  <input
-                    v-model="employeeForm.address"
-                    type="text"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white"
-                    placeholder="Calle principal, número y sector"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <!-- SECCIÓN 2: DATOS LABORALES Y CARGO -->
-            <div class="mb-4 pt-3 border-top border-dark-subtle">
-              <h6 class="text-primary fw-bold mb-3 d-flex align-items-center gap-2">
-                <iconify-icon icon="solar:briefcase-bold" class="fs-4"></iconify-icon>
-                <span>2. Cargo, Sucursal y Condiciones Laborales</span>
-              </h6>
-              <div class="row g-3">
-                <div class="col-md-4">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Cargo / Especialidad *</label>
-                  <AppSelect2
-                    v-model="employeeForm.category_id"
-                    :options="categoryOptions"
-                    placeholder="Seleccionar Cargo..."
-                    required
-                  />
-                </div>
-                <div class="col-md-4">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Sucursal Asignada</label>
-                  <AppSelect2
-                    v-model="employeeForm.branch_id"
-                    :options="branchOptions"
-                    placeholder="Sucursal Asignada"
-                  />
-                </div>
-                <div class="col-md-4">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Fecha de Ingreso</label>
-                  <input
-                    v-model="employeeForm.hire_date"
-                    type="date"
-                    required
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white"
-                  />
-                </div>
-
-                <div class="col-md-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Tipo de Contrato</label>
-                  <select v-model="employeeForm.contract_type" class="form-select bg-dark-subtle border-secondary-subtle text-white">
-                    <option value="INDEFINIDO">Indefinido</option>
-                    <option value="PLAZO_FIJO">Plazo Fijo (1 año)</option>
-                    <option value="SERVICIOS_PRESTADOS">Servicios Prestados / Honorarios</option>
-                    <option value="EVENTUAL">Eventual / Prueba</option>
-                  </select>
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Sueldo Base Mensual ($)</label>
-                  <input
-                    v-model.number="employeeForm.base_salary"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace"
-                    placeholder="460.00"
-                  />
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Frecuencia de Pago</label>
-                  <select v-model="employeeForm.payment_frequency" class="form-select bg-dark-subtle border-secondary-subtle text-white">
-                    <option value="MENSUAL">Mensual</option>
-                    <option value="QUINCENAL">Quincenal</option>
-                    <option value="SEMANAL">Semanal</option>
-                  </select>
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Código Afiliación IESS</label>
-                  <input
-                    v-model="employeeForm.iess_affiliation_code"
-                    type="text"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace"
-                    placeholder="Ej. 1723064117001"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <!-- SECCIÓN 3: CONFIGURACIÓN PARA SPA / AGENDAMIENTO -->
-            <div class="mb-4 pt-3 border-top border-dark-subtle">
-              <div class="p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="p-2 bg-pink-subtle text-pink rounded-3 d-inline-flex">
-                      <iconify-icon icon="solar:scissors-square-bold-duotone" class="fs-4"></iconify-icon>
-                    </span>
-                    <div>
-                      <h6 class="text-white fw-bold mb-0">3. Configuración para Agenda de Citas / Spa</h6>
-                      <small class="text-secondary">Permite que esta persona atienda clientes y reciba citas en el calendario</small>
-                    </div>
-                  </div>
-
-                  <div class="form-check form-switch fs-4">
-                    <input
-                      class="form-check-input"
-                      type="checkbox"
-                      v-model="employeeForm.accepts_appointments"
-                      id="switchSpa"
-                    />
-                    <label class="form-check-label fs-2 text-white ms-2" for="switchSpa">
-                      {{ employeeForm.accepts_appointments ? 'Habilitada en Calendario' : 'No atiende citas' }}
-                    </label>
-                  </div>
-                </div>
-
-                <div v-if="employeeForm.accepts_appointments" class="row g-3">
-                  <!-- Color en el Calendario -->
-                  <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Color Identificativo en Calendario</label>
-                    <div class="d-flex align-items-center gap-2">
-                      <div
-                        v-for="color in CALENDAR_COLORS"
-                        :key="color"
-                        class="rounded-circle cursor-pointer border"
-                        :style="{
-                          backgroundColor: color,
-                          width: '32px',
-                          height: '32px',
-                          borderColor: employeeForm.calendar_color === color ? '#ffffff' : 'transparent',
-                          transform: employeeForm.calendar_color === color ? 'scale(1.2)' : 'scale(1)',
-                        }"
-                        @click="employeeForm.calendar_color = color"
-                      ></div>
-                    </div>
-                  </div>
-
-                  <!-- % de Comisión -->
-                  <div class="col-md-6">
-                    <label class="form-label text-secondary fs-2 fw-semibold">Porcentaje de Comisión por Servicio (%)</label>
-                    <div class="input-group">
-                      <input
-                        v-model.number="employeeForm.commission_rate"
-                        type="number"
-                        step="0.5"
-                        min="0"
-                        max="100"
-                        class="form-control bg-dark border-secondary-subtle text-white font-monospace"
-                        placeholder="Ej. 40"
-                      />
-                      <span class="input-group-text bg-dark border-secondary-subtle text-secondary">%</span>
-                    </div>
-                    <small class="text-secondary fs-1 mt-1 d-block">Porcentaje acumulable en reportes de liquidación por servicios realizados</small>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- SECCIÓN 4: DATOS BANCARIOS (NÓMINA) -->
-            <div class="mb-4 pt-3 border-top border-dark-subtle">
-              <h6 class="text-primary fw-bold mb-3 d-flex align-items-center gap-2">
-                <iconify-icon icon="solar:card-2-bold" class="fs-4"></iconify-icon>
-                <span>4. Datos Bancarios para Transferencias de Sueldo</span>
-              </h6>
-              <div class="row g-3">
-                <div class="col-md-4">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Institución Bancaria</label>
-                  <input
-                    v-model="employeeForm.bank_name"
-                    type="text"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white"
-                    placeholder="Banco Pichincha, Guayaquil, Produbanco..."
-                  />
-                </div>
-                <div class="col-md-4">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Tipo de Cuenta</label>
-                  <select v-model="employeeForm.bank_account_type" class="form-select bg-dark-subtle border-secondary-subtle text-white">
-                    <option value="AHORROS">Cuenta de Ahorros</option>
-                    <option value="CORRIENTE">Cuenta Corriente</option>
-                  </select>
-                </div>
-                <div class="col-md-4">
-                  <label class="form-label text-secondary fs-2 fw-semibold">Número de Cuenta</label>
-                  <input
-                    v-model="employeeForm.bank_account_number"
-                    type="text"
-                    class="form-control bg-dark-subtle border-secondary-subtle text-white font-monospace"
-                    placeholder="2200123456"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <!-- SECCIÓN 5: ACCESO AL SISTEMA ERP (USUARIOS Y ROLES) -->
-            <div class="mb-4 pt-3 border-top border-dark-subtle">
-              <div class="p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="p-2 bg-primary-subtle text-primary rounded-3 d-inline-flex">
-                      <iconify-icon icon="solar:shield-keyhole-bold-duotone" class="fs-4"></iconify-icon>
-                    </span>
-                    <div>
-                      <h6 class="text-white fw-bold mb-0">5. Acceso al Sistema ERP (Usuario & Roles)</h6>
-                      <small class="text-secondary">Permite que el colaborador inicie sesión en el ERP con sus propias credenciales</small>
-                    </div>
-                  </div>
-
-                  <div class="form-check form-switch fs-4">
-                    <input
-                      class="form-check-input"
-                      type="checkbox"
-                      v-model="employeeForm.enable_system_user"
-                      id="switchUserAccess"
-                    />
-                    <label class="form-check-label fs-2 text-white ms-2" for="switchUserAccess">
-                      {{ employeeForm.enable_system_user ? 'Acceso Habilitado' : 'Sin Acceso al Sistema' }}
-                    </label>
-                  </div>
-                </div>
-
-                <div v-if="employeeForm.enable_system_user" class="mt-3">
-                  <!-- Modo: Crear nuevo o Homologar/Vincular -->
-                  <div class="d-flex align-items-center gap-4 mb-3 pb-3 border-bottom border-secondary-subtle">
-                    <div class="form-check">
-                      <input
-                        class="form-check-input"
-                        type="radio"
-                        id="userModeCreate"
-                        value="create"
-                        v-model="employeeForm.user_mode"
-                      />
-                      <label class="form-check-label text-white fw-semibold" for="userModeCreate">
-                        Crear nuevo usuario de acceso
-                      </label>
-                    </div>
-                    <div class="form-check">
-                      <input
-                        class="form-check-input"
-                        type="radio"
-                        id="userModeLink"
-                        value="link"
-                        v-model="employeeForm.user_mode"
-                      />
-                      <label class="form-check-label text-white fw-semibold" for="userModeLink">
-                        Homologar / Vincular usuario existente
-                      </label>
-                    </div>
-                  </div>
-
-                  <!-- Campos Modo CREAR -->
-                  <div v-if="employeeForm.user_mode === 'create'" class="row g-3">
-                    <div class="col-md-5">
-                      <label class="form-label text-secondary fs-2 fw-semibold">
-                        Correo Electrónico (Login) <span class="text-danger">*</span>
-                      </label>
-                      <div class="input-group">
-                        <span class="input-group-text bg-dark border-secondary-subtle text-secondary">
-                          <iconify-icon icon="solar:letter-linear"></iconify-icon>
-                        </span>
-                        <input
-                          v-model="employeeForm.user_email"
-                          type="email"
-                          class="form-control bg-dark border-secondary-subtle text-white font-monospace"
-                          placeholder="usuario@empresa.com"
-                        />
-                      </div>
-                    </div>
-                    <div class="col-md-3">
-                      <label class="form-label text-secondary fs-2 fw-semibold">
-                        Contraseña de Acceso <span v-if="userPasswordRequired" class="text-danger">*</span>
-                      </label>
-                      <div class="input-group">
-                        <span class="input-group-text bg-dark border-secondary-subtle text-secondary">
-                          <iconify-icon icon="solar:lock-password-linear"></iconify-icon>
-                        </span>
-                        <input
-                          v-model="employeeForm.user_password"
-                          type="password"
-                          class="form-control bg-dark border-secondary-subtle text-white"
-                          :placeholder="userPasswordRequired ? 'Mín. 4 caracteres' : 'En blanco para no cambiar'"
-                        />
-                      </div>
-                    </div>
-                    <div class="col-md-4">
-                      <label class="form-label text-secondary fs-2 fw-semibold">
-                        Rol de Permisos Asignado <span class="text-danger">*</span>
-                      </label>
-                      <select
-                        v-model="employeeForm.user_role_id"
-                        class="form-select bg-dark border-secondary-subtle text-white"
-                      >
-                        <option :value="undefined" disabled>Selecciona un rol...</option>
-                        <option v-for="r in rolesList" :key="r.id" :value="r.id">
-                          {{ r.description }}
-                        </option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <!-- Campos Modo HOMOLOGAR / VINCULAR -->
-                  <div v-else class="row g-3">
-                    <div class="col-md-8">
-                      <label class="form-label text-secondary fs-2 fw-semibold">
-                        Seleccionar Usuario del Sistema Existente <span class="text-danger">*</span>
-                      </label>
-                      <select
-                        v-model="employeeForm.user_id"
-                        class="form-select bg-dark border-secondary-subtle text-white"
-                      >
-                        <option :value="undefined" disabled>Selecciona un usuario registrado...</option>
-                        <option v-for="u in usersList" :key="u.id" :value="u.id">
-                          {{ u.name_user }} {{ u.last_name_user }} ({{ u.email }})
-                        </option>
-                      </select>
-                      <small class="text-secondary fs-1 mt-1 d-block">
-                        El colaborador quedará enlazado a esta cuenta y podrá identificarse con sus credenciales actuales.
-                      </small>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            </fieldset>
-
-            <!-- Botones de Acción -->
-            <div class="form-actions-bar">
-              <button type="button" class="btn btn-outline-secondary" @click="isEmployeeFormOpen = false">
-                {{ isReadOnly ? 'Volver' : 'Cancelar' }}
-              </button>
-              <button v-if="!isReadOnly" type="submit" class="btn btn-primary fw-semibold d-flex align-items-center gap-2" :disabled="saving">
-                <span v-if="saving" class="spinner-grow spinner-grow-sm text-white"></span>
-                <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
-                <span>{{ isEditingEmployee ? 'Guardar Cambios' : 'Registrar Colaborador' }}</span>
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
-<style scoped>
-.bg-navy-card {
-  background-color: var(--bg-surface) !important;
-}
-[data-bs-theme="dark"] .bg-navy-card {
-  background-color: var(--bg-sidebar) !important;
-}
-[data-bs-theme="light"] .bg-navy-card {
-  background-color: var(--bg-surface) !important;
-  border: 1px solid var(--border-subtle) !important;
-  box-shadow: 0 4px 20px var(--bg-surface-hover) !important;
-  color: var(--text-secondary) !important;
-}
-
-.text-pink {
-  color: var(--color-danger) !important;
-}
-.bg-pink-subtle {
-  background-color: var(--color-danger-bg) !important;
-}
-.border-pink-subtle {
-  border-color: var(--color-danger-border) !important;
-}
-.btn-pink {
-  background-color: var(--color-danger);
-  border-color: var(--color-danger);
-}
-.btn-pink:hover {
-  background-color: var(--color-danger);
-  border-color: var(--color-danger);
-}
-
-.badge-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.form-page-card {
-  width: 100%;
-  margin: 0 auto;
-}
-</style>

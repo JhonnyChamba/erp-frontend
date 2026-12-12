@@ -1,20 +1,55 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth.store'
-import { toast } from '@/utils/toastr'
-import { calculateDocumentTotals } from '@/utils/tax-calculation'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import {
-  getInvoices,
-  createInvoice,
+  Calculator,
+  Eye,
+  FileCode,
+  FileX,
+  Plus,
+  Printer,
+  Receipt,
+  RefreshCw,
+  Search,
+  Send,
+  Signature,
+  XCircle,
+} from 'lucide-vue-next'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import Card from '@/components/ui/Card.vue'
+import Button from '@/components/ui/Button.vue'
+import Input from '@/components/ui/Input.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
+import StatusPill from '@/components/ui/StatusPill.vue'
+import Pagination from '@/components/ui/Pagination.vue'
+import DataTable, { type DataTableColumn } from '@/components/ui/DataTable.vue'
+import ActionMenu, { type UiActionMenuItem } from '@/components/ui/ActionMenu.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import SriResponseModal from '@/components/common/SriResponseModal.vue'
+import InvoiceForm from './components/InvoiceForm.vue'
+import InvoiceQuickCustomerModal, {
+  type QuickCustomerFormState,
+} from './components/InvoiceQuickCustomerModal.vue'
+import InvoiceDailyCashModal from './components/InvoiceDailyCashModal.vue'
+import { useAuthStore } from '@/stores/auth.store'
+import { getActiveBranchId, getActiveCompanyId } from '@/lib/services/company-context'
+import { matchesPeriodFilter, PERIOD_FILTER_OPTIONS } from '@/lib/services/list-filters'
+import { usePagination } from '@/composables/usePagination'
+import { formatDateShort, formatMoney } from '@/lib/services/formatters'
+import { calculateDocumentTotals, DEFAULT_TAX_RATE } from '@/lib/services/tax-calculation'
+import { toastService } from '@/lib/services/toast'
+import { todayLocalISO, toLocalISODate } from '@/utils/local-date'
+import { fetchRideIssuer, printRideDoc } from '@/utils/sri-ride'
+import {
   cancelInvoice,
-  signInvoice,
-  getInvoiceXml,
-  sendInvoiceToSri,
   checkInvoiceSri,
-  type InvoiceItem,
-  type SriSendResult,
+  createInvoice,
+  getInvoiceXml,
+  getInvoices,
+  sendInvoiceToSri,
+  signInvoice,
   type CreateInvoicePayload,
+  type InvoiceItem,
 } from '@/services/invoices.service'
 import {
   getInventoryItems,
@@ -26,7 +61,7 @@ import {
   type InventorySubcontractItem,
   type InventoryWarehouse,
 } from '@/services/inventory.service'
-import { getCustomers, createCustomer, type CustomerItem } from '@/services/contacts.service'
+import { createCustomer, getCustomers, type CustomerItem } from '@/services/contacts.service'
 import { getBranches, type BranchItem } from '@/services/config.service'
 import {
   getEmissionPoints,
@@ -34,798 +69,274 @@ import {
   type EmissionPointItem,
 } from '@/services/emission-points.service'
 import { getDocumentTypes, type DocumentTypeItem } from '@/services/document-types.service'
-import SriResponseModal from '@/components/common/SriResponseModal.vue'
-import FormHeader from '@/components/common/FormHeader.vue'
-import ActionMenu from '@/components/common/ActionMenu.vue'
-import { printRideDoc, fetchRideIssuer } from '@/utils/sri-ride'
-import { todayLocalISO, toLocalISODate } from '@/utils/local-date'
+import {
+  createInitialInvoiceForm,
+  createInvoiceDetailRow,
+  type DailyCashSummary,
+  type InvoiceDetailRowForm,
+  type InvoiceDetailTab,
+  type InvoiceFormState,
+} from './invoice.types'
 
-const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 
-const goToCreditNote = (inv: InvoiceItem) => {
-  router.push({
-    path: '/ventas/notas-credito',
-    query: { invoiceId: String(inv.id) }
-  })
-}
-
-// Submódulo dinámico
-const isInvoiceSubmodule = computed(() => {
-  const path = route.path.toLowerCase()
-  const sub = String(route.params.sub || '').toLowerCase()
-  return path.includes('factura') || sub.includes('factura')
-})
-
-const currentSubModule = computed(() => {
-  const menu = authStore.accessInfo?.menu || []
-  for (const mod of menu) {
-    for (const sub of mod.children || []) {
-      if (sub.url === route.fullPath || sub.url === route.path) {
-        return {
-          moduleCode: mod.code,
-          moduleName: mod.description,
-          ...sub,
-        }
-      }
-    }
-  }
-  return {
-    moduleCode: 'MOD-001',
-    moduleName: 'Ventas',
-    code: 'SUB-001',
-    description: 'Facturas',
-    icon: 'solar:document-text-line-duotone',
-    url: route.fullPath,
-  }
-})
-
-// Estados principales
 const loading = ref(false)
 const saving = ref(false)
-const successMsg = ref('')
-const errorMsg = ref('')
-const modalAlert = ref<{ text: string; type: 'success' | 'warning' | 'error' | '' }>({ text: '', type: '' })
-
-const dismissAlert = () => {
-  successMsg.value = ''
-  errorMsg.value = ''
-}
-
-watch(successMsg, (v) => {
-  if (v) {
-    toast.success(v, 'Facturación')
-  }
-})
-
-watch(errorMsg, (v) => {
-  if (v) {
-    toast.error(v, 'Facturación')
-  }
-})
-
-watch(() => modalAlert.value.text, (text) => {
-  if (!text) return
-  const type = modalAlert.value.type || 'info'
-  if (type === 'success') toast.success(text, 'Éxito SRI')
-  else if (type === 'error') toast.error(text, 'Respuesta SRI')
-  else if (type === 'warning') toast.warning(text, 'SRI en proceso')
-  else toast.info(text, 'Información SRI')
-})
-
-const invoices = ref<InvoiceItem[]>([])
-const searchInvoice = ref('')
-const filterCustomerDoc = ref<string>('')
-const statusFilter = ref<string>('TODOS')
-const selectedCustomerId = ref<number | null>(null)
-const isRegisteredCustomer = computed(() => Boolean(selectedCustomerId.value !== null))
-
-// Modales
 const showCreateModal = ref(false)
-// Mientras el formulario de factura está abierto se muestra como página y se oculta el listado
-const isFormOpen = computed(() => showCreateModal.value)
-watch(isFormOpen, async (open) => {
-  if (open) {
-    await nextTick()
-    document.getElementById('form-page')?.scrollIntoView({ block: 'start' })
-  }
-})
-const isViewMode = ref(false)
-const isReadOnly = computed(() => isViewMode.value || route.query.mode === 'view' || Boolean(route.name?.toString().includes('view')))
+const isReadOnly = ref(false)
 const viewingInvoice = ref<InvoiceItem | null>(null)
 
-const clearViewQueryMode = () => {
-  if (route.query.mode) {
-    const nextQuery = { ...route.query }
-    delete nextQuery.mode
-    router.replace({ query: nextQuery })
-  }
-}
-
-const closeInvoiceForm = () => {
-  showCreateModal.value = false
-  isViewMode.value = false
-  viewingInvoice.value = null
-  clearViewQueryMode()
-}
-
-// Catálogos auxiliares para la emisión
+const invoices = ref<InvoiceItem[]>([])
 const customersList = ref<CustomerItem[]>([])
+const branchesList = ref<BranchItem[]>([])
+const emissionPointsList = ref<EmissionPointItem[]>([])
+const warehousesList = ref<InventoryWarehouse[]>([])
 const articlesList = ref<InventoryArticle[]>([])
 const servicesList = ref<InventoryServiceItem[]>([])
 const subcontractsList = ref<InventorySubcontractItem[]>([])
-const branchesList = ref<BranchItem[]>([])
-const warehousesList = ref<InventoryWarehouse[]>([])
-// Solo las sucursales activas pueden emitir
-const activeBranches = computed(() => branchesList.value.filter((b) => b.enabled))
-const activeWarehouses = computed(() => warehousesList.value.filter((w) => w.status))
-// Sucursales en las que se puede emitir: únicamente la seleccionada al ingresar (si hay una)
-const issuableBranches = computed(() =>
-  branchFilter.value === 'TODAS' ? activeBranches.value : activeBranches.value.filter((b) => b.id === Number(branchFilter.value)),
-)
-// Sucursal seleccionada ('TODAS' solo si no hay una sucursal válida seleccionada)
-const branchFilter = ref<'TODAS' | number>('TODAS')
-const branchName = (id?: number | null) => {
-  const b = branchesList.value.find((x) => x.id === id)
-  return b ? `${b.code} - ${b.name}` : '—'
-}
+const docTypes = ref<DocumentTypeItem[]>([])
 
-// Formulario de emisión de factura
-let detailUidSeq = 1
-const createDetailRow = (type: 'ITEM' | 'SERVICE' | 'SUBCONTRACT' = 'ITEM') => ({
-  _uid: detailUidSeq++,
-  item_type: type,
-  item_id: undefined as number | undefined,
-  warehouse_id: type === 'ITEM' ? (form.value?.warehouseId || undefined) : undefined,
-  code: '',
-  description: '',
-  quantity: 1,
-  unit_price: 0,
-  discount: 0,
-  tax_rate: 15,
+const searchInvoice = ref('')
+const activeBranchId = ref<number | null>(getActiveBranchId())
+const statusFilter = ref<string>('TODOS')
+const periodFilter = ref<string>('ALL')
+
+const form = ref<InvoiceFormState>(createInitialInvoiceForm())
+const selectedCustomerId = ref<number | null>(null)
+const activeDetailTab = ref<InvoiceDetailTab>('ITEM')
+const nextSequentialPreview = ref('')
+const cashReceived = ref<number | null>(null)
+const lastCashInfo = ref<{ invoiceId: number; received: number; change: number } | null>(null)
+
+const showSriModal = ref(false)
+const sriModalData = ref<{
+  documentType: string
+  documentNumber: string
+  accessKey: string
+  result: Record<string, unknown> | null
+}>({
+  documentType: 'Factura Electrónica',
+  documentNumber: '',
+  accessKey: '',
+  result: null,
 })
 
-const initialInvoiceForm = () => ({
-  branchId: undefined as number | undefined,
-  warehouseId: undefined as number | undefined,
-  establishment: '001',
-  emission_point: '001',
-  issue_date: todayLocalISO(),
-  customer_id_type: '05' as string, // 04: RUC, 05: Cédula, 07: Consumidor Final
-  customer_id_number: '',
-  customer_name: '',
-  customer_address: '',
-  customer_email: '',
-  customer_phone: '',
-  payment_method: '01', // 01: Sin utilización del sistema financiero (Efectivo)
-  notes: '',
-  details: [
-    {
-      _uid: detailUidSeq++,
-      item_type: 'ITEM',
-      item_id: undefined as number | undefined,
-      warehouse_id: undefined as number | undefined,
-      code: '',
-      description: '',
-      quantity: 1,
-      unit_price: 0,
-      discount: 0,
-      tax_rate: 15,
-    },
-  ],
+const showQuickCustomerModal = ref(false)
+const quickCustomerLoading = ref(false)
+const quickCustomerForm = ref<QuickCustomerFormState>({
+  tipo_documento: '05',
+  num_document: '',
+  razon_social: '',
+  email: '',
+  telefono: '',
+  direccion: '',
 })
 
-const form = ref(initialInvoiceForm())
+const showDailyCashModal = ref(false)
+const cancelDialogOpen = ref(false)
+const invoiceToCancel = ref<InvoiceItem | null>(null)
+const canceling = ref(false)
 
-// Obtener ID de la empresa activa
-const getActiveCompanyId = (): number => {
-  try {
-    const raw = localStorage.getItem('selectedCompany')
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      const id = Number(parsed?.id || parsed?.companyId)
-      if (!isNaN(id) && id > 0) return id
-    }
-  } catch {}
-  return authStore.tokenPayload?.company_id || 1
-}
+const signingInvoiceId = ref<number | null>(null)
+const sendingSriInvoiceId = ref<number | null>(null)
+const downloadingXmlId = ref<number | null>(null)
 
-const activeCompanyEnvironment = computed(() => {
-  try {
-    const raw = localStorage.getItem('selectedCompany')
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      return parsed.sri_environment || parsed.fiscal?.sri_environment || '1'
-    }
-  } catch {}
-  return '1'
-})
+const activeWarehouses = computed(() => warehousesList.value.filter((w) => w.status !== false))
+const issuableBranches = computed(() => branchesList.value.filter((b) => b.enabled !== false))
 
-const formatCurrency = (val: number) => {
-  return '$' + Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
+const invoiceStatusOptions = [
+  { value: 'TODOS', label: 'Estado: Todas' },
+  { value: 'AUTHORIZED', label: 'Autorizadas' },
+  { value: 'NOT_SENT', label: 'Pendientes' },
+  { value: 'RETURNED', label: 'Rechazadas' },
+]
 
-const totalInvoicesCount = computed(() => invoices.value.length)
-// Factura vigente: emitida o ya autorizada por el SRI (al autorizar, el backend pasa status a AUTHORIZED).
-const isValidInvoice = (inv: InvoiceItem) => inv.status === 'ISSUED' || inv.status === 'AUTHORIZED'
-const totalInvoicedAmount = computed(() =>
-  invoices.value
-    .filter(isValidInvoice)
-    .reduce((sum, inv) => sum + Number(inv.total || 0), 0)
-)
-const issuedInvoicesCount = computed(() =>
-  invoices.value.filter(isValidInvoice).length
-)
+const invoicePeriodOptions = PERIOD_FILTER_OPTIONS
 
-// Acciones disponibles según el estado local y el estado en el SRI
-// Nota de crédito: solo sobre facturas autorizadas por el SRI y no anuladas (misma regla que Notas de Crédito y el backend).
-const canIssueCreditNote = (inv: InvoiceItem) => inv.sri_status === 'AUTHORIZED' && inv.status !== 'CANCELED'
-// Anulación local: nunca con la factura recibida (en proceso) o autorizada por el SRI.
-const canCancelInvoice = (inv: InvoiceItem) =>
-  inv.status === 'ISSUED' && inv.sri_status !== 'IN_PROCESS' && inv.sri_status !== 'AUTHORIZED'
-// Consulta de autorización: facturas en proceso, o devueltas por un error de envío del sistema (el SRI pudo haberlas recibido).
+const isValidInvoice = (inv: InvoiceItem) => inv.status !== 'CANCELED'
 const canCheckSri = (inv: InvoiceItem) =>
-  inv.status !== 'CANCELED' &&
-  (inv.sri_status === 'IN_PROCESS' ||
-    (inv.sri_status === 'RETURNED' && (inv.sri_messages || []).some((m) => m.identificador === 'ERR-ENVIO')))
-const canceledInvoicesCount = computed(() =>
-  invoices.value.filter((inv) => inv.status === 'CANCELED').length
-)
+  inv.status !== 'CANCELED' && inv.sri_status === 'IN_PROCESS'
+const canIssueCreditNote = (inv: InvoiceItem) =>
+  inv.status !== 'CANCELED' && inv.sri_status === 'AUTHORIZED'
+const canCancelInvoice = (inv: InvoiceItem) => inv.status !== 'CANCELED'
 
-let branchFilterInitialized = false
-const getActiveBranchId = (): number => {
-  try {
-    return Number(JSON.parse(localStorage.getItem('selectedBranch') || 'null')?.id) || 0
-  } catch {
-    return 0
-  }
-}
-const selectedBranchFilterId = () => (branchFilter.value === 'TODAS' ? undefined : Number(branchFilter.value))
-
-// Al cambiar la sucursal del filtro se vuelven a pedir solo las facturas
-const reloadInvoices = async () => {
-  loading.value = true
-  try {
-    invoices.value = await getInvoices(getActiveCompanyId(), selectedBranchFilterId()).catch(() => [])
-  } finally {
-    loading.value = false
-  }
-}
-
-// Cargar facturas y catálogos
-const loadData = async () => {
-  loading.value = true
-  errorMsg.value = ''
-  const companyId = getActiveCompanyId()
-
-  try {
-    const brs: any = await getBranches(companyId).catch(() => ({ data: [] }))
-    branchesList.value = Array.isArray(brs?.data) ? brs.data : Array.isArray(brs) ? brs : []
-
-    // Primera carga: se muestran las facturas de la sucursal activa (la elegida al entrar), si existe
-    if (!branchFilterInitialized) {
-      branchFilterInitialized = true
-      const activeId = getActiveBranchId()
-      if (branchesList.value.some((b) => b.id === activeId)) branchFilter.value = activeId
-    }
-
-    const [invs, custs, arts, srvs, subs, whs, dtList] = await Promise.all([
-      getInvoices(companyId, selectedBranchFilterId()).catch(() => []),
-      getCustomers(companyId).catch(() => []),
-      getInventoryItems(companyId).catch(() => []),
-      getInventoryServices(companyId).catch(() => []),
-      getInventorySubcontracts(companyId).catch(() => []),
-      getInventoryWarehouses(companyId).catch(() => []),
-      getDocumentTypes({ active: true }).catch(() => []),
-    ])
-
-    invoices.value = invs
-    customersList.value = custs
-    articlesList.value = arts
-    servicesList.value = srvs
-    subcontractsList.value = subs
-    warehousesList.value = Array.isArray(whs) ? whs : []
-    docTypes.value = Array.isArray(dtList) ? dtList : []
-  } catch (err: any) {
-    errorMsg.value = err?.response?.data?.message || 'Error al cargar datos de facturación'
-  } finally {
-    loading.value = false
-  }
-}
-
-const customerFilterOptions = computed(() => [
-  { value: '', label: 'Todos los clientes' },
-  ...customersList.value.map((c) => ({
-    value: c.num_document,
-    label: `${c.razon_social} (${c.num_document})`,
-  })),
-])
-
-const statusFilterOptions = [
-  { value: 'TODOS', label: 'Todas' },
-  { value: 'AUTHORIZED', label: 'Autorizadas' },
-  { value: 'NOT_SENT', label: 'Pendientes' },
-  { value: 'RETURNED', label: 'Rechazadas' },
-  { value: 'ISSUED', label: 'Emitidas / Válidas' },
-  { value: 'CANCELED', label: 'Anuladas' },
-]
-
-const invoiceQuickTabs = [
-  { value: 'TODOS', label: 'Todas' },
-  { value: 'AUTHORIZED', label: 'Autorizadas' },
-  { value: 'NOT_SENT', label: 'Pendientes' },
-  { value: 'RETURNED', label: 'Rechazadas' },
-]
-
-const invoiceKpis = computed(() => {
-  const now = new Date()
-  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-  let monthTotal = 0
-  let authorizedCount = 0
-  let pendingCount = 0
-  let rejectedCount = 0
-
-  for (const inv of invoices.value) {
-    if (inv.status !== 'CANCELED' && String(inv.issue_date || '').startsWith(ym)) {
-      monthTotal += Number(inv.total || 0)
-    }
-    if (inv.status === 'CANCELED') continue
-    if (inv.sri_status === 'AUTHORIZED') {
-      authorizedCount++
-    } else if (inv.sri_status === 'RETURNED' || inv.sri_status === 'NOT_AUTHORIZED' || (inv.sri_status as string) === 'DEVUELTA') {
-      rejectedCount++
-    } else {
-      pendingCount++
-    }
-  }
-
-  return { monthTotal, authorizedCount, pendingCount, rejectedCount }
-})
-
-// Filtrar facturas
 const filteredInvoices = computed(() => {
   const q = searchInvoice.value.trim().toLowerCase()
   return invoices.value.filter((inv) => {
-    // Filtro por Sucursal
-    if (branchFilter.value !== 'TODAS' && inv.branch_id && Number(inv.branch_id) !== Number(branchFilter.value)) {
+    if (activeBranchId.value && inv.branch_id && Number(inv.branch_id) !== activeBranchId.value)
       return false
-    }
-
-    // Filtro por Cliente
-    if (filterCustomerDoc.value && String(inv.customer_id_number || '') !== String(filterCustomerDoc.value)) {
-      return false
-    }
-
-    // Filtro por Estado
+    if (!matchesPeriodFilter(inv.issue_date, periodFilter.value)) return false
     if (statusFilter.value !== 'TODOS') {
-      if (statusFilter.value === 'AUTHORIZED') {
-        if (inv.sri_status !== 'AUTHORIZED' || inv.status === 'CANCELED') return false
-      } else if (statusFilter.value === 'ISSUED') {
-        if (!isValidInvoice(inv)) return false
-      } else if (statusFilter.value === 'CANCELED') {
-        if (inv.status !== 'CANCELED') return false
-      } else if (statusFilter.value === 'RETURNED') {
-        const s = String(inv.sri_status || '')
-        if (s !== 'RETURNED' && s !== 'NOT_AUTHORIZED' && s !== 'DEVUELTA') return false
-      } else if (statusFilter.value === 'NOT_SENT') {
-        if (inv.sri_status !== 'NOT_SENT' && inv.sri_status) return false
-      }
+      if (statusFilter.value === 'AUTHORIZED' && (inv.sri_status !== 'AUTHORIZED' || inv.status === 'CANCELED'))
+        return false
+      if (
+        statusFilter.value === 'RETURNED' &&
+        inv.sri_status !== 'RETURNED' &&
+        inv.sri_status !== 'NOT_AUTHORIZED'
+      )
+        return false
+      if (statusFilter.value === 'NOT_SENT' && inv.sri_status && inv.sri_status !== 'NOT_SENT')
+        return false
     }
-
     if (!q) return true
     return (
       inv.invoice_number?.toLowerCase().includes(q) ||
-      inv.access_key?.toLowerCase().includes(q)
+      inv.access_key?.toLowerCase().includes(q) ||
+      inv.customer_name?.toLowerCase().includes(q) ||
+      inv.customer_id_number?.toLowerCase().includes(q)
     )
   })
 })
 
-// Cálculos dinámicos en tiempo real del formulario SRI
-// Mismo cálculo que el backend (invoice.service.ts): IVA por línea con la tarifa de la línea, redondeado
-// a 2 decimales por línea; el total es la suma de bases más la suma de los IVA ya redondeados.
-const calculatedTotals = computed(() => {
-  const totals = calculateDocumentTotals(form.value.details)
-  return {
-    taxedByRate: totals.taxedByRate,
-    subtotalTaxable: totals.subtotalTaxable,
-    subtotal0: totals.subtotalZero,
-    discountTotal: totals.discountTotal,
-    subtotalTotal: totals.subtotalTotal,
-    taxTotal: totals.taxTotal,
-    grandTotal: totals.grandTotal,
+const { currentPage, pageSize, paginatedItems: paginatedInvoices } = usePagination(filteredInvoices, 10)
+
+const quickCustomerDocTypeOptions = computed(() => {
+  const filtered = docTypes.value.filter(
+    (dt) => dt.status === 'ACTIVO' && (dt.type === 'TODOS' || dt.type === 'CLIENTE'),
+  )
+  if (filtered.length === 0) {
+    return [
+      { value: '05', label: 'Cédula' },
+      { value: '04', label: 'RUC' },
+      { value: '06', label: 'Pasaporte' },
+      { value: '07', label: 'Consumidor Final' },
+    ]
   }
+  return filtered.map((dt) => ({ value: dt.code, label: `${dt.name} (${dt.code})` }))
 })
 
-// Desglose por tarifa de una factura ya emitida, con los valores que guardó el backend en cada línea
-const viewingTaxGroups = computed(() => {
-  const byRate = new Map<number, { base: number; tax: number }>()
-  for (const d of viewingInvoice.value?.details || []) {
-    const rate = Number(d.tax_rate ?? 0)
-    if (rate <= 0) continue
-    const group = byRate.get(rate) || { base: 0, tax: 0 }
-    group.base += Number(d.subtotal || 0)
-    group.tax += Number(d.tax_value || 0)
-    byRate.set(rate, group)
-  }
-  return [...byRate.entries()].sort((a, b) => b[0] - a[0]).map(([rate, g]) => ({ rate, base: g.base, tax: g.tax }))
-})
-
-// Estado del nav de ítems de la factura: 'ITEM' (Artículos) | 'SERVICE' (Servicios) | 'SUBCONTRACT' (Subcontratos) | 'ALL' (Todos)
-const activeDetailTab = ref<'ITEM' | 'SERVICE' | 'SUBCONTRACT' | 'ALL'>('ITEM')
-
-const countArticles = computed(() => form.value.details.filter((d: any) => d.item_type === 'ITEM').length)
-const countServices = computed(() => form.value.details.filter((d: any) => d.item_type === 'SERVICE').length)
-const countSubcontracts = computed(() => form.value.details.filter((d: any) => d.item_type === 'SUBCONTRACT').length)
-
-const addRowButtonLabel = computed(() => {
-  if (activeDetailTab.value === 'ITEM') return 'Agregar Artículo'
-  if (activeDetailTab.value === 'SERVICE') return 'Agregar Servicio'
-  if (activeDetailTab.value === 'SUBCONTRACT') return 'Agregar Subcontrato'
-  return 'Agregar Línea'
-})
-
-const addDetailRow = (type?: 'ITEM' | 'SERVICE' | 'SUBCONTRACT' | 'ALL') => {
-  const targetType = (!type || type === 'ALL') ? 'ITEM' : type
-  form.value.details.push(createDetailRow(targetType))
-}
-
-const removeDetailRow = (index: number) => {
-  if (form.value.details.length === 1) return
-  form.value.details.splice(index, 1)
-}
-
-const removeDetailRowByUid = (uid: number) => {
-  if (form.value.details.length <= 1) {
-    const targetType = activeDetailTab.value === 'ALL' ? 'ITEM' : activeDetailTab.value
-    form.value.details = [createDetailRow(targetType)]
-    return
-  }
-  const idx = form.value.details.findIndex((d: any) => d._uid === uid)
-  if (idx !== -1) {
-    form.value.details.splice(idx, 1)
-  }
-}
-
-// Opciones de Select2 separadas por cada tipo
-const articleSelectOptions = computed(() =>
-  articlesList.value.map((a) => ({
-    value: a.id,
-    label: `${a.code} - ${a.name} ($${formatNumber(a.salePrice)})`,
-    sublabel: `Stock disponible: ${Number(a.stockCurrent ?? 0)} ${a.unit || 'UND'}`,
-  }))
-)
-
-const serviceSelectOptions = computed(() =>
-  servicesList.value.map((s) => ({
-    value: s.id,
-    label: `${s.code} - ${s.name} ($${formatNumber(s.salePrice)})`,
-    sublabel: s.category || 'Servicio Propio',
-  }))
-)
-
-const subcontractSelectOptions = computed(() =>
-  subcontractsList.value.map((m) => ({
-    value: m.id,
-    label: `${m.code} - ${m.name} ($${formatNumber(m.suggestedPrice)})`,
-    sublabel: m.specialty ? `Especialidad: ${m.specialty}` : 'Mano de Obra / Subcontrato',
-  }))
-)
-
-// Obtener info de stock y unidad de un artículo seleccionado
-const getArticleStockInfo = (itemId?: number) => {
-  if (!itemId) return null
-  const item = articlesList.value.find((a) => a.id === Number(itemId))
-  if (!item) return null
-  return {
-    stock: Number(item.stockCurrent ?? 0),
-    unit: item.unit || 'UND',
-  }
-}
-
-// Handlers de selección por Select2
-const onSelectArticle = (row: any, itemId: any) => {
-  if (!itemId) {
-    row.item_id = undefined
-    return
-  }
-  const item = articlesList.value.find((a) => a.id === Number(itemId))
-  if (item) {
-    row.item_type = 'ITEM'
-    row.item_id = item.id
-    row.warehouse_id = row.warehouse_id || item.warehouseId || form.value.warehouseId || undefined
-    row.code = item.code
-    row.description = item.name
-    row.unit_price = Number(item.salePrice || 0)
-    row.tax_rate = Number(item.taxRate ?? 15)
-  }
-}
-
-const onSelectService = (row: any, srvId: any) => {
-  if (!srvId) {
-    row.item_id = undefined
-    return
-  }
-  const srv = servicesList.value.find((s) => s.id === Number(srvId))
-  if (srv) {
-    row.item_type = 'SERVICE'
-    row.item_id = srv.id
-    row.warehouse_id = undefined
-    row.code = srv.code
-    row.description = srv.name
-    row.unit_price = Number(srv.salePrice || 0)
-    row.tax_rate = Number(srv.taxRate ?? 15)
-  }
-}
-
-const onSelectSubcontract = (row: any, subId: any) => {
-  if (!subId) {
-    row.item_id = undefined
-    return
-  }
-  const sub = subcontractsList.value.find((m) => m.id === Number(subId))
-  if (sub) {
-    row.item_type = 'SUBCONTRACT'
-    row.item_id = sub.id
-    row.warehouse_id = undefined
-    row.code = sub.code
-    row.description = sub.name
-    row.unit_price = Number(sub.suggestedPrice || 0)
-    row.tax_rate = Number(sub.taxRate ?? 15)
-  }
-}
-
-// Filtro de presentación para la tabla (todos van al mismo array form.details)
-const visibleDetails = computed(() => {
-  if (activeDetailTab.value === 'ALL') return form.value.details
-  return form.value.details.filter((d: any) => d.item_type === activeDetailTab.value)
-})
-
-// Al seleccionar un cliente guardado
-const onSelectCustomer = (e: Event) => {
-  const target = e.target as HTMLSelectElement
-  const id = Number(target.value)
-  if (!id) return
-
-  const cust = customersList.value.find((c) => c.id === id)
-  if (cust) {
-    form.value.customer_id_type = cust.tipo_documento
-    form.value.customer_id_number = cust.num_document
-    form.value.customer_name = cust.razon_social
-    form.value.customer_address = cust.direccion || ''
-    form.value.customer_email = cust.email || ''
-    form.value.customer_phone = cust.telefono || ''
-  }
-}
-
-// Modo Consumidor Final rápido
-const setFinalConsumer = () => {
-  selectedCustomerId.value = -1
-  form.value.customer_id_type = '07'
-  form.value.customer_id_number = '9999999999999'
-  form.value.customer_name = 'CONSUMIDOR FINAL'
-  form.value.customer_address = 'S/N'
-  form.value.customer_email = ''
-  form.value.customer_phone = ''
-}
-
-// Puntos de emisión de la sucursal seleccionada y secuencial dinámico
-const branchEmissionPoints = ref<EmissionPointItem[]>([])
-const nextSequentialPreview = ref<string>('')
-const loadingSequential = ref(false)
-
-const loadEmissionPointsForBranch = async (branchId?: number) => {
-  if (!branchId) {
-    branchEmissionPoints.value = []
-    nextSequentialPreview.value = ''
-    return
-  }
-  const companyId = getActiveCompanyId()
-  try {
-    const points = await getEmissionPoints(companyId, branchId).catch(() => [])
-    branchEmissionPoints.value = points.filter((p) => p.enabled)
-
-    // Si la serie actual no está en la lista de puntos de la sucursal, seleccionar el primero
-    if (branchEmissionPoints.value.length > 0) {
-      const match = branchEmissionPoints.value.find((p) => p.serie === form.value.emission_point)
-      if (!match && branchEmissionPoints.value[0]) {
-        form.value.emission_point = branchEmissionPoints.value[0].serie
-      }
-    }
-    await updateSequentialPreview()
-  } catch (e) {
-    console.error('Error al cargar puntos de emisión:', e)
-  }
+const branchName = (branchId?: number | null) => {
+  if (!branchId) return 'Matriz'
+  const b = branchesList.value.find((x) => x.id === branchId)
+  return b ? `${b.code} - ${b.name}` : `Sucursal #${branchId}`
 }
 
 const updateSequentialPreview = async () => {
-  if (!form.value.branchId) {
-    nextSequentialPreview.value = ''
-    return
-  }
-  loadingSequential.value = true
-  const companyId = getActiveCompanyId()
+  if (!form.value.branchId || !form.value.emission_point) return
   try {
     const res = await getNextSequential({
       branchId: form.value.branchId,
       serie: form.value.emission_point,
       documentType: 'FACTURAS',
-      companyId,
+      companyId: getActiveCompanyId(),
     })
     nextSequentialPreview.value = res.sequential
-  } catch (e) {
-    console.error('Error al consultar siguiente secuencial:', e)
-  } finally {
-    loadingSequential.value = false
+  } catch {
+    nextSequentialPreview.value = ''
   }
 }
 
-const onEmissionPointChange = async () => {
-  await updateSequentialPreview()
+const onSelectCustomer = (idVal: string | number) => {
+  const id = Number(idVal)
+  selectedCustomerId.value = id || null
+  const c = customersList.value.find((cust) => cust.id === id)
+  if (!c) return
+  form.value.customer_id_type = c.tipo_documento || '05'
+  form.value.customer_id_number = c.num_document || ''
+  form.value.customer_name = c.razon_social || ''
+  form.value.customer_address = c.direccion || ''
+  form.value.customer_email = c.email || ''
+  form.value.customer_phone = c.telefono || ''
 }
 
-// Opciones de Select2 para Facturación
-const branchSelectOptions = computed(() =>
-  issuableBranches.value.map((b) => ({
-    value: b.id,
-    label: `${b.code} - ${b.name}${b.isMatrix ? ' (Matriz)' : ''}`,
-    sublabel: b.address,
-  }))
-)
-
-const warehouseSelectOptions = computed(() => [
-  { value: null, label: '-- Predeterminada / Automática --' },
-  ...activeWarehouses.value.map((w) => ({
-    value: w.id,
-    label: `${w.code ? `[${w.code}] ` : ''}${w.name}${w.isDefault ? ' ★ (Predeterminada)' : ''}`,
-  })),
-])
-
-const emissionPointSelectOptions = computed(() => {
-  if (branchEmissionPoints.value.length === 0) {
-    return [
-      {
-        value: form.value.emission_point || '001',
-        label: `${form.value.emission_point || '001'} - Serie Predeterminada`,
-      },
-    ]
-  }
-  return branchEmissionPoints.value.map((pt) => ({
-    value: pt.serie,
-    label: `${pt.serie} - ${pt.description}`,
-  }))
-})
-
-const customerSelectOptions = computed(() =>
-  customersList.value.map((c) => ({
-    value: c.id,
-    label: `${c.razon_social} (${c.num_document})`,
-    sublabel: c.email || c.direccion || '',
-  }))
-)
-
-// Búsqueda en tiempo real directamente en la base de datos para Select2
-const fetchCustomerOptions = async (query: string) => {
-  try {
-    const companyId = getActiveCompanyId()
-    const list = await getCustomers(companyId)
-    if (Array.isArray(list)) {
-      customersList.value = list
-    }
-    const q = query.trim().toLowerCase()
-    return customersList.value
-      .filter((c) => !q || c.razon_social?.toLowerCase().includes(q) || c.num_document?.includes(q))
-      .map((c) => ({
-        value: c.id,
-        label: `${c.razon_social} (${c.num_document})`,
-        sublabel: c.email || c.direccion || '',
-      }))
-  } catch (err) {
-    console.error('Error buscando clientes en tiempo real:', err)
-    return customerSelectOptions.value
-  }
-}
-
-const fetchArticleOptions = async (query: string) => {
-  try {
-    const companyId = getActiveCompanyId()
-    const arts = await getInventoryItems(companyId)
-    const list = Array.isArray((arts as any)?.data) ? (arts as any).data : Array.isArray(arts) ? arts : []
-    if (list.length > 0) {
-      articlesList.value = list
-    }
-    const q = query.trim().toLowerCase()
-    return articlesList.value
-      .filter((a) => !q || a.name?.toLowerCase().includes(q) || a.code?.toLowerCase().includes(q))
-      .map((a) => ({
-        value: a.id,
-        label: `${a.code} - ${a.name} ($${formatNumber(a.salePrice)})`,
-        sublabel: `Stock disponible: ${Number(a.stockCurrent ?? 0)} ${a.unit || 'UND'}`,
-      }))
-  } catch (err) {
-    console.error('Error buscando artículos en tiempo real:', err)
-    return articleSelectOptions.value
-  }
-}
-
-const onSelectCustomerSelect2 = (custId: number | null) => {
-  if (!custId) {
-    selectedCustomerId.value = null
-    form.value.customer_id_number = ''
-    form.value.customer_name = ''
-    form.value.customer_address = ''
-    form.value.customer_email = ''
-    form.value.customer_phone = ''
+const onSelectArticle = (row: InvoiceDetailRowForm, idVal: string | number) => {
+  const item = articlesList.value.find((a) => a.id === Number(idVal))
+  if (!item) {
+    row.item_id = undefined
     return
   }
-  selectedCustomerId.value = Number(custId)
-  const cust = customersList.value.find((c) => c.id === Number(custId))
-  if (cust) {
-    form.value.customer_id_type = cust.tipo_documento
-    form.value.customer_id_number = cust.num_document || ''
-    form.value.customer_name = cust.razon_social || ''
-    form.value.customer_address = cust.direccion || ''
-    form.value.customer_email = cust.email || ''
-    form.value.customer_phone = cust.telefono || ''
-  }
+  row.item_type = 'ITEM'
+  row.item_id = item.id
+  row.warehouse_id = row.warehouse_id || item.warehouseId || form.value.warehouseId || undefined
+  row.code = item.code
+  row.description = item.name
+  row.unit_price = Number(item.salePrice || 0)
+  row.tax_rate = Number(item.taxRate ?? DEFAULT_TAX_RATE)
 }
 
-// Aplica los datos de la sucursal elegida: establecimiento y punto de emisión por defecto
-const applyBranch = async (branchId?: number) => {
-  const b = issuableBranches.value.find((x) => x.id === branchId)
-  form.value.branchId = b?.id
-  if (b) {
-    form.value.establishment = b.code
-    form.value.emission_point = b.emissionPoint || '001'
-    await loadEmissionPointsForBranch(b.id)
+const onSelectService = (row: InvoiceDetailRowForm, idVal: string | number) => {
+  const srv = servicesList.value.find((s) => s.id === Number(idVal))
+  if (!srv) {
+    row.item_id = undefined
+    return
   }
+  row.item_type = 'SERVICE'
+  row.item_id = srv.id
+  row.warehouse_id = undefined
+  row.code = srv.code
+  row.description = srv.name
+  row.unit_price = Number(srv.salePrice || 0)
+  row.tax_rate = Number(srv.taxRate ?? DEFAULT_TAX_RATE)
 }
 
-const preselectBranch = async () => {
-  if (issuableBranches.value.length === 0) return
-  // Sucursal seleccionada; si no hay una, la matriz
-  const preferred =
-    issuableBranches.value.find((b) => b.id === getActiveBranchId()) ||
-    issuableBranches.value.find((b) => b.isMatrix) ||
-    issuableBranches.value[0]
-  await applyBranch(preferred?.id)
+const onSelectSubcontract = (row: InvoiceDetailRowForm, idVal: string | number) => {
+  const sub = subcontractsList.value.find((m) => m.id === Number(idVal))
+  if (!sub) {
+    row.item_id = undefined
+    return
+  }
+  row.item_type = 'SUBCONTRACT'
+  row.item_id = sub.id
+  row.warehouse_id = undefined
+  row.code = sub.code
+  row.description = sub.name
+  row.unit_price = Number(sub.suggestedPrice || 0)
+  row.tax_rate = Number(sub.taxRate ?? DEFAULT_TAX_RATE)
 }
 
-const preselectWarehouse = () => {
-  if (activeWarehouses.value.length === 0) return
-  const def = activeWarehouses.value.find((w) => w.isDefault) || activeWarehouses.value[0]
-  if (def) {
-    form.value.warehouseId = def.id
-    if (form.value.details[0]) {
-      form.value.details[0].warehouse_id = def.id
-    }
+const addDetailRow = (tab: InvoiceDetailTab) => {
+  form.value.details.push(createInvoiceDetailRow(tab === 'ALL' ? 'ITEM' : tab))
+}
+
+const removeDetailRowByUid = (uid: number) => {
+  if (form.value.details.length <= 1) {
+    form.value.details = [createInvoiceDetailRow(activeDetailTab.value === 'ALL' ? 'ITEM' : activeDetailTab.value)]
+    return
   }
+  const idx = form.value.details.findIndex((d) => d._uid === uid)
+  if (idx !== -1) form.value.details.splice(idx, 1)
 }
 
 const openCreateModal = async () => {
-  isViewMode.value = false
+  isReadOnly.value = false
   viewingInvoice.value = null
-  clearViewQueryMode()
-  successMsg.value = ''
   selectedCustomerId.value = null
-  // Toda factura pertenece a una empresa y a una sucursal: sin sucursales activas no se puede emitir
   if (issuableBranches.value.length === 0) {
-    errorMsg.value = 'Para emitir facturas primero registra y activa al menos una sucursal en Configuración > Sucursales.'
+    toastService.error(
+      'Para emitir facturas primero registra y activa al menos una sucursal en Configuración > Sucursales.',
+    )
     return
   }
-  form.value = initialInvoiceForm()
+  form.value = createInitialInvoiceForm()
   cashReceived.value = null
-  preselectWarehouse()
-  await preselectBranch()
-  successMsg.value = ''
-  errorMsg.value = ''
+  const defWh = activeWarehouses.value.find((w) => w.isDefault) || activeWarehouses.value[0]
+  if (defWh) {
+    form.value.warehouseId = defWh.id
+    if (form.value.details[0]) form.value.details[0].warehouse_id = defWh.id
+  }
+  const br =
+    (activeBranchId.value && issuableBranches.value.find((b) => b.id === activeBranchId.value)) ||
+    issuableBranches.value[0]
+  if (br) {
+    form.value.branchId = br.id
+    form.value.establishment = br.code || '001'
+    const ep = emissionPointsList.value.find((p) => p.branch?.id === br.id)
+    if (ep) form.value.emission_point = ep.serie
+  }
+  await updateSequentialPreview()
   showCreateModal.value = true
 }
 
 const openDetailModal = (inv: InvoiceItem) => {
-  modalAlert.value = { text: '', type: '' }
   viewingInvoice.value = inv
   const [est = '001', pto = '001'] = String(inv.invoice_number || '').split('-')
+  const rawInv = inv as InvoiceItem & {
+    customer_email?: string
+    customer_phone?: string
+    payment_method?: string
+    notes?: string
+  }
   form.value = {
     branchId: inv.branch_id || undefined,
     warehouseId: undefined,
@@ -836,13 +347,12 @@ const openDetailModal = (inv: InvoiceItem) => {
     customer_id_number: inv.customer_id_number || '',
     customer_name: inv.customer_name || '',
     customer_address: inv.customer_address || '',
-    customer_email: (inv as any).customer_email || '',
-    customer_phone: (inv as any).customer_phone || '',
-    payment_method: (inv as any).payment_method || '01',
-    notes: (inv as any).notes || '',
-    details: (inv.details || []).map((d: any) => ({
-      _uid: detailUidSeq++,
-      item_type: (d.item_type || 'ITEM') as 'ITEM' | 'SERVICE' | 'SUBCONTRACT',
+    customer_email: rawInv.customer_email || '',
+    customer_phone: rawInv.customer_phone || '',
+    payment_method: rawInv.payment_method || '01',
+    notes: rawInv.notes || '',
+    details: (inv.details || []).map((d) => ({
+      ...createInvoiceDetailRow((d.item_type as InvoiceDetailRowForm['item_type']) || 'ITEM'),
       item_id: d.item_id || undefined,
       warehouse_id: d.warehouse_id || undefined,
       code: d.code || '',
@@ -850,59 +360,71 @@ const openDetailModal = (inv: InvoiceItem) => {
       quantity: Number(d.quantity || 0),
       unit_price: Number(d.unit_price || 0),
       discount: Number(d.discount || 0),
-      tax_rate: Number(d.tax_rate ?? 15),
+      tax_rate: Number(d.tax_rate ?? DEFAULT_TAX_RATE),
     })),
   }
   activeDetailTab.value = 'ALL'
-  isViewMode.value = true
-  router.replace({ query: { ...route.query, mode: 'view' } })
+  isReadOnly.value = true
   showCreateModal.value = true
 }
 
-// Guardar / Emitir Factura
+const closeInvoiceForm = () => {
+  showCreateModal.value = false
+  isReadOnly.value = false
+  viewingInvoice.value = null
+}
+
+const openSriModalForInvoice = (inv: InvoiceItem, customResult?: Record<string, unknown>) => {
+  sriModalData.value = {
+    documentType: 'Factura Electrónica',
+    documentNumber: inv.invoice_number,
+    accessKey: inv.access_key || '',
+    result: customResult || {
+      status: inv.sri_status,
+      sri_status: inv.sri_status,
+      authorizationNumber: inv.sri_authorization_number,
+      sri_authorization_number: inv.sri_authorization_number,
+      authorizationDate: inv.sri_authorization_date,
+      sri_authorization_date: inv.sri_authorization_date,
+      sri_messages: inv.sri_messages,
+      sriMessages: inv.sri_messages,
+    },
+  }
+  showSriModal.value = true
+}
+
 const submitInvoice = async () => {
   if (!form.value.branchId) {
-    errorMsg.value = 'Debes seleccionar la sucursal (establecimiento) con la que se emite la factura.'
+    toastService.error('Debes seleccionar la sucursal (establecimiento) con la que se emite la factura.')
     return
   }
   if (!form.value.customer_id_number || !form.value.customer_name) {
-    errorMsg.value = 'Debes ingresar el número de identificación y nombre del cliente.'
+    toastService.error('Debes ingresar el número de identificación y nombre del cliente.')
     return
   }
-
-  // El formulario nace con una fila vacía: las filas sin ítem, descripción ni precio se ignoran y se validan todas las demás.
   const detailRows = form.value.details.filter(
     (d) => d.item_id || String(d.description || '').trim() || Number(d.unit_price || 0) > 0,
   )
   if (detailRows.length === 0) {
-    errorMsg.value = 'Debes agregar al menos un ítem o servicio a la factura.'
+    toastService.error('Debes agregar al menos un ítem o servicio a la factura.')
     return
   }
   for (const d of detailRows) {
-    const label = String(d.description || '').trim()
-    const qty = Number(d.quantity)
-    const price = Number(d.unit_price)
-    const disc = Number(d.discount || 0)
-    let rowError = ''
-    if (!label) rowError = 'Hay una línea sin descripción. Complétala o elimínala.'
-    else if (!Number.isFinite(qty) || qty <= 0) rowError = `La cantidad de "${label}" debe ser mayor a 0.`
-    else if (!Number.isFinite(price) || price < 0) rowError = `El precio unitario de "${label}" no puede ser negativo.`
-    else if (!Number.isFinite(disc) || disc < 0) rowError = `El descuento de "${label}" no puede ser negativo.`
-    else if (disc > qty * price) rowError = `El descuento de "${label}" no puede superar el importe de la línea.`
-    if (rowError) {
-      errorMsg.value = rowError
+    if (!String(d.description || '').trim()) {
+      toastService.error('Hay una línea sin descripción. Complétala o elimínala.')
+      return
+    }
+    if (Number(d.quantity) <= 0) {
+      toastService.error(`La cantidad de "${d.description}" debe ser mayor a 0.`)
       return
     }
   }
 
   saving.value = true
-  errorMsg.value = ''
-  successMsg.value = ''
-
   try {
     const payload: CreateInvoicePayload = {
       companyId: getActiveCompanyId(),
-      branchId: form.value.branchId as number,
+      branchId: form.value.branchId,
       warehouseId: form.value.warehouseId || undefined,
       warehouse_id: form.value.warehouseId || undefined,
       emission_point: form.value.emission_point,
@@ -925,399 +447,166 @@ const submitInvoice = async () => {
         quantity: Number(d.quantity),
         unit_price: Number(d.unit_price),
         discount: Number(d.discount || 0),
-        tax_rate: Number(d.tax_rate ?? 15),
+        tax_rate: Number(d.tax_rate ?? DEFAULT_TAX_RATE),
       })),
     }
 
-    // Efectivo y vuelto de ESTA venta: se guardan ligados a la factura creada para imprimirlos solo en su ticket.
     const received = form.value.payment_method === '01' ? Number(cashReceived.value || 0) : 0
     const created = await createInvoice(payload)
     lastCashInfo.value =
       received > 0
-        ? { invoiceId: created.id, received, change: Math.max(0, Number((received - Number(created.total || 0)).toFixed(2))) }
+        ? {
+            invoiceId: created.id,
+            received,
+            change: Math.max(0, Number((received - Number(created.total || 0)).toFixed(2))),
+          }
         : null
     showCreateModal.value = false
     await loadData()
 
-    if ((created as any)?.sri_result) {
-      openSriModalForInvoice(created, (created as any).sri_result)
+    const createdWithSri = created as InvoiceItem & { sri_result?: Record<string, unknown> }
+    if (createdWithSri?.sri_result) {
+      openSriModalForInvoice(created, createdWithSri.sri_result)
     } else {
-      successMsg.value = `Factura ${created.invoice_number} emitida exitosamente con clave SRI.`
-      toast.success(`Factura ${created.invoice_number} emitida exitosamente.`, 'Emisión Exitosa')
+      toastService.success(`Factura ${created.invoice_number} emitida exitosamente.`, 'Emisión Exitosa')
     }
-  } catch (err: any) {
-    errorMsg.value = err?.response?.data?.message || 'Error al emitir la factura'
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'Error al emitir la factura')
   } finally {
     saving.value = false
   }
 }
 
-// Modal de Respuesta SRI
-const showSriModal = ref(false)
-const sriModalData = ref<{
-  documentType: string
-  documentNumber: string
-  accessKey: string
-  result: any
-}>({
-  documentType: 'Factura Electrónica',
-  documentNumber: '',
-  accessKey: '',
-  result: null,
-})
-
-const openSriModalForInvoice = (inv: InvoiceItem, customResult?: any) => {
-  sriModalData.value = {
-    documentType: 'Factura Electrónica',
-    documentNumber: inv.invoice_number,
-    accessKey: inv.access_key || '',
-    result: customResult || {
-      status: inv.sri_status,
-      sri_status: inv.sri_status,
-      authorizationNumber: inv.sri_authorization_number,
-      sri_authorization_number: inv.sri_authorization_number,
-      authorizationDate: inv.sri_authorization_date,
-      sri_authorization_date: inv.sri_authorization_date,
-      sri_messages: inv.sri_messages,
-      sriMessages: inv.sri_messages,
-    },
-  }
-  showSriModal.value = true
-}
-
-// Firmar con el .p12 de la empresa y descargar el XML firmado
-const signingInvoiceId = ref<number | null>(null)
-const sendingSriInvoiceId = ref<number | null>(null)
-const cancelingInvoiceId = ref<number | null>(null)
-const downloadingXmlId = ref<number | null>(null)
-
 const onSignInvoice = async (inv: InvoiceItem) => {
-  errorMsg.value = ''
-  modalAlert.value = { text: '', type: '' }
   signingInvoiceId.value = inv.id
   try {
     await signInvoice(inv.id, getActiveCompanyId())
-    const okMsg = `Factura ${inv.invoice_number} firmada electrónicamente.`
-    successMsg.value = okMsg
-    modalAlert.value = { text: okMsg, type: 'success' }
+    toastService.success(`Factura ${inv.invoice_number} firmada electrónicamente.`)
     await loadData()
-    if (viewingInvoice.value?.id === inv.id) {
-      viewingInvoice.value = invoices.value.find((i) => i.id === inv.id) || viewingInvoice.value
-    }
-  } catch (err: any) {
-    const m = err?.response?.data?.message
-    const failMsg = (Array.isArray(m) ? m.join(', ') : m) || 'No se pudo firmar la factura'
-    errorMsg.value = failMsg
-    modalAlert.value = { text: failMsg, type: 'error' }
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string | string[] } } }
+    const m = apiErr?.response?.data?.message
+    toastService.error((Array.isArray(m) ? m.join(', ') : m) || 'No se pudo firmar la factura')
   } finally {
     signingInvoiceId.value = null
   }
 }
 
-// Envío al SRI (recepción + autorización) y consulta posterior cuando quedó "en proceso"
-const sendingSri = ref(false)
-
-const unifiedSriBadgeLabel = (inv: InvoiceItem) => {
-  if (inv.status === 'CANCELED') return 'Anulada'
-  if (inv.sri_status === 'AUTHORIZED' || inv.status === 'AUTHORIZED') return 'Autorizada'
-  if (inv.sri_status === 'NOT_AUTHORIZED' || inv.sri_status === 'RETURNED') return 'Rechazada'
-  return 'Pendiente'
-}
-
-const unifiedSriBadgeClass = (inv: InvoiceItem) => {
-  if (inv.status === 'CANCELED' || inv.sri_status === 'NOT_AUTHORIZED' || inv.sri_status === 'RETURNED') {
-    return 'bg-danger-subtle text-danger border-0'
-  }
-  if (inv.sri_status === 'AUTHORIZED' || inv.status === 'AUTHORIZED') {
-    return 'bg-success-subtle text-success border-0'
-  }
-  return 'bg-warning-subtle text-warning border-0'
-}
-
-const sriStatusLabel = (status?: string) => {
-  switch (status) {
-    case 'AUTHORIZED':
-      return 'Autorizada SRI'
-    case 'NOT_AUTHORIZED':
-      return 'No autorizada SRI'
-    case 'RETURNED':
-      return 'Devuelta SRI'
-    case 'IN_PROCESS':
-      return 'En proceso SRI'
-    default:
-      return 'Sin enviar al SRI'
-  }
-}
-
-const sriStatusClass = (status?: string) => {
-  switch (status) {
-    case 'AUTHORIZED':
-      return 'bg-success-subtle text-success border border-success-subtle'
-    case 'NOT_AUTHORIZED':
-    case 'RETURNED':
-      return 'bg-danger-subtle text-danger border border-danger-subtle'
-    case 'IN_PROCESS':
-      return 'bg-warning-subtle text-warning border border-warning-subtle'
-    default:
-      return 'bg-secondary-subtle text-secondary border border-secondary-subtle'
-  }
-}
-
-const describeSriResult = (inv: InvoiceItem, result: SriSendResult) => {
-  const reasons = (result.sri_messages || []).map((m) => `${m.identificador ? `[${m.identificador}] ` : ''}${m.mensaje}${m.informacionAdicional ? ` — ${m.informacionAdicional}` : ''}`)
-  if (result.sri_status === 'AUTHORIZED') {
-    const msg = `Factura ${inv.invoice_number} autorizada por el SRI. No. ${result.sri_authorization_number}`
-    successMsg.value = msg
-    modalAlert.value = { text: msg, type: 'success' }
-  } else if (result.sri_status === 'IN_PROCESS') {
-    const msg = `Factura ${inv.invoice_number} recibida por el SRI; la autorización aún está en proceso. Consulta de nuevo en unos minutos.`
-    successMsg.value = msg
-    modalAlert.value = { text: msg, type: 'warning' }
-  } else {
-    const title = result.sri_status === 'RETURNED' ? 'devuelta' : 'no autorizada'
-    const msg = `Factura ${inv.invoice_number} ${title} por el SRI. ${reasons.join(' | ') || 'Sin detalle del motivo.'}`
-    errorMsg.value = msg
-    modalAlert.value = { text: msg, type: 'error' }
-  }
-}
-
-const refreshAfterSri = async (inv: InvoiceItem) => {
-  await loadData()
-  if (viewingInvoice.value?.id === inv.id) {
-    viewingInvoice.value = invoices.value.find((i) => i.id === inv.id) || viewingInvoice.value
-  }
-}
-
 const onSendToSri = async (inv: InvoiceItem) => {
-  errorMsg.value = ''
-  successMsg.value = ''
-  modalAlert.value = { text: '', type: '' }
-  sendingSri.value = true
   sendingSriInvoiceId.value = inv.id
   try {
     const result = await sendInvoiceToSri(inv.id, getActiveCompanyId())
-    describeSriResult(inv, result)
-    await refreshAfterSri(inv)
-    openSriModalForInvoice(inv, result)
-  } catch (err: any) {
-    const m = err?.response?.data?.message
-    const failMsg = (Array.isArray(m) ? m.join(', ') : m) || 'No se pudo enviar la factura al SRI'
-    errorMsg.value = failMsg
-    modalAlert.value = { text: failMsg, type: 'error' }
+    await loadData()
+    openSriModalForInvoice(inv, result as unknown as Record<string, unknown>)
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'Error al enviar al SRI')
   } finally {
-    sendingSri.value = false
     sendingSriInvoiceId.value = null
   }
 }
 
 const onCheckSri = async (inv: InvoiceItem) => {
-  errorMsg.value = ''
-  successMsg.value = ''
-  modalAlert.value = { text: '', type: '' }
-  sendingSri.value = true
   sendingSriInvoiceId.value = inv.id
   try {
     const result = await checkInvoiceSri(inv.id, getActiveCompanyId())
-    describeSriResult(inv, result)
-    await refreshAfterSri(inv)
-    openSriModalForInvoice(inv, result)
-  } catch (err: any) {
-    const m = err?.response?.data?.message
-    const failMsg = (Array.isArray(m) ? m.join(', ') : m) || 'No se pudo consultar la autorización en el SRI'
-    errorMsg.value = failMsg
-    modalAlert.value = { text: failMsg, type: 'error' }
+    await loadData()
+    openSriModalForInvoice(inv, result as unknown as Record<string, unknown>)
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'Error al consultar en el SRI')
   } finally {
-    sendingSri.value = false
     sendingSriInvoiceId.value = null
   }
 }
 
 const downloadXml = async (inv: InvoiceItem) => {
-  errorMsg.value = ''
   downloadingXmlId.value = inv.id
   try {
-    const { file_name, xml } = await getInvoiceXml(inv.id, getActiveCompanyId())
-    const url = URL.createObjectURL(new Blob([xml], { type: 'text/xml;charset=utf-8' }))
+    const xmlRes = await getInvoiceXml(inv.id, getActiveCompanyId())
+    const blob = new Blob([xmlRes.xml], { type: 'application/xml;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = file_name
+    a.download = xmlRes.file_name || `${inv.access_key || inv.invoice_number}.xml`
+    document.body.appendChild(a)
     a.click()
+    document.body.removeChild(a)
     URL.revokeObjectURL(url)
-  } catch (err: any) {
-    errorMsg.value = err?.response?.data?.message || 'No se pudo descargar el XML'
+  } catch {
+    toastService.error('No se pudo descargar el XML firmado.')
   } finally {
     downloadingXmlId.value = null
   }
 }
 
-// Anular factura
-const onCancelInvoice = async (inv: InvoiceItem) => {
-  if (!confirm(`¿Estás seguro de anular la factura ${inv.invoice_number}?`)) return
-  cancelingInvoiceId.value = inv.id
-  try {
-    await cancelInvoice(inv.id, getActiveCompanyId())
-    successMsg.value = `Factura ${inv.invoice_number} anulada correctamente.`
-    await loadData()
-  } catch (err: any) {
-    errorMsg.value = err?.response?.data?.message || 'Error al anular la factura'
-  } finally {
-    cancelingInvoiceId.value = null
-  }
-}
-
-// RIDE (Representación Impresa del Documento Electrónico): formato oficial A4 y ticket térmico 80mm
-const getActiveCompany = (): any => {
-  try {
-    const raw = localStorage.getItem('selectedCompany')
-    if (raw) return JSON.parse(raw)
-  } catch {}
-  return {}
-}
-
-// Efectivo recibido y vuelto de la última factura emitida en esta sesión (solo aplican al ticket de esa factura)
-const lastCashInfo = ref<{ invoiceId: number; received: number; change: number } | null>(null)
-
-const printRide = async (inv: InvoiceItem, format: 'a4' | 'ticket' = 'a4') => {
-  // Los datos legales del emisor (razón social, dirección matriz, obligado a llevar contabilidad, régimen) se piden
-  // al backend: el resumen de empresa guardado en el navegador no los trae. Sin ellos no se imprime el RIDE.
-  let comp: any
-  try {
-    comp = await fetchRideIssuer(getActiveCompanyId())
-  } catch (err: any) {
-    errorMsg.value = err?.response?.data?.message || 'No se pudieron obtener los datos de la empresa emisora para imprimir el RIDE.'
-    return
-  }
-  // Obtener la sucursal emisora para tomar su logo_url prioritario
-  let branch: any = branchesList.value.find(
-    (b: any) => b.id === (inv as any).branch_id || b.code === (inv as any).branch_code
-  )
-  if (!branch) {
-    try {
-      const rawBranch = localStorage.getItem('selectedBranch')
-      if (rawBranch) branch = JSON.parse(rawBranch)
-    } catch {}
-  }
-  if (branch?.logo_url) {
-    comp.branch_logo_url = branch.logo_url
-  }
+const printRide = async (inv: InvoiceItem, format: 'a4' | 'ticket') => {
+  const companyId = getActiveCompanyId()
+  const comp = await fetchRideIssuer(companyId).catch(() => ({}))
+  const branch = branchesList.value.find((b) => b.id === inv.branch_id)
+  if (branch?.logo_url) (comp as Record<string, unknown>).branch_logo_url = branch.logo_url
   const cash = lastCashInfo.value?.invoiceId === inv.id ? lastCashInfo.value : null
   printRideDoc(inv, comp, format, cash ? { received: cash.received, change: cash.change } : undefined)
 }
 
-const onPrintA4 = (inv: InvoiceItem) => {
-  printRide(inv, 'a4')
-}
-
-const onPrintTicket = (inv: InvoiceItem) => {
-  printRide(inv, 'ticket')
-}
-
-// Modal de Cliente Rápido para POS / Mostrador
-const docTypes = ref<DocumentTypeItem[]>([])
-const quickCustomerDocTypeOptions = computed(() => {
-  const filtered = docTypes.value.filter((dt) => dt.status === 'ACTIVO' && (dt.type === 'TODOS' || dt.type === 'CLIENTE'))
-  if (filtered.length === 0) {
-    return [
-      { value: '05', label: 'Cédula' },
-      { value: '04', label: 'RUC' },
-      { value: '06', label: 'Pasaporte' },
-      { value: '07', label: 'Consumidor Final' },
-      { value: '08', label: 'Identificación del Exterior' },
-    ]
-  }
-  return filtered.map((dt) => ({
-    value: dt.code,
-    label: `${dt.name} (${dt.code})`,
-  }))
-})
-
-const showQuickCustomerModal = ref(false)
-const quickCustomerLoading = ref(false)
-const quickCustomerForm = ref({
-  tipo_documento: '05',
-  num_document: '',
-  razon_social: '',
-  email: '',
-  telefono: '',
-  direccion: '',
-})
-
-const openQuickCustomerModal = () => {
-  quickCustomerForm.value = {
-    tipo_documento: '05',
-    num_document: '',
-    razon_social: '',
-    email: '',
-    telefono: '',
-    direccion: '',
-  }
-  showQuickCustomerModal.value = true
-}
-
 const saveQuickCustomer = async () => {
   if (!quickCustomerForm.value.num_document || !quickCustomerForm.value.razon_social) {
-    toast.warning('Ingresa el número de documento y el nombre o razón social.', 'Datos Incompletos')
+    toastService.warning('Ingresa el número de documento y el nombre o razón social.')
     return
   }
   quickCustomerLoading.value = true
   try {
-    const companyId = getActiveCompanyId()
-    const newCust = await createCustomer(quickCustomerForm.value, companyId)
+    const newCust = await createCustomer(quickCustomerForm.value, getActiveCompanyId())
     customersList.value.unshift(newCust)
-    form.value.customer_id_type = newCust.tipo_documento
-    form.value.customer_id_number = newCust.num_document
-    form.value.customer_name = newCust.razon_social
-    form.value.customer_address = newCust.direccion || ''
-    form.value.customer_email = newCust.email || ''
-    form.value.customer_phone = newCust.telefono || ''
-    toast.success(`Cliente ${newCust.razon_social} registrado y seleccionado para facturar.`, 'Cliente Creado')
+    selectedCustomerId.value = newCust.id
+    onSelectCustomer(newCust.id)
+    toastService.success(`Cliente ${newCust.razon_social} registrado y seleccionado.`)
     showQuickCustomerModal.value = false
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message || err?.message || 'Error al registrar el cliente rápido.')
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'Error al registrar cliente rápido.')
   } finally {
     quickCustomerLoading.value = false
   }
 }
 
-// Control de Efectivo y Vuelto en Vivo (POS)
-const cashReceived = ref<number | null>(null)
-const cashChange = computed(() => {
-  const rec = Number(cashReceived.value || 0)
-  const total = Number(calculatedTotals.value.grandTotal || 0)
-  return rec >= total ? Number((rec - total).toFixed(2)) : 0
-})
-const cashMissing = computed(() => {
-  const rec = Number(cashReceived.value || 0)
-  const total = Number(calculatedTotals.value.grandTotal || 0)
-  return rec > 0 && rec < total ? Number((total - rec).toFixed(2)) : 0
-})
-const setExactCash = () => {
-  cashReceived.value = Number(calculatedTotals.value.grandTotal.toFixed(2))
-}
-const setQuickCash = (amount: number) => {
-  cashReceived.value = amount
+const askCancelInvoice = (inv: InvoiceItem) => {
+  invoiceToCancel.value = inv
+  cancelDialogOpen.value = true
 }
 
-// Cuadre de Caja Diario
-const showDailyCashModal = ref(false)
-const dailyCashSummary = computed(() => {
-  // Día local del equipo (no UTC): desde las 19:00 de Ecuador la fecha UTC ya es la del día siguiente.
+const confirmCancelInvoice = async () => {
+  if (!invoiceToCancel.value) return
+  canceling.value = true
+  try {
+    await cancelInvoice(invoiceToCancel.value.id, getActiveCompanyId())
+    toastService.success(`Factura ${invoiceToCancel.value.invoice_number} anulada.`)
+    cancelDialogOpen.value = false
+    invoiceToCancel.value = null
+    await loadData()
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'No se pudo anular la factura.')
+  } finally {
+    canceling.value = false
+  }
+}
+
+const dailyCashSummary = computed<DailyCashSummary>(() => {
   const todayStr = todayLocalISO()
   const todayInvoices = invoices.value.filter(
     (inv) =>
       (inv.issue_date && inv.issue_date.slice(0, 10) === todayStr) ||
-      (inv.created_at && toLocalISODate(new Date(inv.created_at)) === todayStr)
+      (inv.created_at && toLocalISODate(new Date(inv.created_at)) === todayStr),
   )
-  // Las autorizadas por el SRI también son ventas del día
   const issued = todayInvoices.filter(isValidInvoice)
   const canceled = todayInvoices.filter((i) => i.status === 'CANCELED')
-
   let totalCash = 0
   let totalCards = 0
   let totalTransfer = 0
   let totalOther = 0
   let grandTotal = 0
-
   for (const inv of issued) {
     const val = Number(inv.total || 0)
     grandTotal += val
@@ -1326,7 +615,6 @@ const dailyCashSummary = computed(() => {
     else if (inv.payment_method === '20') totalTransfer += val
     else totalOther += val
   }
-
   return {
     date: todayStr,
     countTotal: todayInvoices.length,
@@ -1342,41 +630,21 @@ const dailyCashSummary = computed(() => {
 
 const printDailyClosure = () => {
   const sum = dailyCashSummary.value
-  const comp = getActiveCompany()
-  const esc = (s: any) =>
-    String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string))
-  const fmt = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cierre de Caja ${sum.date}</title>
-  <style>
-    @page { size: 80mm auto; margin: 3mm; }
-    body { font-family: monospace; font-size: 11px; width: 72mm; margin: 0 auto; padding: 4px; }
-    .c { text-align: center; } .r { text-align: right; } .b { font-weight: bold; }
-    .hr { border-top: 1px dashed var(--bg-app); margin: 5px 0; }
-    .row { display: flex; justify-content: space-between; margin: 2px 0; }
-  </style></head><body>
-  <div class="c b" style="font-size:13px">${esc(comp.nombre_comercial || comp.razon_social || comp.trade_name || comp.business_name || '')}</div>
-  <div class="c">CIERRE DE CAJA DIARIO</div>
+  <style>@page { size: 80mm auto; margin: 3mm; } body { font-family: monospace; font-size: 11px; width: 72mm; margin: 0 auto; padding: 4px; } .c { text-align: center; } .b { font-weight: bold; } .hr { border-top: 1px dashed #334155; margin: 5px 0; } .receipt-row { display: flex; justify-content: space-between; margin: 2px 0; }</style></head><body>
+  <div class="c b">CIERRE DE CAJA DIARIO</div>
   <div class="c">Fecha: ${sum.date}</div>
   <div class="hr"></div>
-  <div class="row"><span>Facturas Emitidas:</span><span class="b">${sum.countIssued}</span></div>
-  <div class="row"><span>Facturas Anuladas:</span><span class="b">${sum.countCanceled}</span></div>
-  <div class="row"><span>Total Documentos:</span><span class="b">${sum.countTotal}</span></div>
+  <div class="receipt-row"><span>Facturas Emitidas:</span><span class="b">${sum.countIssued}</span></div>
+  <div class="receipt-row"><span>Facturas Anuladas:</span><span class="b">${sum.countCanceled}</span></div>
   <div class="hr"></div>
-  <div class="b" style="margin:4px 0">VENTAS POR FORMA DE PAGO:</div>
-  <div class="row"><span>Efectivo (01):</span><span class="b">$${fmt(sum.totalCash)}</span></div>
-  <div class="row"><span>Tarjetas (16/19):</span><span class="b">$${fmt(sum.totalCards)}</span></div>
-  <div class="row"><span>Transferencias (20):</span><span class="b">$${fmt(sum.totalTransfer)}</span></div>
-  ${sum.totalOther > 0 ? `<div class="row"><span>Otros:</span><span class="b">$${fmt(sum.totalOther)}</span></div>` : ''}
+  <div class="receipt-row"><span>Efectivo (01):</span><span class="b">${formatMoney(sum.totalCash)}</span></div>
+  <div class="receipt-row"><span>Tarjetas (16/19):</span><span class="b">${formatMoney(sum.totalCards)}</span></div>
+  <div class="receipt-row"><span>Transferencias (20):</span><span class="b">${formatMoney(sum.totalTransfer)}</span></div>
   <div class="hr"></div>
-  <div class="row" style="font-size:13px; font-weight:bold">
-    <span>TOTAL RECAUDADO:</span><span>$${fmt(sum.grandTotal)}</span>
-  </div>
-  <div class="hr"></div>
-  <div class="c" style="margin-top:10px">Usuario: ${esc(authStore.tokenPayload?.user_name || 'Caja')}</div>
-  <div class="c" style="font-size:9px">${new Date().toLocaleString('es-EC')}</div>
+  <div class="receipt-row b"><span>TOTAL RECAUDADO:</span><span>${formatMoney(sum.grandTotal)}</span></div>
+  <div class="c" style="margin-top:10px">Usuario: ${authStore.tokenPayload?.user_name || 'Caja'}</div>
   <script>window.onload=function(){window.print()}<\/script></body></html>`
-
   const w = window.open('', '_blank', 'width=400,height=600')
   if (w) {
     w.document.write(html)
@@ -1384,1022 +652,349 @@ const printDailyClosure = () => {
   }
 }
 
-const formatNumber = (val: any) => {
-  const num = Number(val || 0)
-  return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const getMenuItems = (inv: InvoiceItem): UiActionMenuItem[] => [
+  { label: 'Ver Detalle Factura', icon: Eye, onClick: () => openDetailModal(inv) },
+  {
+    label: 'Firmar XML',
+    icon: Signature,
+    visible: inv.status === 'ISSUED' && inv.sign_status !== 'SIGNED',
+    disabled: signingInvoiceId.value === inv.id,
+    onClick: () => void onSignInvoice(inv),
+  },
+  {
+    label: 'Enviar al SRI',
+    icon: Send,
+    visible:
+      inv.sign_status === 'SIGNED' &&
+      inv.status !== 'CANCELED' &&
+      (!inv.sri_status ||
+        inv.sri_status === 'NOT_SENT' ||
+        inv.sri_status === 'RETURNED' ||
+        inv.sri_status === 'NOT_AUTHORIZED'),
+    disabled: sendingSriInvoiceId.value === inv.id,
+    onClick: () => void onSendToSri(inv),
+  },
+  {
+    label: 'Consultar SRI',
+    icon: RefreshCw,
+    visible: canCheckSri(inv),
+    disabled: sendingSriInvoiceId.value === inv.id,
+    onClick: () => void onCheckSri(inv),
+  },
+  {
+    label: 'Descargar XML Firmado',
+    icon: FileCode,
+    visible: inv.sign_status === 'SIGNED',
+    disabled: downloadingXmlId.value === inv.id,
+    onClick: () => void downloadXml(inv),
+  },
+  { divider: true },
+  { label: 'Imprimir RIDE (A4)', icon: Printer, onClick: () => void printRide(inv, 'a4') },
+  { label: 'Ticket Térmico (80mm)', icon: Receipt, onClick: () => void printRide(inv, 'ticket') },
+  {
+    label: 'Emitir Nota de Crédito',
+    icon: FileX,
+    visible: canIssueCreditNote(inv),
+    onClick: () =>
+      void router.push({ path: '/ventas/notas-credito', query: { invoiceId: String(inv.id) } }),
+  },
+  { divider: true, visible: canCancelInvoice(inv) },
+  {
+    label: 'Anular Factura',
+    icon: XCircle,
+    danger: true,
+    visible: canCancelInvoice(inv),
+    onClick: () => askCancelInvoice(inv),
+  },
+]
+
+const loadData = async () => {
+  loading.value = true
+  const companyId = getActiveCompanyId()
+  try {
+    const [invs, custs, brs, eps, whs, arts, srvs, subs, dts] = await Promise.all([
+      getInvoices(companyId),
+      getCustomers(companyId).catch(() => []),
+      getBranches(companyId).catch(() => []),
+      getEmissionPoints(companyId).catch(() => []),
+      getInventoryWarehouses(companyId).catch(() => []),
+      getInventoryItems(companyId).catch(() => []),
+      getInventoryServices(companyId).catch(() => []),
+      getInventorySubcontracts(companyId).catch(() => []),
+      getDocumentTypes({ active: true }).catch(() => []),
+    ])
+    invoices.value = Array.isArray(invs) ? invs : []
+    customersList.value = Array.isArray(custs) ? custs : []
+    branchesList.value = Array.isArray(brs)
+      ? brs
+      : Array.isArray((brs as { data?: BranchItem[] })?.data)
+        ? (brs as { data: BranchItem[] }).data
+        : []
+    emissionPointsList.value = Array.isArray(eps) ? eps : []
+    warehousesList.value = Array.isArray(whs) ? whs : []
+    articlesList.value = Array.isArray(arts) ? arts : []
+    servicesList.value = Array.isArray(srvs) ? srvs : []
+    subcontractsList.value = Array.isArray(subs) ? subs : []
+    docTypes.value = Array.isArray(dts) ? dts : []
+  } catch {
+    toastService.error('Error al cargar facturación.')
+  } finally {
+    loading.value = false
+  }
 }
 
-const closeAllInvoiceModals = () => {
-  closeInvoiceForm()
-  showQuickCustomerModal.value = false
-  showDailyCashModal.value = false
-  showSriModal.value = false
+const syncActiveBranch = () => {
+  activeBranchId.value = getActiveBranchId()
 }
+
+const invoiceColumns: DataTableColumn[] = [
+  { key: 'invoice_number', label: 'Comprobante' },
+  { key: 'issue_date', label: 'Fecha Emisión' },
+  { key: 'customer_name', label: 'Cliente' },
+  { key: 'subtotal', label: 'Subtotal', align: 'right' },
+  { key: 'tax_total', label: 'IVA', align: 'right' },
+  { key: 'total', label: 'Total', align: 'right' },
+  { key: 'sri_status', label: 'Estado SRI', align: 'center' },
+  { key: 'actions', label: 'Acciones', align: 'center' },
+]
 
 onMounted(() => {
-  loadData()
-  window.addEventListener('deskounta:reset-view', closeAllInvoiceModals)
+  syncActiveBranch()
+  void loadData()
+  window.addEventListener('deskounta:reset-view', closeInvoiceForm)
+  window.addEventListener('deskounta:branch-changed', syncActiveBranch)
 })
 
 onUnmounted(() => {
-  window.removeEventListener('deskounta:reset-view', closeAllInvoiceModals)
-})
-
-watch(() => route.path, () => {
-  closeAllInvoiceModals()
-  loadData()
+  window.removeEventListener('deskounta:reset-view', closeInvoiceForm)
+  window.removeEventListener('deskounta:branch-changed', syncActiveBranch)
 })
 </script>
 
 <template>
-  <div class="crud-page invoices-page" :class="{ 'form-open': isFormOpen }">
-    <!-- Si no es el submódulo de facturas, mostrar aviso normal -->
-    <div v-if="!isInvoiceSubmodule" class="card rounded-4 border-0 shadow-sm p-4 bg-dark text-white mt-4">
-      <p class="text-secondary mb-0">
-        Vista operativa del submódulo <strong>{{ currentSubModule.description }}</strong> (<code class="text-info">{{ currentSubModule.url }}</code>).
-      </p>
-    </div>
-
-    <!-- VISTA PRINCIPAL DE FACTURACIÓN ECUADOR -->
-    <template v-else>
-      <!-- Cabecera Estándar -->
-      <div v-show="!isFormOpen" class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
-        <div>
-          <span class="crud-module-badge">VENTAS • COMPROBANTES</span>
-          <h2 class="crud-title mb-0 mt-1">Facturas Electrónicas</h2>
-          <p class="crud-subtitle mb-0">Comprobantes emitidos y autorizados en el SRI</p>
+  <div class="flex flex-1 flex-col space-y-6">
+    <template v-if="!showCreateModal">
+      <Card padding="none" class="flex flex-1 flex-col overflow-hidden">
+        <div class="px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
+          <PageHeader
+            title="Facturas Electrónicas"
+            subtitle="Emisión, firma electrónica y autorización en tiempo real ante el SRI"
+          >
+            <template #actions>
+              <Button type="button" variant="outline" @click="showDailyCashModal = true">
+                <Calculator class="h-4 w-4" />
+                Cuadre de Caja
+              </Button>
+              <Button type="button" variant="primary" @click="openCreateModal">
+                <Plus class="h-4 w-4" />
+                Nueva Factura
+              </Button>
+            </template>
+          </PageHeader>
         </div>
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-          <button type="button" class="btn btn-outline-secondary" @click="showDailyCashModal = true" title="Cuadre y Cierre de Caja del Día">
-            <iconify-icon icon="solar:calculator-minimalistic-bold-duotone" class="fs-5"></iconify-icon>
-            <span>Cuadre de Caja</span>
-          </button>
-          <button type="button" class="btn btn-primary" @click="openCreateModal">
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
-            <span>Nueva Factura</span>
-          </button>
-        </div>
-      </div>
 
-      <div v-show="!isFormOpen" class="crud-card">
-        <!-- Pestañas Segmentadas + Buscador y Filtros Compactos -->
-        <div class="crud-filters">
-          <div class="crud-segmented-tabs" role="tablist" aria-label="Filtrar por estado SRI">
-            <button
-              v-for="tab in invoiceQuickTabs"
-              :key="tab.value"
-              type="button"
-              class="crud-segmented-tab"
-              :class="{ active: statusFilter === tab.value }"
-              @click="statusFilter = tab.value"
-            >
-              {{ tab.label }}
-            </button>
-          </div>
-
-          <div>
-            <AppSelect2
-              v-model="filterCustomerDoc"
-              :options="customerFilterOptions"
-              placeholder="Todos los clientes"
-              search-placeholder="Buscar por nombre o RUC/CI..."
+        <div class="flex flex-wrap items-center gap-3 px-5 pb-4 sm:px-6">
+          <div class="relative min-w-[220px] flex-1">
+            <Search
+              class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+            />
+            <Input
+              v-model="searchInvoice"
+              placeholder="Buscar factura, RUC o cliente..."
+              class="pl-9"
             />
           </div>
 
-          <input
-            v-model="searchInvoice"
-            type="text"
-            class="form-control font-monospace"
-            placeholder="N° Factura (001-001-...)"
-            @keyup.enter="loadData"
-          />
+          <div class="w-full sm:w-44">
+            <SearchableSelect
+              v-model="statusFilter"
+              :options="invoiceStatusOptions"
+              placeholder="Estado..."
+              search-placeholder="Buscar estado..."
+            />
+          </div>
 
-          <div class="crud-filters-actions">
-            <button
-              v-if="filterCustomerDoc || searchInvoice || statusFilter !== 'TODOS'"
-              type="button"
-              class="btn crud-btn-clear"
-              @click="filterCustomerDoc = ''; searchInvoice = ''; statusFilter = 'TODOS'; loadData()"
+          <div class="w-full sm:w-44">
+            <SearchableSelect
+              v-model="periodFilter"
+              :options="invoicePeriodOptions"
+              placeholder="Período..."
+              search-placeholder="Buscar período..."
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-1 flex-col justify-between px-5 pb-5 sm:px-6">
+          <div class="overflow-hidden rounded-xl border border-[var(--border-subtle)]">
+            <DataTable
+              :columns="invoiceColumns"
+              :items="paginatedInvoices"
+              :loading="loading"
+              empty-title="No se encontraron facturas"
+              empty-description="No hay facturas registradas para este criterio."
             >
-              <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
-              <span>Limpiar</span>
-            </button>
-            <button
-              type="button"
-              class="btn crud-btn-search"
-              :disabled="loading"
-              @click="loadData"
-            >
-              <span v-if="loading" class="spinner-border spinner-border-sm"></span>
-              <iconify-icon v-else icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
-              <span>Buscar</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Vista Desktop: Tabla tradicional -->
-        <div class="table-responsive d-none d-md-block">
-          <table class="crud-table app-table">
-            <thead>
-              <tr>
-                <th>Comprobante</th>
-                <th>Fecha Emisión</th>
-                <th>Cliente</th>
-                <th class="text-end">Subtotal</th>
-                <th class="text-end">IVA</th>
-                <th class="text-end">Total</th>
-                <th class="text-center">Estado SRI</th>
-                <th class="text-end">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="loading">
-                <td colspan="8" class="text-center py-5">
-                  <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
-                    <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                    <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
-                    <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  </div>
-                  <span class="text-secondary small">Cargando facturas...</span>
-                </td>
-              </tr>
-              <tr v-else-if="filteredInvoices.length === 0">
-                <td colspan="8" class="text-center py-5 text-secondary">
-                  <iconify-icon icon="solar:bill-cross-bold" class="display-5 mb-2 d-block"></iconify-icon>
-                  No se encontraron facturas registradas para este criterio.
-                </td>
-              </tr>
-              <tr v-for="inv in filteredInvoices" :key="inv.id">
-                <td>
-                  <div class="font-monospace" style="color: var(--text-primary); font-weight: 600;">
-                    <span class="badge bg-primary-subtle text-primary me-1">FACTURA</span>
-                    {{ inv.invoice_number }}
-                  </div>
-                  <div class="text-secondary small">{{ branchName(inv.branch_id) }}</div>
-                </td>
-                <td>{{ inv.issue_date }}</td>
-                <td>
-                  <div class="fw-semibold" style="color: var(--text-primary);">{{ inv.customer_name }}</div>
-                  <small class="text-secondary font-monospace">{{ inv.customer_id_number }}</small>
-                </td>
-                <td class="text-end font-monospace">${{ formatNumber(inv.subtotal) }}</td>
-                <td class="text-end font-monospace">${{ formatNumber(inv.tax_total) }}</td>
-                <td class="text-end font-monospace fs-3" style="color: var(--text-primary); font-weight: 600;">${{ formatNumber(inv.total) }}</td>
-                <td class="text-center">
-                  <button
-                    type="button"
-                    class="badge cursor-pointer"
-                    :class="unifiedSriBadgeClass(inv)"
-                    :title="(inv.sri_messages || []).map((m) => m.mensaje).join(' | ') || 'Ver información del SRI'"
-                    @click="openSriModalForInvoice(inv)"
-                  >
-                    {{ unifiedSriBadgeLabel(inv) }}
-                  </button>
-                </td>
-                <td class="text-end">
-                  <ActionMenu
-                    :items="[
-                      {
-                        label: 'Ver Detalle Factura',
-                        icon: 'solar:eye-line-duotone',
-                        onClick: () => openDetailModal(inv),
-                      },
-                      {
-                        label: 'Firmar XML',
-                        icon: 'solar:pen-new-square-line-duotone',
-                        visible: inv.status === 'ISSUED' && inv.sign_status !== 'SIGNED',
-                        disabled: signingInvoiceId === inv.id,
-                        onClick: () => onSignInvoice(inv),
-                      },
-                      {
-                        label: 'Enviar al SRI',
-                        icon: 'solar:plain-2-bold-duotone',
-                        visible: inv.sign_status === 'SIGNED' && inv.status !== 'CANCELED' && (!inv.sri_status || inv.sri_status === 'NOT_SENT' || inv.sri_status === 'RETURNED' || inv.sri_status === 'NOT_AUTHORIZED'),
-                        disabled: sendingSriInvoiceId === inv.id || sendingSri,
-                        onClick: () => onSendToSri(inv),
-                      },
-                      {
-                        label: 'Consultar SRI',
-                        icon: 'solar:refresh-circle-bold-duotone',
-                        visible: canCheckSri(inv),
-                        disabled: sendingSriInvoiceId === inv.id || sendingSri,
-                        onClick: () => onCheckSri(inv),
-                      },
-                      {
-                        label: 'Descargar XML Firmado',
-                        icon: 'solar:download-minimalistic-bold',
-                        visible: inv.sign_status === 'SIGNED',
-                        disabled: downloadingXmlId === inv.id,
-                        onClick: () => downloadXml(inv),
-                      },
-                      { divider: true },
-                      {
-                        label: 'Imprimir RIDE (A4)',
-                        icon: 'solar:printer-bold-duotone',
-                        onClick: () => onPrintA4(inv),
-                      },
-                      {
-                        label: 'Ticket Térmico (80mm)',
-                        icon: 'solar:ticket-bold-duotone',
-                        onClick: () => onPrintTicket(inv),
-                      },
-                      {
-                        label: 'Emitir Nota de Crédito',
-                        icon: 'solar:bill-cross-line-duotone',
-                        visible: canIssueCreditNote(inv),
-                        onClick: () => goToCreditNote(inv),
-                      },
-                      {
-                        divider: true,
-                        visible: canCancelInvoice(inv),
-                      },
-                      {
-                        label: 'Anular Factura',
-                        icon: 'solar:trash-bin-trash-line-duotone',
-                        iconClass: 'text-danger',
-                        itemClass: 'text-danger',
-                        visible: canCancelInvoice(inv),
-                        disabled: cancelingInvoiceId === inv.id,
-                        onClick: () => onCancelInvoice(inv),
-                      },
-                    ]"
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Vista Móvil / Tablet: Tarjetas CRUD -->
-        <div class="d-block d-md-none p-2">
-          <div v-if="loading" class="text-center py-4">
-            <div class="spinner-border spinner-border-sm text-primary me-2"></div>
-            <span class="text-secondary small">Cargando facturas...</span>
-          </div>
-          <div v-else-if="filteredInvoices.length === 0" class="text-center py-4 text-secondary">
-            <iconify-icon icon="solar:bill-cross-bold" class="display-6 mb-2 d-block"></iconify-icon>
-            No se encontraron facturas registradas.
-          </div>
-          <div v-else class="crud-mobile-cards-view">
-            <div v-for="inv in filteredInvoices" :key="'m-' + inv.id" class="crud-mobile-card">
-              <!-- Encabezado de la tarjeta -->
-              <div class="crud-mobile-card-header">
-                <div class="d-flex align-items-center gap-2 min-w-0">
-                  <div class="crud-mobile-card-avatar">
-                    <iconify-icon icon="solar:bill-list-bold-duotone" class="fs-4 text-secondary"></iconify-icon>
-                  </div>
-                  <div class="min-w-0">
-                    <span class="font-monospace d-block text-truncate" style="color: var(--text-primary); font-weight: 600;">{{ inv.invoice_number }}</span>
-                    <small class="text-secondary d-block text-truncate">{{ branchName(inv.branch_id) }}</small>
-                  </div>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                  <button
-                    type="button"
-                    class="badge cursor-pointer"
-                    :class="unifiedSriBadgeClass(inv)"
-                    @click="openSriModalForInvoice(inv)"
-                  >
-                    {{ unifiedSriBadgeLabel(inv) }}
-                  </button>
-                  <ActionMenu
-                    :items="[
-                      {
-                        label: 'Ver Detalle Factura',
-                        icon: 'solar:eye-line-duotone',
-                        onClick: () => openDetailModal(inv),
-                      },
-                      {
-                        label: 'Firmar XML',
-                        icon: 'solar:pen-new-square-line-duotone',
-                        visible: inv.status === 'ISSUED' && inv.sign_status !== 'SIGNED',
-                        onClick: () => onSignInvoice(inv),
-                      },
-                      {
-                        label: 'Enviar al SRI',
-                        icon: 'solar:plain-2-bold-duotone',
-                        visible: inv.sign_status === 'SIGNED' && inv.status !== 'CANCELED' && (!inv.sri_status || inv.sri_status === 'NOT_SENT' || inv.sri_status === 'RETURNED' || inv.sri_status === 'NOT_AUTHORIZED'),
-                        onClick: () => onSendToSri(inv),
-                      },
-                      {
-                        label: 'Consultar SRI',
-                        icon: 'solar:refresh-circle-bold-duotone',
-                        visible: canCheckSri(inv),
-                        onClick: () => onCheckSri(inv),
-                      },
-                      {
-                        label: 'Descargar XML',
-                        icon: 'solar:download-minimalistic-bold',
-                        visible: inv.sign_status === 'SIGNED',
-                        onClick: () => downloadXml(inv),
-                      },
-                      { divider: true },
-                      {
-                        label: 'Imprimir RIDE (A4)',
-                        icon: 'solar:printer-bold-duotone',
-                        onClick: () => onPrintA4(inv),
-                      },
-                      {
-                        label: 'Ticket Térmico (80mm)',
-                        icon: 'solar:ticket-bold-duotone',
-                        onClick: () => onPrintTicket(inv),
-                      },
-                      {
-                        label: 'Emitir Nota de Crédito',
-                        icon: 'solar:bill-cross-line-duotone',
-                        visible: canIssueCreditNote(inv),
-                        onClick: () => goToCreditNote(inv),
-                      },
-                      {
-                        divider: true,
-                        visible: canCancelInvoice(inv),
-                      },
-                      {
-                        label: 'Anular Factura',
-                        icon: 'solar:trash-bin-trash-line-duotone',
-                        iconClass: 'text-danger',
-                        itemClass: 'text-danger',
-                        visible: canCancelInvoice(inv),
-                        onClick: () => onCancelInvoice(inv),
-                      },
-                    ]"
-                  />
-                </div>
-              </div>
-
-              <!-- Rejilla de información de la tarjeta -->
-              <div class="crud-mobile-card-grid">
-                <div class="crud-mobile-field">
-                  <span class="crud-mobile-field-label">Cliente / Razón Social</span>
-                  <span class="crud-mobile-field-value fw-semibold text-white">{{ inv.customer_name }}</span>
-                </div>
-                <div class="crud-mobile-field">
-                  <span class="crud-mobile-field-label">Identificación</span>
-                  <span class="crud-mobile-field-value font-monospace">{{ inv.customer_id_number }}</span>
-                </div>
-                <div class="crud-mobile-field">
-                  <span class="crud-mobile-field-label">Fecha Emisión</span>
-                  <span class="crud-mobile-field-value">{{ inv.issue_date }}</span>
-                </div>
-                <div class="crud-mobile-field">
-                  <span class="crud-mobile-field-label">Total</span>
-                  <span class="crud-mobile-field-value font-monospace fs-5" style="color: var(--text-primary); font-weight: 600;">${{ formatNumber(inv.total) }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </template>
-
-    <!-- MODAL 1: EMITIR NUEVA FACTURA (REGLAS SRI ECUADOR) -->
-    <div v-if="showCreateModal" id="form-page" class="form-page" :class="{ 'is-readonly': isReadOnly }">
-      <div class="modal-card-custom modal-lg-custom form-page-card form-page-card-lg app-modal app-modal-lg p-4">
-        <FormHeader
-          badge="VENTAS • FACTURACIÓN SRI ECUADOR"
-          :title="isReadOnly ? `Detalle de Factura ${viewingInvoice?.invoice_number || ''}` : 'Emitir Factura Electrónica Normal'"
-          :is-read-only="isReadOnly"
-          @back="closeInvoiceForm"
-        />
-
-        <form @submit.prevent="submitInvoice" class="p-3">
-          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
-          <!-- Datos del Cliente / Comprador -->
-          <div class="mb-3 pb-3 border-bottom border-secondary-subtle">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="text-uppercase" style="color: var(--text-secondary); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em;">Datos del Cliente (Comprador)</span>
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label text-secondary small fw-semibold">
-                Cliente <span class="text-danger">*</span>
-              </label>
-              <div class="d-flex align-items-stretch gap-2">
-                <div class="flex-grow-1">
-                  <AppSelect2
-                    :model-value="selectedCustomerId"
-                    :options="customerSelectOptions"
-                    :fetch-options="fetchCustomerOptions"
-                    placeholder="Seleccione cliente"
-                    search-placeholder="Buscar cliente por nombre o RUC..."
-                    allow-clear
-                    @change="onSelectCustomerSelect2"
-                  />
-                </div>
-                <button
-                  v-if="!isReadOnly"
-                  type="button"
-                  class="btn btn-neutral-outline px-3 fw-semibold"
-                  @click="openQuickCustomerModal"
-                  title="Registrar nuevo cliente al instante"
-                >
-                  Nuevo
-                </button>
-              </div>
-            </div>
-
-            <div v-if="isRegisteredCustomer" class="row g-2">
-              <div class="col-md-4">
-                <label class="form-label text-secondary small">RUC / Cédula *</label>
-                <input
-                  v-model="form.customer_id_number"
-                  type="text"
-                  class="form-control form-control-sm bg-dark border-secondary text-white font-mono opacity-75"
-                  readonly
-                  disabled
-                  required
-                />
-              </div>
-              <div class="col-md-8">
-                <label class="form-label text-secondary small">Razón Social / Nombre Completo *</label>
-                <input
-                  v-model="form.customer_name"
-                  type="text"
-                  class="form-control form-control-sm bg-dark border-secondary text-white opacity-75"
-                  readonly
-                  disabled
-                  required
-                />
-                <small class="text-info d-block fs-1 mt-1">Dato protegido cargado del cliente seleccionado</small>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label text-secondary small">Dirección</label>
-                <input v-model="form.customer_address" type="text" class="form-control form-control-sm bg-dark border-secondary text-white opacity-75" readonly disabled />
-              </div>
-              <div class="col-md-3">
-                <label class="form-label text-secondary small">Correo Electrónico</label>
-                <input v-model="form.customer_email" type="email" class="form-control form-control-sm bg-dark border-secondary text-white opacity-75" readonly disabled />
-              </div>
-              <div class="col-md-3">
-                <label class="form-label text-secondary small">Teléfono</label>
-                <input v-model="form.customer_phone" type="text" class="form-control form-control-sm bg-dark border-secondary text-white opacity-75" readonly disabled />
-              </div>
-            </div>
-          </div>
-
-          <!-- Datos de Cabecera SRI -->
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label text-secondary small fw-semibold">Bodega de Despacho (Inventario)</label>
-              <AppSelect2
-                v-model="form.warehouseId"
-                :options="warehouseSelectOptions"
-                placeholder="-- Predeterminada / Automática --"
-                search-placeholder="Buscar bodega..."
-                allow-clear
-              />
-            </div>
-            <div class="col-md-3">
-              <label class="form-label text-secondary small fw-semibold">Establecimiento (Sucursal)</label>
-              <input
-                :value="form.establishment"
-                type="text"
-                maxlength="3"
-                class="form-control bg-dark-subtle border-secondary text-white font-monospace text-center opacity-75"
-                disabled
-                readonly
-                title="El código del establecimiento viene definido por la sucursal seleccionada"
-              />
-              <small class="text-muted d-block mt-1 fs-1">Bloqueado según sucursal</small>
-            </div>
-            <div class="col-md-3">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <label class="form-label text-secondary small fw-semibold mb-0">Punto de Emisión *</label>
-                <span v-if="loadingSequential" class="spinner-grow spinner-grow-sm text-info" role="status"></span>
-              </div>
-              <AppSelect2
-                v-model="form.emission_point"
-                :options="emissionPointSelectOptions"
-                placeholder="Seleccionar Punto..."
-                search-placeholder="Buscar punto de emisión..."
-                @change="onEmissionPointChange"
-                required
-              />
-              <small v-if="nextSequentialPreview" class="font-monospace d-block mt-1" style="color: var(--text-secondary); font-size: 0.75rem;">
-                Secuencial: #{{ nextSequentialPreview }}
-              </small>
-            </div>
-            <div class="col-md-3">
-              <label class="form-label text-secondary small fw-semibold">Fecha de Emisión *</label>
-              <input
-                v-model="form.issue_date"
-                type="date"
-                class="form-control bg-dark-subtle border-secondary text-white opacity-75"
-                readonly
-                disabled
-                :title="'Por normativa SRI, la fecha de emisión siempre corresponde a la fecha actual'"
-                required
-              />
-              <small class="text-secondary d-block mt-0.5 fs-1">Fijada a la fecha actual por normativa SRI</small>
-            </div>
-            <div class="col-md-3">
-              <label class="form-label text-secondary small fw-semibold">Forma de Pago SRI</label>
-              <select v-model="form.payment_method" class="form-select bg-dark-subtle border-secondary text-white">
-                <option value="01">01 - Efectivo / Sin Sist. Financiero</option>
-                <option value="20">20 - Transferencia / Cheque</option>
-                <option value="16">16 - Tarjeta de Débito</option>
-                <option value="19">19 - Tarjeta de Crédito</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Detalle de Productos, Servicios y Subcontratos -->
-          <div class="mt-3">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
-              <!-- Nav Tabs por tipo: Artículos / Servicios / Subcontratos -->
-              <ul class="nav gap-2 invoice-detail-tabs" role="tablist">
-                <li class="nav-item">
-                  <button
-                    type="button"
-                    class="invoice-detail-tab"
-                    :class="{ 'is-active': activeDetailTab === 'ITEM' }"
-                    @click="activeDetailTab = 'ITEM'"
-                  >
-                    <iconify-icon icon="solar:box-minimalistic-line-duotone" class="fs-4"></iconify-icon>
-                    <span>Artículos Físicos</span>
-                    <span class="invoice-detail-tab-count">{{ countArticles }}</span>
-                  </button>
-                </li>
-
-                <li class="nav-item">
-                  <button
-                    type="button"
-                    class="invoice-detail-tab"
-                    :class="{ 'is-active': activeDetailTab === 'SERVICE' }"
-                    @click="activeDetailTab = 'SERVICE'"
-                  >
-                    <iconify-icon icon="solar:wrench-line-duotone" class="fs-4"></iconify-icon>
-                    <span>Servicios Propios</span>
-                    <span class="invoice-detail-tab-count">{{ countServices }}</span>
-                  </button>
-                </li>
-
-                <li class="nav-item">
-                  <button
-                    type="button"
-                    class="invoice-detail-tab"
-                    :class="{ 'is-active': activeDetailTab === 'SUBCONTRACT' }"
-                    @click="activeDetailTab = 'SUBCONTRACT'"
-                  >
-                    <iconify-icon icon="solar:users-group-two-rounded-line-duotone" class="fs-4"></iconify-icon>
-                    <span>Subcontratos / Mano de Obra</span>
-                    <span class="invoice-detail-tab-count">{{ countSubcontracts }}</span>
-                  </button>
-                </li>
-
-                <li class="nav-item">
-                  <button
-                    type="button"
-                    class="invoice-detail-tab"
-                    :class="{ 'is-active': activeDetailTab === 'ALL' }"
-                    @click="activeDetailTab = 'ALL'"
-                  >
-                    <iconify-icon icon="solar:list-check-bold" class="fs-4"></iconify-icon>
-                    <span>Todos</span>
-                    <span class="invoice-detail-tab-count">{{ form.details.length }}</span>
-                  </button>
-                </li>
-              </ul>
-
-              <!-- Botón Agregar Línea según el tipo actual -->
-              <button
-                v-if="!isReadOnly"
-                type="button"
-                class="btn btn-neutral-outline btn-add-detail-row"
-                @click="addDetailRow(activeDetailTab)"
-              >
-                <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
-                <span>{{ addRowButtonLabel }}</span>
-              </button>
-            </div>
-
-            <div class="table-responsive table-scroll-mobile border rounded-3 invoice-details-table-wrapper">
-              <table class="table table-hover table-sm align-middle mb-0 invoice-items-table app-table">
-                <thead class="table-primary fs-1 text-uppercase">
-                  <tr>
-                    <th class="col-item-catalog">
-                      {{ activeDetailTab === 'ITEM' ? 'Artículo Físico del Catálogo' : (activeDetailTab === 'SERVICE' ? 'Servicio Propio' : (activeDetailTab === 'SUBCONTRACT' ? 'Mano de Obra / Subcontrato' : 'Producto / Servicio / Subcontrato')) }}
-                    </th>
-                    <th class="col-warehouse">Bodega Despacho</th>
-                    <th class="col-qty text-center">Cant.</th>
-                    <th class="col-price text-end">Precio ($)</th>
-                    <th class="col-desc text-end">Desc. ($)</th>
-                    <th class="col-iva text-center">IVA</th>
-                    <th class="col-subtotal text-end">Subtotal</th>
-                    <th class="col-actions text-center"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(row, idx) in visibleDetails" :key="row._uid || idx">
-                    <td>
-                      <!-- SELECT2 SEGÚN EL TIPO -->
-                      <div class="d-flex flex-column gap-1">
-                        <!-- Identificador si está en la pestaña TODOS -->
-                        <div v-if="activeDetailTab === 'ALL'" class="d-flex align-items-center gap-1 mb-1">
-                          <span
-                            class="badge px-2 py-1 fs-1 fw-bold"
-                            :class="{
-                              'bg-primary-subtle text-primary border border-primary-subtle': row.item_type === 'ITEM',
-                              'bg-info-subtle text-info border border-info-subtle': row.item_type === 'SERVICE',
-                              'bg-warning-subtle text-warning border border-warning-subtle': row.item_type === 'SUBCONTRACT'
-                            }"
-                          >
-                            {{ row.item_type === 'ITEM' ? '📦 Artículo' : (row.item_type === 'SERVICE' ? '🛠️ Servicio' : '🤝 Subcontrato') }}
-                          </span>
-                        </div>
-
-                        <!-- 1. Caso ARTÍCULO FÍSICO -->
-                        <template v-if="row.item_type === 'ITEM'">
-                          <AppSelect2
-                            :model-value="row.item_id"
-                            :options="articleSelectOptions"
-                            :fetch-options="fetchArticleOptions"
-                            placeholder="-- Seleccionar Artículo Físico --"
-                            search-placeholder="Buscar artículo por código o nombre..."
-                            @update:model-value="onSelectArticle(row, $event)"
-                          />
-                          <!-- Muestra el STOCK del producto seleccionado -->
-                          <div v-if="getArticleStockInfo(row.item_id)" class="d-flex flex-wrap align-items-center gap-2 mt-1">
-                            <span
-                              class="badge px-2 py-1 fs-1 d-inline-flex align-items-center gap-1"
-                              :class="getArticleStockInfo(row.item_id)!.stock > 0
-                                ? 'bg-success-subtle text-success border border-success-subtle'
-                                : 'bg-danger-subtle text-danger border border-danger-subtle'"
-                            >
-                              <iconify-icon icon="solar:box-minimalistic-bold"></iconify-icon>
-                              Stock disponible: <b>{{ getArticleStockInfo(row.item_id)!.stock }} {{ getArticleStockInfo(row.item_id)!.unit }}</b>
-                            </span>
-                            <span
-                              v-if="Number(row.quantity || 0) > getArticleStockInfo(row.item_id)!.stock"
-                              class="badge bg-warning-subtle text-warning border border-warning-subtle fs-1 d-inline-flex align-items-center gap-1"
-                            >
-                              <iconify-icon icon="solar:danger-triangle-bold"></iconify-icon>
-                              ⚠️ Cantidad ingresada supera el stock disponible
-                            </span>
-                          </div>
-                        </template>
-
-                        <!-- 2. Caso SERVICIO PROPIO -->
-                        <template v-else-if="row.item_type === 'SERVICE'">
-                          <AppSelect2
-                            :model-value="row.item_id"
-                            :options="serviceSelectOptions"
-                            placeholder="-- Seleccionar Servicio Propio --"
-                            search-placeholder="Buscar servicio por código o nombre..."
-                            @update:model-value="onSelectService(row, $event)"
-                          />
-                        </template>
-
-                        <!-- 3. Caso SUBCONTRATO / MANO DE OBRA -->
-                        <template v-else-if="row.item_type === 'SUBCONTRACT'">
-                          <AppSelect2
-                            :model-value="row.item_id"
-                            :options="subcontractSelectOptions"
-                            placeholder="-- Seleccionar Subcontrato / Mano de Obra --"
-                            search-placeholder="Buscar subcontrato..."
-                            @update:model-value="onSelectSubcontract(row, $event)"
-                          />
-                        </template>
-
-                        <!-- Input para descripción detallada editable -->
-                        <input
-                          v-model="row.description"
-                          type="text"
-                          class="form-control form-control-sm bg-dark border-secondary text-white mt-1"
-                          :placeholder="row.item_type === 'ITEM' ? 'Descripción del artículo *' : (row.item_type === 'SERVICE' ? 'Descripción del servicio *' : 'Descripción del subcontrato *')"
-                          required
-                        />
-                      </div>
-                    </td>
-
-                    <td>
-                      <select v-if="row.item_type === 'ITEM'" v-model="row.warehouse_id" class="form-select form-select-sm bg-dark border-secondary text-white">
-                        <option :value="undefined">Por Defecto</option>
-                        <option v-for="w in activeWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
-                      </select>
-                      <span v-else class="text-secondary small fst-italic">No aplica (Intangible)</span>
-                    </td>
-
-                    <td>
-                      <input v-model.number="row.quantity" type="number" step="0.01" min="0.01" class="form-control form-control-sm bg-dark border-secondary text-white text-center" required />
-                    </td>
-
-                    <td>
-                      <input v-model.number="row.unit_price" type="number" step="0.01" min="0" class="form-control form-control-sm bg-dark border-secondary text-white text-end" required />
-                    </td>
-
-                    <td>
-                      <input v-model.number="row.discount" type="number" step="0.01" min="0" class="form-control form-control-sm bg-dark border-secondary text-white text-end" />
-                    </td>
-
-                    <td>
-                      <select v-model.number="row.tax_rate" class="form-select form-select-sm bg-dark border-secondary text-white text-center">
-                        <option :value="15">15%</option>
-                        <option :value="0">0%</option>
-                        <option :value="5">5%</option>
-                      </select>
-                    </td>
-
-                    <td class="text-end font-monospace fw-semibold text-white">
-                      ${{ formatNumber(Math.max(0, Number(row.quantity || 0) * Number(row.unit_price || 0) - Number(row.discount || 0))) }}
-                    </td>
-
-                    <td class="text-center">
-                      <button v-if="!isReadOnly" type="button" class="btn btn-link text-danger p-0" @click="removeDetailRowByUid(row._uid)" title="Eliminar ítem">
-                        <iconify-icon icon="solar:trash-bin-minimalistic-bold" class="fs-5"></iconify-icon>
-                      </button>
-                    </td>
-                  </tr>
-
-                  <!-- Mensaje si la pestaña no tiene ítems -->
-                  <tr v-if="visibleDetails.length === 0">
-                    <td colspan="8" class="text-center py-4 text-muted">
-                      <div class="d-flex flex-column align-items-center gap-2">
-                        <iconify-icon
-                          :icon="activeDetailTab === 'ITEM' ? 'solar:box-minimalistic-line-duotone' : (activeDetailTab === 'SERVICE' ? 'solar:wrench-line-duotone' : 'solar:users-group-two-rounded-line-duotone')"
-                          class="fs-1 text-secondary"
-                        ></iconify-icon>
-                        <span>
-                          No hay {{ activeDetailTab === 'ITEM' ? 'artículos físicos' : (activeDetailTab === 'SERVICE' ? 'servicios propios' : (activeDetailTab === 'SUBCONTRACT' ? 'subcontratos' : 'ítems')) }} en la factura.
-                        </span>
-                        <button v-if="!isReadOnly" type="button" class="btn btn-sm btn-neutral-outline mt-1" @click="addDetailRow(activeDetailTab)">
-                          + {{ addRowButtonLabel }}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Observaciones y Totales -->
-          <div class="row g-3 mt-2">
-            <div class="col-md-7">
-              <label class="form-label text-secondary small fw-semibold">Notas / Observaciones</label>
-              <textarea v-model="form.notes" rows="3" class="form-control bg-dark-subtle border-secondary text-white" placeholder="Condiciones de entrega, garantía, etc..."></textarea>
-            </div>
-            <div class="col-md-5">
-              <div class="p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
-                <div v-for="g in calculatedTotals.taxedByRate" :key="'sub-' + g.rate" class="d-flex justify-content-between mb-1" style="color: var(--text-secondary);">
-                  <span>Subtotal {{ g.rate }}%:</span>
-                  <span class="font-monospace" style="color: var(--text-primary);">${{ formatNumber(g.base) }}</span>
-                </div>
-                <div class="d-flex justify-content-between mb-1" style="color: var(--text-secondary);">
-                  <span>Subtotal 0%:</span>
-                  <span class="font-monospace" style="color: var(--text-primary);">${{ formatNumber(calculatedTotals.subtotal0) }}</span>
-                </div>
-                <div v-if="calculatedTotals.discountTotal > 0" class="d-flex justify-content-between mb-1" style="color: var(--text-secondary);">
-                  <span>Descuento:</span>
-                  <span class="font-monospace text-danger">-${{ formatNumber(calculatedTotals.discountTotal) }}</span>
-                </div>
-                <div v-for="g in calculatedTotals.taxedByRate" :key="'iva-' + g.rate" class="d-flex justify-content-between mb-1" style="color: var(--text-secondary);">
-                  <span>IVA ({{ g.rate }}%):</span>
-                  <span class="font-monospace" style="color: var(--text-primary);">${{ formatNumber(g.tax) }}</span>
-                </div>
-                <div v-if="calculatedTotals.taxedByRate.length !== 1" class="d-flex justify-content-between mb-1" style="color: var(--text-secondary);">
-                  <span>IVA total:</span>
-                  <span class="font-monospace" style="color: var(--text-primary);">${{ formatNumber(calculatedTotals.taxTotal) }}</span>
-                </div>
-                <hr class="my-2" style="border-color: var(--border-subtle);" />
-                <div class="d-flex justify-content-between align-items-center">
-                  <span class="fw-bold fs-4" style="color: var(--text-primary);">VALOR TOTAL:</span>
-                  <span class="font-monospace fw-bold fs-5" style="color: var(--text-primary); font-weight: 700;">${{ formatNumber(calculatedTotals.grandTotal) }}</span>
-                </div>
-
-                <!-- Pago en Efectivo y Cálculo de Vuelto (POS) -->
-                <div v-if="form.payment_method === '01'" class="mt-3 pt-2" style="border-top: 1px solid var(--border-subtle);">
-                  <div class="d-flex justify-content-between align-items-center mb-1">
-                    <label class="form-label text-warning small fw-bold mb-0">Efectivo Recibido ($)</label>
-                    <div class="d-flex gap-1">
-                      <button type="button" class="btn btn-xs btn-outline-success py-0 px-1" @click="setExactCash" title="Cobro exacto">Exacto</button>
-                      <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" @click="setQuickCash(10)">$10</button>
-                      <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" @click="setQuickCash(20)">$20</button>
-                      <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" @click="setQuickCash(50)">$50</button>
-                      <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" @click="setQuickCash(100)">$100</button>
+              <template #mobile-card="{ item: inv }">
+                <div class="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+                  <div class="min-w-0 flex-1">
+                    <div class="font-mono text-xs font-semibold text-[var(--text-primary)]">
+                      {{ inv.invoice_number }}
+                    </div>
+                    <div class="mt-0.5 text-xs text-[var(--text-secondary)]">
+                      {{ formatDateShort(inv.issue_date) }} • {{ branchName(inv.branch_id) }}
                     </div>
                   </div>
-                  <input
-                    v-model.number="cashReceived"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    class="form-control form-control-sm font-monospace text-end fs-4"
-                    placeholder="0.00"
-                  />
-                  <div class="d-flex justify-content-between align-items-center mt-2">
-                    <span class="small fw-semibold" style="color: var(--text-secondary);">Cambio / Vuelto:</span>
-                    <span
-                      v-if="cashMissing > 0"
-                      class="badge bg-danger-subtle text-danger border border-danger-subtle fs-2 font-monospace"
-                    >
-                      Faltan ${{ formatNumber(cashMissing) }}
-                    </span>
-                    <span
-                      v-else-if="cashReceived != null && cashReceived >= calculatedTotals.grandTotal"
-                      class="badge bg-success-subtle text-success border border-success-subtle fs-4 font-monospace fw-bold px-2 py-1"
-                    >
-                      ${{ formatNumber(cashChange) }}
-                    </span>
-                    <span v-else class="font-monospace" style="color: var(--text-secondary);">$0.00</span>
+                  <ActionMenu :items="getMenuItems(inv)" />
+                </div>
+
+                <div class="mt-3 space-y-2 text-xs">
+                  <div>
+                    <div class="font-medium text-[var(--text-primary)]">{{ inv.customer_name }}</div>
+                    <div class="font-mono text-[var(--text-secondary)]">{{ inv.customer_id_number }}</div>
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-2 rounded-lg bg-[var(--bg-app)] p-2.5 font-mono">
+                    <div>
+                      <div class="text-[11px] text-[var(--text-secondary)]">Subtotal</div>
+                      <div class="font-medium text-[var(--text-primary)]">
+                        {{ formatMoney(Number(inv.subtotal || 0)) }}
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-[11px] text-[var(--text-secondary)]">IVA</div>
+                      <div class="font-medium text-[var(--text-primary)]">
+                        {{ formatMoney(Number(inv.tax_total || 0)) }}
+                      </div>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-[11px] text-[var(--text-secondary)]">Total</div>
+                      <div class="font-semibold text-[var(--text-primary)]">
+                        {{ formatMoney(Number(inv.total || 0)) }}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="font-medium text-[var(--text-secondary)]">Estado SRI</span>
+                    <StatusPill
+                      :status="inv.status === 'CANCELED' ? 'CANCELED' : inv.sri_status || 'NOT_SENT'"
+                      clickable
+                      @click="openSriModalForInvoice(inv)"
+                    />
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
-          </fieldset>
+              </template>
 
-          <!-- Footer del Formulario -->
-          <div class="form-actions-bar">
-            <template v-if="isReadOnly">
-              <button v-if="viewingInvoice" type="button" class="btn btn-neutral-outline" @click="onPrintA4(viewingInvoice)">
-                <iconify-icon icon="solar:printer-bold-duotone"></iconify-icon>
-                <span>Imprimir RIDE (A4)</span>
-              </button>
-              <button type="button" class="btn btn-outline-secondary" @click="closeInvoiceForm">
-                <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
-                <span>Regresar al listado</span>
-              </button>
-            </template>
-            <template v-else>
-              <button type="button" class="btn btn-outline-secondary" @click="closeInvoiceForm">Cancelar</button>
-              <button type="submit" class="btn btn-primary" :disabled="saving">
-                <span v-if="saving" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                <iconify-icon v-else icon="solar:diskette-bold-duotone"></iconify-icon>
-                <span>{{ saving ? 'Emitiendo Factura...' : 'Emitir Factura' }}</span>
-              </button>
-            </template>
+              <template #cell-invoice_number="{ item: inv }">
+                <div class="whitespace-nowrap">
+                  <div class="font-mono text-xs font-semibold text-[var(--text-primary)]">
+                    {{ inv.invoice_number }}
+                  </div>
+                  <div class="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                    {{ branchName(inv.branch_id) }}
+                  </div>
+                </div>
+              </template>
+              <template #cell-issue_date="{ item: inv }">
+                <span class="whitespace-nowrap font-mono text-xs text-[var(--text-secondary)]">
+                  {{ formatDateShort(inv.issue_date) }}
+                </span>
+              </template>
+              <template #cell-customer_name="{ item: inv }">
+                <div>
+                  <div class="font-medium text-[var(--text-primary)]">{{ inv.customer_name }}</div>
+                  <div class="font-mono text-xs text-[var(--text-secondary)]">
+                    {{ inv.customer_id_number }}
+                  </div>
+                </div>
+              </template>
+              <template #cell-subtotal="{ item: inv }">
+                <span class="whitespace-nowrap font-mono text-xs">
+                  {{ formatMoney(Number(inv.subtotal || 0)) }}
+                </span>
+              </template>
+              <template #cell-tax_total="{ item: inv }">
+                <span class="whitespace-nowrap font-mono text-xs">
+                  {{ formatMoney(Number(inv.tax_total || 0)) }}
+                </span>
+              </template>
+              <template #cell-total="{ item: inv }">
+                <span class="whitespace-nowrap font-mono text-xs font-semibold text-[var(--text-primary)]">
+                  {{ formatMoney(Number(inv.total || 0)) }}
+                </span>
+              </template>
+              <template #cell-sri_status="{ item: inv }">
+                <StatusPill
+                  :status="inv.status === 'CANCELED' ? 'CANCELED' : inv.sri_status || 'NOT_SENT'"
+                  clickable
+                  @click="openSriModalForInvoice(inv)"
+                />
+              </template>
+              <template #cell-actions="{ item: inv }">
+                <ActionMenu :items="getMenuItems(inv)" />
+              </template>
+            </DataTable>
           </div>
-        </form>
-      </div>
-    </div>
 
-  <!-- MODAL: + NUEVO CLIENTE RÁPIDO (VENTA MOSTRADOR POS) -->
-  <Teleport to="body">
-    <div v-if="showQuickCustomerModal" class="modal-backdrop-custom keep-in-form app-modal-backdrop" @click.self="showQuickCustomerModal = false">
-      <div class="modal-card-custom app-modal" style="max-width: 520px;">
-        <div class="modal-header-custom d-flex justify-content-between align-items-center app-modal-header">
-          <div class="d-flex align-items-center gap-2">
-            <div class="crud-kpi-icon primary" style="width: 34px; height: 34px;">
-              <iconify-icon icon="solar:user-plus-bold" class="fs-5"></iconify-icon>
-            </div>
-            <div>
-              <h5 class="fw-bold mb-0 text-white">Nuevo Cliente Rápido</h5>
-              <small class="text-secondary">Registro ágil para venta en mostrador</small>
-            </div>
-          </div>
-          <button type="button" class="btn btn-link text-secondary p-0 fs-5" @click="showQuickCustomerModal = false">
-            <iconify-icon icon="solar:close-circle-bold"></iconify-icon>
-          </button>
+          <Pagination
+            v-if="filteredInvoices.length > 0"
+            class="mt-4"
+            :page="currentPage"
+            :page-size="pageSize"
+            :total-items="filteredInvoices.length"
+            @update:page="currentPage = $event"
+          />
         </div>
+      </Card>
+    </template>
 
-        <form @submit.prevent="saveQuickCustomer" class="p-4 modal-body-custom app-modal-body">
-          <div class="row g-3">
-            <div class="col-md-5">
-              <label class="form-label text-secondary fs-2 fw-semibold">Tipo Identificación *</label>
-              <select v-model="quickCustomerForm.tipo_documento" class="form-select bg-dark border-secondary text-white" required>
-                <option v-for="opt in quickCustomerDocTypeOptions" :key="opt.value" :value="opt.value">
-                  {{ opt.label }}
-                </option>
-              </select>
-            </div>
-            <div class="col-md-7">
-              <label class="form-label text-secondary fs-2 fw-semibold">Cédula / RUC *</label>
-              <input
-                v-model="quickCustomerForm.num_document"
-                type="text"
-                class="form-control bg-dark border-secondary text-white font-monospace"
-                placeholder="Ej: 1723064117"
-                required
-              />
-            </div>
-            <div class="col-12">
-              <label class="form-label text-secondary fs-2 fw-semibold">Razón Social / Nombre Completo *</label>
-              <input
-                v-model="quickCustomerForm.razon_social"
-                type="text"
-                class="form-control bg-dark border-secondary text-white"
-                placeholder="Ej: Juan Carlos Pérez"
-                required
-              />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label text-secondary fs-2 fw-semibold">Correo Electrónico</label>
-              <input
-                v-model="quickCustomerForm.email"
-                type="email"
-                class="form-control bg-dark border-secondary text-white"
-                placeholder="cliente@correo.com"
-              />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label text-secondary fs-2 fw-semibold">Teléfono</label>
-              <input
-                v-model="quickCustomerForm.telefono"
-                type="text"
-                class="form-control bg-dark border-secondary text-white"
-                placeholder="0991234567"
-              />
-            </div>
-            <div class="col-12">
-              <label class="form-label text-secondary fs-2 fw-semibold">Dirección</label>
-              <input
-                v-model="quickCustomerForm.direccion"
-                type="text"
-                class="form-control bg-dark border-secondary text-white"
-                placeholder="Calle principal y número"
-              />
-            </div>
-          </div>
+    <InvoiceForm
+      v-else
+      :form="form"
+      :is-read-only="isReadOnly"
+      :saving="saving"
+      :selected-customer-id="selectedCustomerId"
+      :active-detail-tab="activeDetailTab"
+      :next-sequential-preview="nextSequentialPreview"
+      :cash-received="cashReceived"
+      :viewing-invoice="viewingInvoice"
+      :customers="customersList"
+      :warehouses="activeWarehouses"
+      :branches="issuableBranches"
+      :emission-points="emissionPointsList"
+      :articles="articlesList"
+      :services="servicesList"
+      :subcontracts="subcontractsList"
+      @close="closeInvoiceForm"
+      @submit="submitInvoice"
+      @open-quick-customer="showQuickCustomerModal = true"
+      @select-customer="onSelectCustomer"
+      @emission-point-change="updateSequentialPreview"
+      @update:active-detail-tab="activeDetailTab = $event"
+      @update:cash-received="cashReceived = $event"
+      @add-row="addDetailRow"
+      @remove-row-uid="removeDetailRowByUid"
+      @select-article="onSelectArticle"
+      @select-service="onSelectService"
+      @select-subcontract="onSelectSubcontract"
+      @print-a4="printRide($event, 'a4')"
+    />
 
-          <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary">
-            <button type="button" class="btn btn-secondary" @click="showQuickCustomerModal = false">Cancelar</button>
-            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" :disabled="quickCustomerLoading">
-              <span v-if="quickCustomerLoading" class="spinner-grow spinner-grow-sm" role="status" aria-hidden="true"></span>
-              <iconify-icon v-else icon="solar:check-circle-bold"></iconify-icon>
-              <span>{{ quickCustomerLoading ? 'Guardando...' : 'Crear y Usar Cliente' }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </Teleport>
+    <InvoiceQuickCustomerModal
+      :open="showQuickCustomerModal"
+      :loading="quickCustomerLoading"
+      :form="quickCustomerForm"
+      :doc-type-options="quickCustomerDocTypeOptions"
+      @close="showQuickCustomerModal = false"
+      @save="saveQuickCustomer"
+    />
 
-  <!-- MODAL: CUADRE DE CAJA DIARIO (POS) -->
-  <Teleport to="body">
-    <div v-if="showDailyCashModal" class="modal-backdrop-custom keep-in-form app-modal-backdrop" @click.self="showDailyCashModal = false">
-      <div class="modal-card-custom app-modal" style="max-width: 580px;">
-        <div class="modal-header-custom d-flex justify-content-between align-items-center app-modal-header">
-          <div class="d-flex align-items-center gap-2">
-            <div class="crud-kpi-icon success" style="width: 34px; height: 34px;">
-              <iconify-icon icon="solar:calculator-minimalistic-bold-duotone" class="fs-5"></iconify-icon>
-            </div>
-            <div>
-              <h5 class="fw-bold mb-0 text-white">Cuadre de Caja Diario</h5>
-              <small class="text-secondary">Fecha: {{ dailyCashSummary.date }}</small>
-            </div>
-          </div>
-          <button type="button" class="btn btn-link text-secondary p-0 fs-5" @click="showDailyCashModal = false">
-            <iconify-icon icon="solar:close-circle-bold"></iconify-icon>
-          </button>
-        </div>
+    <InvoiceDailyCashModal
+      :open="showDailyCashModal"
+      :summary="dailyCashSummary"
+      @close="showDailyCashModal = false"
+      @print="printDailyClosure"
+    />
 
-        <div class="p-4 modal-body-custom app-modal-body">
-          <!-- Totales por Forma de Pago -->
-          <div class="row g-2 mb-3">
-            <div class="col-6">
-              <div class="p-3 rounded-3 bg-dark-subtle border border-secondary text-center">
-                <span class="text-secondary fs-1 d-block mb-1">💵 Efectivo (01)</span>
-                <span class="font-monospace fs-4 fw-bold" style="color: var(--text-primary);">${{ formatNumber(dailyCashSummary.totalCash) }}</span>
-              </div>
-            </div>
-            <div class="col-6">
-              <div class="p-3 rounded-3 bg-dark-subtle border border-secondary text-center">
-                <span class="text-secondary fs-1 d-block mb-1">💳 Tarjetas (16 / 19)</span>
-                <span class="font-monospace fs-4 fw-bold" style="color: var(--text-primary);">${{ formatNumber(dailyCashSummary.totalCards) }}</span>
-              </div>
-            </div>
-            <div class="col-6">
-              <div class="p-3 rounded-3 bg-dark-subtle border border-secondary text-center">
-                <span class="text-secondary fs-1 d-block mb-1">🏦 Transferencias (20)</span>
-                <span class="font-monospace fs-4 fw-bold" style="color: var(--text-primary);">${{ formatNumber(dailyCashSummary.totalTransfer) }}</span>
-              </div>
-            </div>
-            <div class="col-6">
-              <div class="p-3 rounded-3 bg-dark-subtle border border-secondary text-center">
-                <span class="text-secondary fs-1 d-block mb-1">🧾 Total Facturado</span>
-                <span class="font-monospace fs-4 fw-bold text-white">${{ formatNumber(dailyCashSummary.grandTotal) }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Resumen de Comprobantes -->
-          <div class="d-flex justify-content-between p-2 rounded-2 bg-dark mb-2 text-secondary fs-2">
-            <span>Facturas Emitidas Hoy:</span>
-            <span class="font-monospace text-white fw-bold">{{ dailyCashSummary.countIssued }}</span>
-          </div>
-          <div class="d-flex justify-content-between p-2 rounded-2 bg-dark mb-2 text-secondary fs-2">
-            <span>Facturas Anuladas Hoy:</span>
-            <span class="font-monospace text-danger fw-bold">{{ dailyCashSummary.countCanceled }}</span>
-          </div>
-          <div class="d-flex justify-content-between p-2 rounded-2 bg-dark text-secondary fs-2">
-            <span>Total Comprobantes Procesados:</span>
-            <span class="font-monospace text-info fw-bold">{{ dailyCashSummary.countTotal }}</span>
-          </div>
-
-          <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary">
-            <button type="button" class="btn btn-secondary" @click="showDailyCashModal = false">Cerrar</button>
-            <button type="button" class="btn btn-info d-flex align-items-center gap-1" @click="printDailyClosure">
-              <iconify-icon icon="solar:printer-bold-duotone"></iconify-icon>
-              <span>Imprimir Cierre de Caja</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </Teleport>
-
-    <!-- MODAL 3: RESPUESTA DETALLADA DEL SRI -->
     <SriResponseModal
       v-model="showSriModal"
       :document-type="sriModalData.documentType"
@@ -2407,196 +1002,16 @@ watch(() => route.path, () => {
       :access-key="sriModalData.accessKey"
       :result="sriModalData.result"
     />
+
+    <ConfirmDialog
+      :open="cancelDialogOpen"
+      title="Anular Factura"
+      :message="`¿Está seguro de anular la factura ${invoiceToCancel?.invoice_number || ''}?`"
+      confirm-label="Anular Factura"
+      variant="danger"
+      :loading="canceling"
+      @cancel="cancelDialogOpen = false"
+      @confirm="confirmCancelInvoice"
+    />
   </div>
 </template>
-
-<style scoped>
-.invoices-page {
-  width: 100%;
-}
-
-.btn-xs {
-  font-size: 0.75rem;
-  padding: 0.2rem 0.6rem;
-}
-
-.modal-card-custom.form-page-card {
-  max-height: none;
-  overflow: visible;
-  box-shadow: none;
-  margin: 0 auto;
-}
-.modal-card-custom.form-page-card-lg {
-  max-width: none;
-}
-
-/* Pestañas monocromáticas de tipo de ítem */
-.invoice-detail-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-subtle);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.invoice-detail-tab:hover:not(.is-active) {
-  background: var(--bg-app);
-  color: var(--text-primary);
-}
-
-.invoice-detail-tab-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 6px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  background: var(--bg-app);
-  color: var(--text-secondary);
-}
-
-.invoice-detail-tab.is-active {
-  background: var(--color-primary);
-  color: #ffffff !important;
-  border: 1px solid var(--color-primary);
-  font-weight: 600;
-}
-
-.invoice-detail-tab.is-active iconify-icon,
-.invoice-detail-tab.is-active span {
-  color: #ffffff !important;
-}
-
-.invoice-detail-tab.is-active .invoice-detail-tab-count {
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff !important;
-}
-
-/* Botones secundarios neutros (Nuevo, + Agregar Artículo, etc.) */
-.btn-neutral-outline {
-  background: var(--bg-surface) !important;
-  border: 1px solid var(--border-subtle) !important;
-  color: var(--text-primary) !important;
-  border-radius: 8px !important;
-  height: 38px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-weight: 500;
-}
-
-.btn-neutral-outline:hover {
-  background: var(--bg-app) !important;
-  color: var(--text-primary) !important;
-}
-
-/* Contenedor responsivo del detalle de ítems de la factura */
-.invoice-details-table-wrapper {
-  min-height: 220px;
-  overflow: visible;
-  position: relative;
-  background-color: var(--bg-surface);
-  border-color: var(--border-subtle) !important;
-  padding-bottom: 20px;
-}
-
-@media (max-width: 991px) {
-  .invoice-details-table-wrapper {
-    overflow-x: auto;
-    min-height: 300px;
-  }
-}
-
-@media (min-width: 769px) {
-  .invoice-items-table {
-    min-width: 960px;
-    width: 100%;
-  }
-
-  .col-item-catalog {
-    min-width: 330px;
-    width: 35%;
-  }
-
-  .col-warehouse {
-    min-width: 150px;
-    width: 16%;
-  }
-
-  .col-qty {
-    min-width: 85px;
-    width: 8%;
-  }
-
-  .col-price {
-    min-width: 110px;
-    width: 11%;
-  }
-
-  .col-desc {
-    min-width: 95px;
-    width: 10%;
-  }
-
-  .col-iva {
-    min-width: 95px;
-    width: 9%;
-  }
-
-  .col-subtotal {
-    min-width: 110px;
-    width: 10%;
-  }
-
-  .col-actions {
-    min-width: 45px;
-    width: 2%;
-  }
-}
-
-@media (max-width: 768px) {
-  .form-page .invoice-detail-tabs.nav-pills {
-    flex-wrap: wrap !important;
-    overflow: visible !important;
-    width: 100% !important;
-    gap: 6px !important;
-  }
-
-  .btn-add-detail-row {
-    width: 100%;
-    min-height: 38px;
-  }
-
-  .invoice-details-table-wrapper {
-    border: 0 !important;
-    max-width: 100% !important;
-    width: 100% !important;
-    overflow-x: auto !important;
-    min-height: auto !important;
-    padding-bottom: 0 !important;
-  }
-
-  .invoice-items-table {
-    min-width: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-
-  .invoice-items-table th,
-  .invoice-items-table td {
-    min-width: 0 !important;
-  }
-}
-</style>

@@ -2,7 +2,7 @@
 export const FALLBACK_AVATAR_SVG =
   'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><circle cx="64" cy="64" r="64" fill="%230085db"/><circle cx="64" cy="48" r="24" fill="%23ffffff"/><path d="M24 112c0-22.091 17.909-40 40-40s40 17.909 40 40z" fill="%23ffffff"/></svg>'
 
-export const DEFAULT_AVATAR_PATH = '/controller/images/profile/user-1.jpg'
+export const DEFAULT_AVATAR_PATH = '/images/profile/user-1.jpg'
 
 /**
  * Normaliza y valida una URL de avatar para que funcione en desarrollo y producción

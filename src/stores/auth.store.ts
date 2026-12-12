@@ -119,7 +119,6 @@ export const useAuthStore = defineStore('auth', {
       document.documentElement.setAttribute('data-color-theme', theme)
 
       localStorage.setItem('app-theme', mode)
-      document.documentElement.setAttribute('data-bs-theme', mode)
     },
 
     async login(email: string, password: string) {

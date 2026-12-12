@@ -1,1335 +1,64 @@
-<template>
-  <div class="crud-page inventory-page" :class="{ 'form-open': isFormOpen }">
-    <div class="crud-card">
-      <div class="crud-card-header">
-        <div>
-          <h5 class="crud-card-title">
-            <iconify-icon
-              :icon="activeTab === 'bodegas' ? 'solar:shop-2-line-duotone' : activeTab === 'categorias' ? 'solar:tag-line-duotone' : activeTab === 'kardex' ? 'solar:history-line-duotone' : 'solar:box-minimalistic-line-duotone'"
-              class="fs-5"
-            ></iconify-icon>
-            <span>
-              {{
-                activeTab === 'categorias'
-                  ? 'Categorías de Inventario'
-                  : activeTab === 'bodegas'
-                  ? 'Bodegas y Almacenes'
-                  : activeTab === 'servicios'
-                  ? 'Catálogo de Servicios'
-                  : activeTab === 'subcontratacion'
-                  ? 'Subcontratación y Mano de Obra'
-                  : activeTab === 'kardex'
-                  ? 'Kardex y Movimientos'
-                  : 'Artículos y Productos'
-              }}
-            </span>
-          </h5>
-          <small class="crud-card-subtitle">Control de catálogo, existencias y almacenes de la empresa</small>
-        </div>
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-          <template v-if="activeTab === 'kardex'">
-            <button class="btn btn-outline-secondary px-3 d-flex align-items-center gap-2" @click="openCreateTransfer">
-              <iconify-icon icon="solar:transfer-horizontal-bold-duotone" class="fs-5"></iconify-icon>
-              <span>Transferencia</span>
-            </button>
-            <button class="btn crud-btn-new" @click="openCreateAdjustment">
-              <iconify-icon icon="solar:tuning-square-2-bold-duotone" class="fs-5"></iconify-icon>
-              <span>Ajuste de Stock</span>
-            </button>
-          </template>
-          <button v-else class="btn crud-btn-new" @click="openCreateModal">
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
-            <span>{{ createButtonLabel }}</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Barra de Filtros Unificada -->
-      <div class="crud-filters">
-        <select
-          v-if="activeTab !== 'kardex'"
-          v-model="statusFilter"
-          class="form-select"
-        >
-          <option value="ALL">Estado: Todos</option>
-          <option value="ACTIVE">Activo</option>
-          <option value="INACTIVE">Inactivo</option>
-          <option v-if="activeTab === 'articulos'" value="LOW_STOCK">Stock Bajo</option>
-        </select>
-
-        <select v-if="activeTab === 'kardex'" v-model="kardexProductFilter" @change="loadKardex" class="form-select">
-          <option :value="0">-- Todos los productos --</option>
-          <option v-for="it in itemsList" :key="it.id" :value="it.id">
-            {{ it.code ? `[${it.code}] ` : '' }}{{ it.name }}
-          </option>
-        </select>
-
-        <select v-if="activeTab === 'kardex'" v-model="kardexWarehouseFilter" @change="loadKardex" class="form-select">
-          <option :value="0">-- Todas las bodegas --</option>
-          <option v-for="wh in activeWarehouses" :key="wh.id" :value="wh.id">
-            {{ wh.name }}
-          </option>
-        </select>
-
-        <input
-          v-model="searchQuery"
-          type="text"
-          class="form-control"
-          :placeholder="searchPlaceholder"
-          @keyup.enter="loadAllInventory"
-        />
-
-        <div class="crud-filters-actions">
-          <button
-            v-if="searchQuery || (activeTab !== 'kardex' && statusFilter !== 'ALL') || (activeTab === 'kardex' && (kardexProductFilter || kardexWarehouseFilter))"
-            type="button"
-            class="btn crud-btn-clear"
-            @click="searchQuery = ''; statusFilter = 'ALL'; kardexProductFilter = 0; kardexWarehouseFilter = 0; loadAllInventory()"
-          >
-            <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
-            <span>Limpiar</span>
-          </button>
-          <button
-            type="button"
-            class="btn crud-btn-search"
-            :disabled="loading"
-            @click="loadAllInventory"
-          >
-            <span v-if="loading" class="spinner-border spinner-border-sm"></span>
-            <iconify-icon v-else icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
-            <span>Buscar</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- ========================================================== -->
-      <!-- TAB 1: TABLA DE ÍTEMS / ARTÍCULOS                          -->
-      <!-- ========================================================== -->
-      <div v-if="activeTab === 'articulos'">
-      <div class="table-scroll">
-        <table class="table table-hover align-middle mb-0 crud-table erp-table app-table">
-          <thead>
-            <tr>
-              <th>Código / SKU</th>
-              <th>Artículo / Ítem</th>
-              <th>Categoría</th>
-              <th>Unidad</th>
-              <th class="text-right">Costo Ref.</th>
-              <th class="text-right">Precio Venta</th>
-              <th class="text-center">IVA</th>
-              <th class="text-center">Stock Actual</th>
-              <th class="text-center">Estado</th>
-              <th class="text-right">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="loading">
-              <td colspan="10" class="text-center py-5">
-                <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
-                  <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                </div>
-                <span class="text-secondary small">Cargando artículos del inventario...</span>
-              </td>
-            </tr>
-            <tr v-else-if="filteredItems.length === 0">
-              <td colspan="10" class="empty-cell">
-                No se encontraron artículos registrados. Haz clic en <strong>+ Nuevo Artículo</strong> para crear el primero.
-              </td>
-            </tr>
-            <tr v-for="item in filteredItems" :key="item.id">
-              <td>
-                <div class="code-stack">
-                  <span class="code-chip">{{ item.code }}</span>
-                  <span v-if="item.sku" class="sku-sub">SKU: {{ item.sku }}</span>
-                </div>
-              </td>
-              <td>
-                <div class="item-main">
-                  <span class="item-title">{{ item.name }}</span>
-                  <span v-if="item.description" class="item-desc">{{ item.description }}</span>
-                </div>
-              </td>
-              <td>
-                <span class="cat-badge">{{ item.category || 'General' }}</span>
-              </td>
-              <td>{{ item.unit || 'UND' }}</td>
-              <td class="text-right font-mono">${{ formatNumber(item.costPrice) }}</td>
-              <td class="text-right font-mono price-highlight">${{ formatNumber(item.salePrice) }}</td>
-              <td class="text-center">
-                <span class="tax-pill">{{ Number(item.taxRate || 0) }}%</span>
-              </td>
-              <td class="text-center">
-                <span
-                  class="stock-badge"
-                  :class="Number(item.stockCurrent) <= Number(item.stockMin) ? 'low' : 'ok'"
-                >
-                  {{ formatNumber(item.stockCurrent) }}
-                  <small v-if="Number(item.stockMin) > 0">/ mín {{ formatNumber(item.stockMin) }}</small>
-                </span>
-              </td>
-              <td class="text-center">
-                <button
-                  class="status-pill"
-                  :class="item.status ? 'active' : 'inactive'"
-                  @click="toggleItemStatus(item)"
-                  title="Cambiar estado"
-                >
-                  {{ item.status ? 'Activo' : 'Inactivo' }}
-                </button>
-              </td>
-              <td class="text-right">
-                <ActionMenu
-                  :items="[
-                    {
-                      label: 'Ver Detalle',
-                      icon: 'solar:eye-line-duotone',
-                      onClick: () => openViewItem(item),
-                    },
-                    {
-                      label: 'Kardex / Movimientos',
-                      icon: 'solar:history-bold-duotone',
-                      onClick: () => viewItemKardex(item),
-                    },
-                    {
-                      label: 'Editar Artículo',
-                      icon: 'solar:pen-new-square-line-duotone',
-                      onClick: () => openEditItem(item),
-                    },
-                    { divider: true },
-                    {
-                      label: 'Eliminar',
-                      icon: 'solar:trash-bin-trash-line-duotone',
-                      iconClass: 'text-danger',
-                      itemClass: 'text-danger',
-                      disabled: deletingId === item.id,
-                      onClick: () => confirmDelete('articulos', item),
-                    },
-                  ]"
-                />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- TAB 2: TABLA DE SERVICIOS                                  -->
-    <!-- ========================================================== -->
-    <div v-if="activeTab === 'servicios'">
-      <div class="table-scroll">
-        <table class="table table-hover align-middle mb-0 crud-table erp-table app-table">
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Servicio</th>
-              <th>Categoría</th>
-              <th>Unidad de Cobro</th>
-              <th>Duración Est.</th>
-              <th class="text-right">Costo Base</th>
-              <th class="text-right">Tarifa Venta</th>
-              <th class="text-center">IVA</th>
-              <th class="text-center">Estado</th>
-              <th class="text-right">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="loading">
-              <td colspan="10" class="text-center py-5">
-                <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
-                  <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                </div>
-                <span class="text-secondary small">Cargando catálogo de servicios...</span>
-              </td>
-            </tr>
-            <tr v-else-if="filteredServices.length === 0">
-              <td colspan="10" class="empty-cell">
-                No se encontraron servicios registrados. Haz clic en <strong>+ Nuevo Servicio</strong> para crear el primero.
-              </td>
-            </tr>
-            <tr v-for="srv in filteredServices" :key="srv.id">
-              <td>
-                <span class="code-chip srv">{{ srv.code }}</span>
-              </td>
-              <td>
-                <div class="item-main">
-                  <span class="item-title">{{ srv.name }}</span>
-                  <span v-if="srv.description" class="item-desc">{{ srv.description }}</span>
-                </div>
-              </td>
-              <td>
-                <span class="cat-badge">{{ srv.category || 'Servicios' }}</span>
-              </td>
-              <td>{{ srv.unit || 'SERV' }}</td>
-              <td>{{ srv.estimatedDuration || 'Según alcance' }}</td>
-              <td class="text-right font-mono">${{ formatNumber(srv.costPrice) }}</td>
-              <td class="text-right font-mono price-highlight">${{ formatNumber(srv.salePrice) }}</td>
-              <td class="text-center">
-                <span class="tax-pill">{{ Number(srv.taxRate || 0) }}%</span>
-              </td>
-              <td class="text-center">
-                <button
-                  class="status-pill"
-                  :class="srv.status ? 'active' : 'inactive'"
-                  @click="toggleServiceStatus(srv)"
-                >
-                  {{ srv.status ? 'Activo' : 'Inactivo' }}
-                </button>
-              </td>
-              <td class="text-right">
-                <ActionMenu
-                  :items="[
-                    {
-                      label: 'Ver Detalle',
-                      icon: 'solar:eye-line-duotone',
-                      onClick: () => openViewService(srv),
-                    },
-                    {
-                      label: 'Editar Servicio',
-                      icon: 'solar:pen-new-square-line-duotone',
-                      onClick: () => openEditService(srv),
-                    },
-                    { divider: true },
-                    {
-                      label: 'Eliminar',
-                      icon: 'solar:trash-bin-trash-line-duotone',
-                      iconClass: 'text-danger',
-                      itemClass: 'text-danger',
-                      disabled: deletingId === srv.id,
-                      onClick: () => confirmDelete('servicios', srv),
-                    },
-                  ]"
-                />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- TAB 3: TABLA DE SUBCONTRATACIÓN / MANO DE OBRA             -->
-    <!-- ========================================================== -->
-    <div v-if="activeTab === 'subcontratacion'">
-      <div class="table-scroll">
-        <table class="table table-hover align-middle mb-0 crud-table erp-table app-table">
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Rubro / Mano de Obra</th>
-              <th>Especialidad</th>
-              <th>Contratista / Proveedor</th>
-              <th>Unidad</th>
-              <th class="text-right">Costo Unit.</th>
-              <th class="text-right">Precio Sugerido</th>
-              <th class="text-center">Materiales</th>
-              <th class="text-center">IVA</th>
-              <th class="text-center">Estado</th>
-              <th class="text-right">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="loading">
-              <td colspan="11" class="text-center py-5">
-                <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
-                  <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                </div>
-                <span class="text-secondary small">Cargando servicios de subcontratación y mano de obra...</span>
-              </td>
-            </tr>
-            <tr v-else-if="filteredSubcontracts.length === 0">
-              <td colspan="11" class="empty-cell">
-                No se encontraron rubros de subcontratación o mano de obra. Haz clic en <strong>+ Nueva Mano de Obra / Subcontrato</strong>.
-              </td>
-            </tr>
-            <tr v-for="sub in filteredSubcontracts" :key="sub.id">
-              <td>
-                <span class="code-chip mo">{{ sub.code }}</span>
-              </td>
-              <td>
-                <div class="item-main">
-                  <span class="item-title">{{ sub.name }}</span>
-                  <span v-if="sub.description" class="item-desc">{{ sub.description }}</span>
-                </div>
-              </td>
-              <td>
-                <span class="cat-badge">{{ sub.specialty || 'General' }}</span>
-              </td>
-              <td>
-                <div class="item-main">
-                  <span class="item-title">{{ sub.contractorName || 'Por asignar' }}</span>
-                  <span v-if="sub.contractorTaxId" class="sku-sub">RUC/CI: {{ sub.contractorTaxId }}</span>
-                </div>
-              </td>
-              <td>{{ sub.unit || 'HORA' }}</td>
-              <td class="text-right font-mono">${{ formatNumber(sub.unitCost) }}</td>
-              <td class="text-right font-mono price-highlight">${{ formatNumber(sub.suggestedPrice) }}</td>
-              <td class="text-center">
-                <span class="mat-badge" :class="sub.includesMaterials ? 'yes' : 'no'">
-                  {{ sub.includesMaterials ? 'Incluye Mat.' : 'Solo Mano Obra' }}
-                </span>
-              </td>
-              <td class="text-center">
-                <span class="tax-pill">{{ Number(sub.taxRate || 0) }}%</span>
-              </td>
-              <td class="text-center">
-                <button
-                  class="status-pill"
-                  :class="sub.status ? 'active' : 'inactive'"
-                  @click="toggleSubcontractStatus(sub)"
-                >
-                  {{ sub.status ? 'Activo' : 'Inactivo' }}
-                </button>
-              </td>
-              <td class="text-right">
-                <ActionMenu
-                  :items="[
-                    {
-                      label: 'Ver Detalle',
-                      icon: 'solar:eye-line-duotone',
-                      onClick: () => openViewSubcontract(sub),
-                    },
-                    {
-                      label: 'Editar Rubro',
-                      icon: 'solar:pen-new-square-line-duotone',
-                      onClick: () => openEditSubcontract(sub),
-                    },
-                    { divider: true },
-                    {
-                      label: 'Eliminar',
-                      icon: 'solar:trash-bin-trash-line-duotone',
-                      iconClass: 'text-danger',
-                      itemClass: 'text-danger',
-                      disabled: deletingId === sub.id,
-                      onClick: () => confirmDelete('subcontratacion', sub),
-                    },
-                  ]"
-                />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- TAB 4: TABLA DE CATEGORÍAS                                 -->
-    <!-- ========================================================== -->
-    <div v-if="activeTab === 'categorias'">
-      <div class="table-scroll">
-        <table class="table table-hover align-middle mb-0 crud-table erp-table app-table">
-          <thead>
-            <tr>
-              <th style="width: 110px;">Código</th>
-              <th>Nombre de la Categoría</th>
-              <th style="width: 150px;">Tipo de Concepto</th>
-              <th>Descripción</th>
-              <th class="text-center" style="width: 150px;">Artículos Asociados</th>
-              <th class="text-center" style="width: 110px;">Estado</th>
-              <th class="text-right" style="width: 120px;">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="loading">
-              <td colspan="7" class="text-center py-5">
-                <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
-                  <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                </div>
-                <span class="text-secondary small">Cargando categorías de inventario...</span>
-              </td>
-            </tr>
-            <tr v-else-if="filteredCategories.length === 0">
-              <td colspan="7" class="empty-cell">
-                No se encontraron categorías registradas. Haz clic en <strong>+ Nueva Categoría</strong> para crear la primera.
-              </td>
-            </tr>
-            <tr v-for="cat in filteredCategories" :key="cat.id">
-              <td><span class="code-chip cat">{{ cat.code }}</span></td>
-              <td>
-                <span class="item-name fw-bold">{{ cat.name }}</span>
-              </td>
-              <td>
-                <span v-if="cat.category_type === 'SERVICE'" class="badge-info">
-                  Servicios
-                </span>
-                <span v-else-if="cat.category_type === 'LABOR'" class="badge-warning">
-                  Mano de Obra
-                </span>
-                <span v-else-if="cat.category_type === 'ALL'" class="badge-success">
-                  Universal / Todos
-                </span>
-                <span v-else class="badge-info">
-                  Productos Físicos
-                </span>
-              </td>
-              <td>
-                <span class="text-secondary small">{{ cat.description || 'Sin descripción' }}</span>
-              </td>
-              <td class="text-center">
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
-                  {{ countItemsByCategory(cat) }} artículos
-                </span>
-              </td>
-              <td class="text-center">
-                <button
-                  class="status-pill"
-                  :class="cat.status ? 'active' : 'inactive'"
-                  @click="toggleCategoryStatus(cat)"
-                  title="Clic para cambiar estado"
-                >
-                  {{ cat.status ? 'Activo' : 'Inactivo' }}
-                </button>
-              </td>
-              <td class="text-right">
-                <ActionMenu
-                  :items="[
-                    {
-                      label: 'Ver Detalle',
-                      icon: 'solar:eye-line-duotone',
-                      onClick: () => openViewCategory(cat),
-                    },
-                    {
-                      label: 'Editar Categoría',
-                      icon: 'solar:pen-new-square-line-duotone',
-                      onClick: () => openEditCategory(cat),
-                    },
-                    { divider: true },
-                    {
-                      label: 'Eliminar',
-                      icon: 'solar:trash-bin-trash-line-duotone',
-                      iconClass: 'text-danger',
-                      itemClass: 'text-danger',
-                      disabled: deletingId === cat.id,
-                      onClick: () => confirmDelete('categorias', cat),
-                    },
-                  ]"
-                />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- TAB 5: TABLA DE BODEGAS / ALMACENES                        -->
-    <!-- ========================================================== -->
-    <div v-if="activeTab === 'bodegas'">
-      <div class="table-scroll">
-        <table class="table table-hover align-middle mb-0 crud-table erp-table app-table">
-          <thead>
-            <tr>
-              <th style="width: 110px;">Código</th>
-              <th>Nombre de Bodega</th>
-              <th>Dirección / Ubicación</th>
-              <th>Responsable</th>
-              <th>Teléfono</th>
-              <th class="text-center" style="width: 150px;">Artículos Alojados</th>
-              <th class="text-center" style="width: 110px;">Estado</th>
-              <th class="text-right" style="width: 120px;">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="loading">
-              <td colspan="8" class="text-center py-5">
-                <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
-                  <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                </div>
-                <span class="text-secondary small">Cargando bodegas de la empresa...</span>
-              </td>
-            </tr>
-            <tr v-else-if="filteredWarehouses.length === 0">
-              <td colspan="8" class="empty-cell">
-                No se encontraron bodegas registradas. Haz clic en <strong>+ Nueva Bodega</strong> para crear la primera.
-              </td>
-            </tr>
-            <tr v-for="wh in filteredWarehouses" :key="wh.id">
-              <td><span class="code-chip bod">{{ wh.code }}</span></td>
-              <td>
-                <div class="d-flex align-items-center gap-2">
-                  <span class="item-name fw-bold">{{ wh.name }}</span>
-                  <span v-if="wh.isDefault" class="badge bg-success-subtle text-success border border-success-subtle fs-1">
-                    Principal
-                  </span>
-                </div>
-              </td>
-              <td><span class="text-secondary small">{{ wh.address || 'Sin dirección asignada' }}</span></td>
-              <td><span class="text-secondary small">{{ wh.responsible || 'Sin responsable' }}</span></td>
-              <td><span class="text-secondary small">{{ wh.phone || 'Sin teléfono' }}</span></td>
-              <td class="text-center">
-                <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1">
-                  {{ countItemsByWarehouse(wh) }} artículos
-                </span>
-              </td>
-              <td class="text-center">
-                <button
-                  class="status-pill"
-                  :class="wh.status ? 'active' : 'inactive'"
-                  @click="toggleWarehouseStatus(wh)"
-                  title="Clic para cambiar estado"
-                >
-                  {{ wh.status ? 'Activo' : 'Inactivo' }}
-                </button>
-              </td>
-              <td class="text-right">
-                <ActionMenu
-                  :items="[
-                    {
-                      label: 'Ver Detalle',
-                      icon: 'solar:eye-line-duotone',
-                      onClick: () => openViewWarehouse(wh),
-                    },
-                    {
-                      label: 'Editar Bodega',
-                      icon: 'solar:pen-new-square-line-duotone',
-                      onClick: () => openEditWarehouse(wh),
-                    },
-                    { divider: true },
-                    {
-                      label: 'Eliminar',
-                      icon: 'solar:trash-bin-trash-line-duotone',
-                      iconClass: 'text-danger',
-                      itemClass: 'text-danger',
-                      disabled: deletingId === wh.id,
-                      onClick: () => confirmDelete('bodegas', wh),
-                    },
-                  ]"
-                />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- TAB 6: KARDEX / MOVIMIENTOS HISTÓRICOS                     -->
-    <!-- ========================================================== -->
-    <div v-if="activeTab === 'kardex'">
-      <div class="table-scroll">
-        <table class="table table-hover align-middle mb-0 crud-table erp-table app-table">
-          <thead>
-            <tr>
-              <th style="width: 140px;">Fecha / Hora</th>
-              <th style="width: 110px;">Tipo</th>
-              <th style="width: 130px;">Motivo</th>
-              <th>Artículo / Producto</th>
-              <th>Bodega</th>
-              <th class="text-right" style="width: 100px;">Cantidad</th>
-              <th class="text-right" style="width: 110px;">Costo Unit.</th>
-              <th class="text-right" style="width: 110px;">Costo Total</th>
-              <th class="text-right" style="width: 110px;">Saldo Físico</th>
-              <th>Doc. Origen / Referencia</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="loadingKardex">
-              <td colspan="10" class="text-center py-5">
-                <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
-                  <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                </div>
-                <span class="text-secondary small">Consultando movimientos del Kardex...</span>
-              </td>
-            </tr>
-            <tr v-else-if="filteredKardexMovements.length === 0">
-              <td colspan="10" class="empty-cell">
-                No se encontraron movimientos registrados con los filtros actuales. Registra una factura, ajuste o transferencia.
-              </td>
-            </tr>
-            <tr v-for="mov in filteredKardexMovements" :key="mov.id">
-              <td>
-                <span class="text-secondary font-mono small">{{ formatDateTime(mov.date) }}</span>
-              </td>
-              <td>
-                <span
-                  :class="mov.type === 'IN' ? 'badge-success' : 'badge-danger'"
-                >
-                  <iconify-icon :icon="mov.type === 'IN' ? 'solar:arrow-down-left-line-duotone' : 'solar:arrow-up-right-line-duotone'"></iconify-icon>
-                  {{ mov.type === 'IN' ? 'ENTRADA' : 'SALIDA' }}
-                </span>
-              </td>
-              <td>
-                <span class="badge bg-dark-subtle text-white border border-secondary">{{ formatMovementReason(mov.reason) }}</span>
-              </td>
-              <td>
-                <div class="item-cell">
-                  <span class="item-title font-mono small text-info">{{ mov.productCode }}</span>
-                  <span class="item-desc">{{ mov.productName }}</span>
-                </div>
-              </td>
-              <td>
-                <span class="text-secondary">{{ mov.warehouseName || 'Bodega' }}</span>
-              </td>
-              <td class="text-right font-mono fw-bold" :class="mov.type === 'IN' ? 'text-success' : 'text-danger'">
-                {{ mov.type === 'IN' ? '+' : '' }}{{ formatNumber(mov.quantity) }}
-              </td>
-              <td class="text-right font-mono">${{ formatNumber(mov.unitCost) }}</td>
-              <td class="text-right font-mono">${{ formatNumber(mov.totalCost) }}</td>
-              <td class="text-right font-mono text-warning fw-bold">{{ formatNumber(mov.stockAfter) }}</td>
-              <td>
-                <span class="text-secondary small font-mono">{{ mov.originDocument || mov.originName || 'Ajuste Interno' }}</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- MODAL 1: CREAR / EDITAR ÍTEM / ARTÍCULO                    -->
-    <!-- ========================================================== -->
-    <div v-if="showItemModal" class="form-page" :class="{ 'is-readonly': isReadOnly }">
-      <div class="modal-card form-page-card">
-        <div class="p-4 pb-0">
-          <FormHeader
-            badge="ARTÍCULOS FÍSICOS"
-            :title="isReadOnly ? `Detalle de Artículo (${itemForm.code || ''})` : editingItemId ? `Editar Artículo (${itemForm.code})` : 'Registrar Nuevo Artículo / Ítem'"
-            :is-read-only="isReadOnly"
-            @back="showItemModal = false"
-          />
-        </div>
-
-        <form class="modal-body app-modal-body" @submit.prevent="saveItemForm">
-          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
-          <div class="form-grid">
-            <div class="form-group">
-              <label>Código Interno (Autogenerado si se deja vacío)</label>
-              <input v-model="itemForm.code" type="text" placeholder="Ej: ART-001" :disabled="Boolean(editingItemId)" />
-            </div>
-            <div class="form-group">
-              <label>SKU / Código de Barras</label>
-              <input v-model="itemForm.sku" type="text" placeholder="Ej: 786100012345" />
-            </div>
-
-            <div class="form-group span-2">
-              <label>Nombre del Artículo / Producto *</label>
-              <input v-model="itemForm.name" type="text" required placeholder="Ej: Laptop Dell Latitude 5440 Core i7 16GB" />
-            </div>
-
-            <div class="form-group">
-              <label>Categoría * <span class="badge bg-primary-subtle text-primary" style="font-size: 10px; margin-left: 6px;">Obligatoria</span></label>
-              <AppSelect2
-                v-model="itemForm.categoryId"
-                :options="productCategoryOptions"
-                placeholder="-- Seleccionar categoría obligatoria --"
-                search-placeholder="Buscar categoría..."
-                @change="onCategorySelect"
-                required
-              />
-            </div>
-
-            <div class="form-group">
-              <label>Unidad de Medida</label>
-              <select v-model="itemForm.unit">
-                <option value="UND">Unidad (UND)</option>
-                <option value="CAJA">Caja (CAJA)</option>
-                <option value="KG">Kilogramo (KG)</option>
-                <option value="LT">Litro (LT)</option>
-                <option value="MT">Metro (MT)</option>
-                <option value="M2">Metro Cuadrado (M2)</option>
-                <option value="KIT">Kit / Paquete (KIT)</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label>Costo Referencial ($) *</label>
-              <input v-model.number="itemForm.costPrice" type="number" step="0.01" min="0" required />
-            </div>
-
-            <div class="form-group">
-              <label>Precio de Venta ($) *</label>
-              <input v-model.number="itemForm.salePrice" type="number" step="0.01" min="0" required />
-            </div>
-
-            <div class="form-group">
-              <label>Tarifa IVA / Impuesto *</label>
-              <AppSelect2
-                v-model="itemForm.taxRate"
-                :options="taxSelectOptions"
-                placeholder="-- Seleccionar Impuesto --"
-                search-placeholder="Buscar impuesto..."
-                required
-              />
-            </div>
-
-            <div class="form-group">
-              <label>Stock Mínimo (Alerta de Reorden)</label>
-              <input v-model.number="itemForm.stockMin" type="number" step="0.01" min="0" placeholder="Ej: 5" />
-            </div>
-
-            <div class="form-group span-2">
-              <label>Descripción / Especificaciones Técnicas</label>
-              <textarea v-model="itemForm.description" rows="2" placeholder="Detalles adicionales del ítem..."></textarea>
-            </div>
-
-            <div class="form-group span-2">
-              <div class="info-alert-box">
-                <iconify-icon icon="solar:info-circle-bold-duotone" width="22" class="text-info"></iconify-icon>
-                <span>
-                  <strong>Control de Inventario y Existencias:</strong> Al registrar un artículo en el catálogo no se asigna bodega fija. Para realizar el ingreso de existencias y costos a una bodega específica, registre una <strong>Compra</strong>, <strong>Transferencia</strong> o un <strong>Ajuste de Inventario</strong>.
-                </span>
-              </div>
-            </div>
-          </div>
-          </fieldset>
-
-          <div class="form-actions-bar">
-            <button type="button" class="btn btn-outline-secondary" @click="showItemModal = false">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
-            <button v-if="!isReadOnly" type="submit" class="btn btn-primary" :disabled="saving">
-              <span v-if="saving" class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true"></span>
-              <iconify-icon v-else icon="solar:diskette-bold-duotone" width="18"></iconify-icon>
-              <span>{{ saving ? 'Guardando...' : (editingItemId ? 'Guardar Cambios' : 'Registrar Artículo') }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- MODAL 2: CREAR / EDITAR SERVICIO                           -->
-    <!-- ========================================================== -->
-    <div v-if="showServiceModal" class="form-page" :class="{ 'is-readonly': isReadOnly }">
-      <div class="modal-card form-page-card">
-        <div class="p-4 pb-0">
-          <FormHeader
-            badge="CATÁLOGO DE SERVICIOS"
-            :title="isReadOnly ? `Detalle de Servicio (${serviceForm.code || ''})` : editingServiceId ? `Editar Servicio (${serviceForm.code})` : 'Registrar Nuevo Servicio'"
-            :is-read-only="isReadOnly"
-            @back="showServiceModal = false"
-          />
-        </div>
-
-        <form class="modal-body app-modal-body" @submit.prevent="saveServiceForm">
-          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
-          <div class="form-grid">
-            <div class="form-group">
-              <label>Código Interno (Autogenerado si se deja vacío)</label>
-              <input v-model="serviceForm.code" type="text" placeholder="Ej: SRV-001" :disabled="Boolean(editingServiceId)" />
-            </div>
-
-            <div class="form-group">
-              <label>Categoría del Servicio * <span class="badge bg-primary-subtle text-primary" style="font-size: 10px; margin-left: 6px;">Obligatoria</span></label>
-              <AppSelect2
-                v-model="serviceForm.categoryId"
-                :options="serviceCategoryOptions"
-                placeholder="-- Seleccionar categoría obligatoria --"
-                search-placeholder="Buscar categoría..."
-                @change="onServiceCategorySelect"
-                required
-              />
-            </div>
-
-            <div class="form-group span-2">
-              <label>Nombre del Servicio *</label>
-              <input v-model="serviceForm.name" type="text" required placeholder="Ej: Mantenimiento Preventivo de Servidores" />
-            </div>
-
-            <div class="form-group">
-              <label>Unidad de Cobro</label>
-              <select v-model="serviceForm.unit">
-                <option value="SERV">Por Servicio (SERV)</option>
-                <option value="HORA">Por Hora (HORA)</option>
-                <option value="MENSUAL">Mensualidad (MENSUAL)</option>
-                <option value="ANUAL">Suscripción Anual (ANUAL)</option>
-                <option value="PROYECTO">Por Proyecto (PROYECTO)</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label>Duración Estimada / SLA</label>
-              <input v-model="serviceForm.estimatedDuration" type="text" placeholder="Ej: 4 horas / Entrega 48h" />
-            </div>
-
-            <div class="form-group">
-              <label>Costo Operativo Base ($)</label>
-              <input v-model.number="serviceForm.costPrice" type="number" step="0.01" min="0" />
-            </div>
-
-            <div class="form-group">
-              <label>Tarifa / Precio de Venta ($) *</label>
-              <input v-model.number="serviceForm.salePrice" type="number" step="0.01" min="0" required />
-            </div>
-
-            <div class="form-group">
-              <label>Tarifa IVA / Impuesto *</label>
-              <AppSelect2
-                v-model="serviceForm.taxRate"
-                :options="taxSelectOptions"
-                placeholder="-- Seleccionar Impuesto --"
-                search-placeholder="Buscar impuesto..."
-                required
-              />
-            </div>
-
-            <div class="form-group span-2">
-              <label>Alcance y Descripción del Servicio</label>
-              <textarea v-model="serviceForm.description" rows="3" placeholder="Incluye revisión técnica, informe y garantía..."></textarea>
-            </div>
-          </div>
-          </fieldset>
-
-          <div class="form-actions-bar">
-            <button type="button" class="btn btn-outline-secondary" @click="showServiceModal = false">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
-            <button v-if="!isReadOnly" type="submit" class="btn btn-primary" :disabled="saving">
-              <span v-if="saving" class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true"></span>
-              <iconify-icon v-else icon="solar:diskette-bold-duotone" width="18"></iconify-icon>
-              <span>{{ saving ? 'Guardando...' : (editingServiceId ? 'Guardar Cambios' : 'Registrar Servicio') }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- MODAL 3: CREAR / EDITAR SUBCONTRATACIÓN / MANO DE OBRA     -->
-    <!-- ========================================================== -->
-    <div v-if="showSubcontractModal" class="form-page" :class="{ 'is-readonly': isReadOnly }">
-      <div class="modal-card form-page-card">
-        <div class="p-4 pb-0">
-          <FormHeader
-            badge="SUBCONTRATACIÓN Y MANO DE OBRA"
-            :title="isReadOnly ? `Detalle de Rubro (${subcontractForm.code || ''})` : editingSubcontractId ? `Editar Rubro (${subcontractForm.code})` : 'Registrar Mano de Obra / Subcontratación'"
-            :is-read-only="isReadOnly"
-            @back="showSubcontractModal = false"
-          />
-        </div>
-
-        <form class="modal-body app-modal-body" @submit.prevent="saveSubcontractForm">
-          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
-          <div class="form-grid">
-            <div class="form-group">
-              <label>Código Interno (Autogenerado si se deja vacío)</label>
-              <input v-model="subcontractForm.code" type="text" placeholder="Ej: MO-001" :disabled="Boolean(editingSubcontractId)" />
-            </div>
-
-            <div class="form-group">
-              <label>Especialidad / Área Técnica</label>
-              <input v-model="subcontractForm.specialty" type="text" placeholder="Ej: Electricidad, Obra Civil, Soldadura, TI" />
-            </div>
-
-            <div class="form-group">
-              <label>Categoría de Mano de Obra</label>
-              <AppSelect2
-                v-model="subcontractForm.categoryId"
-                :options="laborCategoryOptions"
-                placeholder="-- Seleccionar categoría (opcional) --"
-                search-placeholder="Buscar categoría..."
-                @change="onSubcontractCategorySelect"
-                allow-clear
-              />
-            </div>
-
-            <div class="form-group span-2">
-              <label>Nombre de la Labor / Servicio Subcontratado *</label>
-              <input v-model="subcontractForm.name" type="text" required placeholder="Ej: Instalación de Cableado Estructurado Cat 6A por Punto" />
-            </div>
-
-            <div class="form-group">
-              <label>Contratista / Proveedor Habitual</label>
-              <input v-model="subcontractForm.contractorName" type="text" placeholder="Ej: Ing. Carlos Méndez / ElectroRedes S.A." />
-            </div>
-
-            <div class="form-group">
-              <label>RUC / Cédula del Contratista</label>
-              <input v-model="subcontractForm.contractorTaxId" type="text" placeholder="Ej: 1790012345001" />
-            </div>
-
-            <div class="form-group">
-              <label>Unidad de Medida / Pago</label>
-              <select v-model="subcontractForm.unit">
-                <option value="HORA_HOMBRE">Hora Hombre (HORA_HOMBRE)</option>
-                <option value="JORNAL">Jornal / Día (JORNAL)</option>
-                <option value="PUNTO">Por Punto Instalado (PUNTO)</option>
-                <option value="M2">Metro Cuadrado (M2)</option>
-                <option value="ML">Metro Lineal (ML)</option>
-                <option value="OBRA">Por Obra / Contrato Cerrado (OBRA)</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label>Tarifa IVA / Impuesto *</label>
-              <AppSelect2
-                v-model="subcontractForm.taxRate"
-                :options="taxSelectOptions"
-                placeholder="-- Seleccionar Impuesto --"
-                search-placeholder="Buscar impuesto..."
-                required
-              />
-            </div>
-
-            <div class="form-group">
-              <label>Costo Contratista ($) *</label>
-              <input v-model.number="subcontractForm.unitCost" type="number" step="0.01" min="0" required />
-            </div>
-
-            <div class="form-group">
-              <label>Precio Sugerido al Cliente ($) *</label>
-              <input v-model.number="subcontractForm.suggestedPrice" type="number" step="0.01" min="0" required />
-            </div>
-
-            <div class="form-group span-2">
-              <label class="checkbox-row">
-                <input v-model="subcontractForm.includesMaterials" type="checkbox" />
-                <span>¿El contratista incluye materiales menores o herramientas propias en esta tarifa?</span>
-              </label>
-            </div>
-
-            <div class="form-group span-2">
-              <label>Condiciones Técnicas / Entregables de la Mano de Obra</label>
-              <textarea v-model="subcontractForm.description" rows="2" placeholder="Condiciones de entrega, certificaciones o garantías requeridas..."></textarea>
-            </div>
-          </div>
-          </fieldset>
-
-          <div class="form-actions-bar">
-            <button type="button" class="btn btn-outline-secondary" @click="showSubcontractModal = false">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
-            <button v-if="!isReadOnly" type="submit" class="btn btn-primary" :disabled="saving">
-              <span v-if="saving" class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true"></span>
-              <iconify-icon v-else icon="solar:diskette-bold-duotone" width="18"></iconify-icon>
-              <span>{{ saving ? 'Guardando...' : (editingSubcontractId ? 'Guardar Cambios' : 'Registrar Mano de Obra') }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- MODAL 4: CREAR / EDITAR CATEGORÍA                          -->
-    <!-- ========================================================== -->
-    <div v-if="showCategoryModal" class="form-page" :class="{ 'is-readonly': isReadOnly }">
-      <div class="modal-card form-page-card">
-        <div class="p-4 pb-0">
-          <FormHeader
-            badge="CONFIGURACIÓN DE CATEGORÍAS"
-            :title="isReadOnly ? `Detalle de Categoría (${categoryForm.code || ''})` : editingCategoryId ? `Editar Categoría (${categoryForm.code})` : 'Registrar Nueva Categoría'"
-            :is-read-only="isReadOnly"
-            @back="showCategoryModal = false"
-          />
-        </div>
-
-        <form class="modal-body app-modal-body" @submit.prevent="saveCategoryForm">
-          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
-          <div class="form-grid">
-            <div v-if="editingCategoryId" class="form-group span-2">
-              <label>Código de Categoría</label>
-              <input v-model="categoryForm.code" type="text" disabled />
-            </div>
-
-            <div class="form-group span-2">
-              <label>Nombre de la Categoría *</label>
-              <input v-model="categoryForm.name" type="text" required placeholder="Ej: Equipos Informáticos, Repuestos, Suministros..." />
-            </div>
-
-            <div class="form-group span-2">
-              <label>Tipo de Catálogo / Concepto que clasifica *</label>
-              <select v-model="categoryForm.category_type" required>
-                <option value="PRODUCT">PRODUCT · Artículos y Productos Físicos (Control de Inventario)</option>
-                <option value="SERVICE">SERVICE · Servicios Profesionales y Comerciales</option>
-                <option value="LABOR">LABOR · Mano de Obra y Subcontratación</option>
-                <option value="ALL">ALL · Universal (Aplica a cualquier concepto)</option>
-              </select>
-            </div>
-
-            <div class="form-group span-2">
-              <label>Descripción / Observaciones</label>
-              <textarea v-model="categoryForm.description" rows="3" placeholder="Detalle o alcance de los productos incluidos en esta categoría..."></textarea>
-            </div>
-          </div>
-          </fieldset>
-
-          <div class="form-actions-bar">
-            <button type="button" class="btn btn-outline-secondary" @click="showCategoryModal = false">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
-            <button v-if="!isReadOnly" type="submit" class="btn btn-primary" :disabled="saving">
-              <span v-if="saving" class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true"></span>
-              <iconify-icon v-else icon="solar:diskette-bold-duotone" width="18"></iconify-icon>
-              <span>{{ saving ? 'Guardando...' : (editingCategoryId ? 'Guardar Cambios' : 'Registrar Categoría') }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- MODAL 5: CREAR / EDITAR BODEGA                             -->
-    <!-- ========================================================== -->
-    <div v-if="showWarehouseModal" class="form-page" :class="{ 'is-readonly': isReadOnly }">
-      <div class="modal-card form-page-card">
-        <div class="p-4 pb-0">
-          <FormHeader
-            badge="LOGÍSTICA Y BODEGAS"
-            :title="isReadOnly ? `Detalle de Bodega (${warehouseForm.code || ''})` : editingWarehouseId ? `Editar Bodega (${warehouseForm.code})` : 'Registrar Nueva Bodega'"
-            :is-read-only="isReadOnly"
-            @back="showWarehouseModal = false"
-          />
-        </div>
-
-        <form class="modal-body app-modal-body" @submit.prevent="saveWarehouseForm">
-          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
-          <div class="form-grid">
-            <div class="form-group">
-              <label>Código de Bodega (Autogenerado si se deja vacío)</label>
-              <input v-model="warehouseForm.code" type="text" placeholder="Ej: BOD-001" :disabled="Boolean(editingWarehouseId)" />
-            </div>
-
-            <div class="form-group">
-              <label>Estado</label>
-              <select v-model="warehouseForm.status">
-                <option :value="true">Habilitada</option>
-                <option :value="false">Inactiva / Bloqueada</option>
-              </select>
-            </div>
-
-            <div class="form-group span-2">
-              <label>Nombre de la Bodega *</label>
-              <input v-model="warehouseForm.name" type="text" required placeholder="Ej: Bodega Central Quito, Almacén Guayaquil, Percha 1..." />
-            </div>
-
-            <div class="form-group">
-              <label>Responsable / Custodio</label>
-              <input v-model="warehouseForm.responsible" type="text" placeholder="Ej: Ing. Marco Salgado" />
-            </div>
-
-            <div class="form-group">
-              <label>Teléfono de Contacto</label>
-              <input v-model="warehouseForm.phone" type="text" placeholder="Ej: 0991234567" />
-            </div>
-
-            <div class="form-group span-2">
-              <label>Dirección / Ubicación Física</label>
-              <input v-model="warehouseForm.address" type="text" placeholder="Ej: Av. 10 de Agosto N24-102 y Orellana" />
-            </div>
-
-            <div class="form-group span-2">
-              <label class="checkbox-row">
-                <input v-model="warehouseForm.isDefault" type="checkbox" />
-                <span>Marcar como Bodega Principal / Predeterminada de la empresa</span>
-              </label>
-            </div>
-          </div>
-          </fieldset>
-
-          <div class="form-actions-bar">
-            <button type="button" class="btn btn-outline-secondary" @click="showWarehouseModal = false">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
-            <button v-if="!isReadOnly" type="submit" class="btn btn-primary" :disabled="saving">
-              <span v-if="saving" class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true"></span>
-              <iconify-icon v-else icon="solar:diskette-bold-duotone" width="18"></iconify-icon>
-              <span>{{ saving ? 'Guardando...' : (editingWarehouseId ? 'Guardar Cambios' : 'Registrar Bodega') }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- MODAL 6: TRANSFERENCIA ENTRE BODEGAS                       -->
-    <!-- ========================================================== -->
-    <div v-if="showTransferModal" class="form-page">
-      <div class="modal-card form-page-card">
-        <div class="modal-header app-modal-header">
-          <div>
-            <span class="mod-code-badge bod">MOVIMIENTOS DE STOCK</span>
-            <h3>Transferencia entre Bodegas</h3>
-          </div>
-          <button type="button" class="btn-secondary" @click="showTransferModal = false">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" width="18"></iconify-icon>
-            <span>Volver</span>
-          </button>
-        </div>
-
-        <form class="modal-body app-modal-body" @submit.prevent="saveTransferForm">
-          <div class="form-grid">
-            <div class="form-group span-2">
-              <label>Artículo / Producto a Transferir *</label>
-              <AppSelect2
-                v-model="transferForm.product_id"
-                :options="itemSelectOptions"
-                :fetch-options="fetchItemOptions"
-                placeholder="-- Seleccionar producto a transferir --"
-                search-placeholder="Buscar producto por código o nombre..."
-                required
-              />
-            </div>
-
-            <div class="form-group">
-              <label>Bodega de Origen (Sale stock) *</label>
-              <AppSelect2
-                v-model="transferForm.from_warehouse_id"
-                :options="warehouseSelectOptions"
-                placeholder="-- Seleccionar bodega origen --"
-                search-placeholder="Buscar bodega..."
-                required
-              />
-            </div>
-
-            <div class="form-group">
-              <label>Bodega de Destino (Entra stock) *</label>
-              <AppSelect2
-                v-model="transferForm.to_warehouse_id"
-                :options="warehouseSelectOptions"
-                placeholder="-- Seleccionar bodega destino --"
-                search-placeholder="Buscar bodega..."
-                required
-              />
-            </div>
-
-            <div class="form-group">
-              <label>Cantidad a Transferir *</label>
-              <input v-model.number="transferForm.quantity" type="number" step="0.01" min="0.01" required />
-            </div>
-
-            <div class="form-group">
-              <label>Motivo / Observación de Transferencia</label>
-              <input v-model="transferForm.notes" type="text" placeholder="Ej: Reabastecimiento punto de venta norte" />
-            </div>
-          </div>
-
-          <div class="modal-footer app-modal-footer">
-            <button type="button" class="btn-secondary" @click="showTransferModal = false">Cancelar</button>
-            <button type="submit" class="btn-primary" :disabled="saving">
-              <span v-if="saving" class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true"></span>
-              <iconify-icon v-else icon="solar:transfer-horizontal-bold-duotone" width="18"></iconify-icon>
-              <span>{{ saving ? 'Transfiriendo...' : 'Procesar Transferencia' }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- MODAL 7: AJUSTE FÍSICO DE STOCK                            -->
-    <!-- ========================================================== -->
-    <div v-if="showAdjustmentModal" class="form-page">
-      <div class="modal-card form-page-card">
-        <div class="modal-header app-modal-header">
-          <div>
-            <span class="badge-warning mb-1">AJUSTE DE INVENTARIO</span>
-            <h3>Ajuste Físico de Existencias</h3>
-          </div>
-          <button type="button" class="btn-secondary" @click="showAdjustmentModal = false">
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" width="18"></iconify-icon>
-            <span>Volver</span>
-          </button>
-        </div>
-
-        <form class="modal-body app-modal-body" @submit.prevent="saveAdjustmentForm">
-          <div class="form-grid">
-            <div class="form-group span-2">
-              <label>Artículo / Producto a Ajustar *</label>
-              <AppSelect2
-                v-model="adjustmentForm.product_id"
-                :options="itemSelectOptions"
-                :fetch-options="fetchItemOptions"
-                placeholder="-- Seleccionar producto a ajustar --"
-                search-placeholder="Buscar producto por código o nombre..."
-                @change="onAdjustmentProductChange"
-                required
-              />
-            </div>
-
-            <div class="form-group">
-              <label>Bodega donde se realiza el conteo *</label>
-              <AppSelect2
-                v-model="adjustmentForm.warehouse_id"
-                :options="warehouseSelectOptions"
-                placeholder="-- Seleccionar bodega --"
-                search-placeholder="Buscar bodega..."
-                required
-              />
-            </div>
-
-            <div class="form-group">
-              <label>Motivo del Ajuste *</label>
-              <select v-model="adjustmentForm.reason" required>
-                <option value="COUNT_CORRECTION">Conteo Físico / Corrección de Inventario</option>
-                <option value="OPENING">Carga de Stock Inicial</option>
-                <option value="DAMAGED">Mercadería Dañada / Merma</option>
-                <option value="EXPIRED">Producto Caducado / Vencido</option>
-                <option value="INTERNAL_USE">Consumo Interno de la Empresa</option>
-                <option value="OTHER">Otro Motivo</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label>Nuevo Stock Físico Real *</label>
-              <input v-model.number="adjustmentForm.new_stock" type="number" step="0.01" min="0" required placeholder="0.00" />
-            </div>
-
-            <div class="form-group">
-              <label>Costo Unitario de Referencia ($)</label>
-              <input v-model.number="adjustmentForm.unit_cost" type="number" step="0.01" min="0" placeholder="0.00" />
-            </div>
-          </div>
-
-          <div class="modal-footer app-modal-footer">
-            <button type="button" class="btn-secondary" @click="showAdjustmentModal = false">Cancelar</button>
-            <button type="submit" class="btn-primary" :disabled="saving">
-              <span v-if="saving" class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true"></span>
-              <iconify-icon v-else icon="solar:tuning-square-2-bold-duotone" width="18"></iconify-icon>
-              <span>{{ saving ? 'Aplicando ajuste...' : 'Confirmar Ajuste de Stock' }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { toast } from '@/utils/toastr'
-import FormHeader from '@/components/common/FormHeader.vue'
-import ActionMenu from '@/components/common/ActionMenu.vue'
+import { ArrowLeftRight, Plus, RotateCcw, Search, SlidersHorizontal } from 'lucide-vue-next'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import Card from '@/components/ui/Card.vue'
+import Button from '@/components/ui/Button.vue'
+import Input from '@/components/ui/Input.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
+import Pagination from '@/components/ui/Pagination.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import InventoryTables from './components/InventoryTables.vue'
+import InventoryCatalogForms from './components/InventoryCatalogForms.vue'
+import InventoryMovementForms from './components/InventoryMovementForms.vue'
+import { getActiveCompanyId } from '@/lib/services/company-context'
+import { formatMoney } from '@/lib/services/formatters'
+import { DEFAULT_TAX_RATE } from '@/lib/services/tax-calculation'
+import { toastService } from '@/lib/services/toast'
 import {
-  getInventoryItems,
-  createInventoryItem,
-  updateInventoryItem,
-  deleteInventoryItem,
-  getInventoryServices,
-  createInventoryService,
-  updateInventoryService,
-  deleteInventoryService,
-  getInventorySubcontracts,
-  createInventorySubcontract,
-  updateInventorySubcontract,
-  deleteInventorySubcontract,
-  getInventoryCategories,
-  createInventoryCategory,
-  updateInventoryCategory,
-  deleteInventoryCategory,
-  getInventoryWarehouses,
-  createInventoryWarehouse,
-  updateInventoryWarehouse,
-  deleteInventoryWarehouse,
-  getInventoryKardex,
-  getWarehouseStock,
-  createInventoryTransfer,
   createInventoryAdjustment,
+  createInventoryCategory,
+  createInventoryItem,
+  createInventoryService,
+  createInventorySubcontract,
+  createInventoryTransfer,
+  createInventoryWarehouse,
+  deleteInventoryCategory,
+  deleteInventoryItem,
+  deleteInventoryService,
+  deleteInventorySubcontract,
+  deleteInventoryWarehouse,
+  getInventoryCategories,
+  getInventoryItems,
+  getInventoryKardex,
+  getInventoryServices,
+  getInventorySubcontracts,
+  getInventoryWarehouses,
+  getWarehouseStock,
+  updateInventoryCategory,
+  updateInventoryItem,
+  updateInventoryService,
+  updateInventorySubcontract,
+  updateInventoryWarehouse,
   type InventoryArticle,
+  type InventoryCategory,
+  type InventoryKardexMovement,
   type InventoryServiceItem,
   type InventorySubcontractItem,
-  type InventoryCategory,
   type InventoryWarehouse,
-  type InventoryKardexMovement,
-  type InventoryTransferPayload,
-  type InventoryAdjustmentPayload
 } from '@/services/inventory.service'
 import { getTaxes, type TaxItem } from '@/services/taxes.service'
-
-type InventoryTab = 'articulos' | 'servicios' | 'subcontratacion' | 'categorias' | 'bodegas' | 'kardex'
+import type {
+  InventoryAdjustmentForm,
+  InventoryCategoryForm,
+  InventoryItemForm,
+  InventoryServiceForm,
+  InventorySubcontractForm,
+  InventoryTab,
+  InventoryTransferForm,
+  InventoryWarehouseForm,
+} from './inventory.types'
 
 const route = useRoute()
 const router = useRouter()
@@ -1346,83 +75,99 @@ const subcontractsList = ref<InventorySubcontractItem[]>([])
 const categoriesList = ref<InventoryCategory[]>([])
 const warehousesList = ref<InventoryWarehouse[]>([])
 const taxesList = ref<TaxItem[]>([])
-
-const taxSelectOptions = computed(() => {
-  if (taxesList.value.length === 0) {
-    return [
-      { value: 15, label: 'IVA 15% (Gravado)', sublabel: 'Código SRI: 4' },
-      { value: 0, label: 'IVA 0% (Tarifa Cero / Exento)', sublabel: 'Código SRI: 0' },
-      { value: 5, label: 'IVA 5% (Materiales Construcción)', sublabel: 'Código SRI: 2' },
-    ]
-  }
-  return taxesList.value.map((t) => ({
-    value: Number(t.percentage),
-    label: `${t.description} (${Number(t.percentage)}%)`,
-    sublabel: `Código: ${t.code}`,
-  }))
-})
 const kardexMovements = ref<InventoryKardexMovement[]>([])
 const kardexProductFilter = ref<number>(0)
 const kardexWarehouseFilter = ref<number>(0)
 const loadingKardex = ref(false)
 
-const showFeedback = (text: string, type: 'success' | 'error' | 'warning' | 'info' = 'success', title?: string) => {
-  if (type === 'success') {
-    toast.success(text, title || 'Inventario')
-  } else if (type === 'error') {
-    toast.error(text, title || 'Error en Inventario')
-  } else if (type === 'warning') {
-    toast.warning(text, title || 'Atención')
-  } else {
-    toast.info(text, title || 'Información')
-  }
+const showItemModal = ref(false)
+const showServiceModal = ref(false)
+const showSubcontractModal = ref(false)
+const showCategoryModal = ref(false)
+const showWarehouseModal = ref(false)
+const showTransferModal = ref(false)
+const showAdjustmentModal = ref(false)
+const isReadOnly = ref(false)
+
+const deleteDialogOpen = ref(false)
+const pendingDelete = ref<{ tab: InventoryTab; id: number; name: string; code: string } | null>(null)
+const deleting = ref(false)
+
+const showFeedback = (
+  text: string,
+  type: 'success' | 'error' | 'warning' | 'info' = 'success',
+  title?: string,
+) => {
+  if (type === 'success') toastService.success(text, title || 'Inventario')
+  else if (type === 'error') toastService.error(text, title || 'Error en Inventario')
+  else if (type === 'warning') toastService.warning(text, title || 'Atención')
+  else toastService.info(text, title || 'Información')
 }
 
-const getActiveCompanyId = (): number => {
-  try {
-    const raw = localStorage.getItem('selectedCompany')
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      const id = Number(parsed?.companyId || parsed?.company?.id || parsed?.id)
-      if (!Number.isNaN(id) && id > 0) return id
-    }
-  } catch {
-    // ignore
-  }
-  return 1
+const getApiMessage = (err: unknown, fallback: string): string => {
+  const apiErr = err as { response?: { data?: { message?: string | string[] } } }
+  const msg = apiErr?.response?.data?.message
+  if (Array.isArray(msg)) return msg.join(', ')
+  return msg || fallback
 }
+
+const closeAllInventoryModals = () => {
+  isReadOnly.value = false
+  showItemModal.value = false
+  showServiceModal.value = false
+  showSubcontractModal.value = false
+  showCategoryModal.value = false
+  showWarehouseModal.value = false
+  showTransferModal.value = false
+  showAdjustmentModal.value = false
+}
+
+const isFormOpen = computed(
+  () =>
+    showItemModal.value ||
+    showServiceModal.value ||
+    showSubcontractModal.value ||
+    showCategoryModal.value ||
+    showWarehouseModal.value ||
+    showTransferModal.value ||
+    showAdjustmentModal.value,
+)
+
+watch(isFormOpen, async (open) => {
+  if (open) {
+    await nextTick()
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+})
 
 const loadKardex = async () => {
   loadingKardex.value = true
   try {
     const companyId = getActiveCompanyId()
-    const pId = kardexProductFilter.value || undefined
-    const wId = kardexWarehouseFilter.value || undefined
-    kardexMovements.value = await getInventoryKardex(pId, companyId, wId)
-  } catch (err: any) {
-    showFeedback(err?.response?.data?.message || 'Error al consultar movimientos del Kardex', 'error')
+    kardexMovements.value = await getInventoryKardex(
+      kardexProductFilter.value || undefined,
+      companyId,
+      kardexWarehouseFilter.value || undefined,
+    )
+  } catch (err) {
+    showFeedback(getApiMessage(err, 'Error al consultar movimientos del Kardex'), 'error')
   } finally {
     loadingKardex.value = false
   }
 }
 
-// Sync tab with URL query (?tab=categorias | bodegas | articulos | servicios | subcontratacion | kardex) or route param
 const syncTabFromRoute = () => {
-  if (typeof closeAllInventoryModals === 'function') {
-    closeAllInventoryModals()
-  }
+  closeAllInventoryModals()
   const qTab = String(route.query.tab || route.params.sub || '').toLowerCase()
-  if (qTab.includes('cat')) {
-    activeTab.value = 'categorias'
-  } else if (qTab.includes('bod') || qTab.includes('ware') || qTab.includes('almacen')) {
+  if (qTab.includes('cat')) activeTab.value = 'categorias'
+  else if (qTab.includes('bod') || qTab.includes('ware') || qTab.includes('almacen'))
     activeTab.value = 'bodegas'
-  } else if (qTab.includes('serv')) {
-    activeTab.value = 'servicios'
-  } else if (qTab.includes('sub') || qTab.includes('mano') || qTab.includes('obra')) {
+  else if (qTab.includes('serv')) activeTab.value = 'servicios'
+  else if (qTab.includes('sub') || qTab.includes('mano') || qTab.includes('obra'))
     activeTab.value = 'subcontratacion'
-  } else if (qTab.includes('kardex') || qTab.includes('mov')) {
+  else if (qTab.includes('kardex') || qTab.includes('mov')) {
     activeTab.value = 'kardex'
-    loadKardex()
+    void loadKardex()
   } else {
     activeTab.value = 'articulos'
   }
@@ -1431,23 +176,27 @@ const syncTabFromRoute = () => {
 const switchTab = (tab: InventoryTab) => {
   activeTab.value = tab
   statusFilter.value = 'ALL'
-  router.replace({ path: '/inventario', query: { tab } })
-  if (tab === 'kardex') {
-    loadKardex()
-  }
+  void router.replace({ path: '/inventario', query: { tab } })
+  if (tab === 'kardex') void loadKardex()
 }
 
-watch(() => [route.query.tab, route.params.sub], () => {
-  syncTabFromRoute()
-})
+watch(
+  () => [route.query.tab, route.params.sub],
+  () => syncTabFromRoute(),
+)
 
-const activeTabBadge = computed(() => {
-  if (activeTab.value === 'categorias') return { code: 'CONFIG · CATEGORÍAS' }
-  if (activeTab.value === 'bodegas') return { code: 'CONFIG · BODEGAS' }
-  if (activeTab.value === 'servicios') return { code: 'SUB-009 · SERVICIOS' }
-  if (activeTab.value === 'subcontratacion') return { code: 'SUB-010 · MANO DE OBRA' }
-  if (activeTab.value === 'kardex') return { code: 'SUB-022 · KARDEX' }
-  return { code: 'SUB-008 · ARTÍCULOS' }
+const activeTabMeta = computed(() => {
+  if (activeTab.value === 'categorias')
+    return { badge: 'CONFIG • CATEGORÍAS', title: 'Categorías de Inventario' }
+  if (activeTab.value === 'bodegas')
+    return { badge: 'CONFIG • BODEGAS', title: 'Bodegas y Almacenes' }
+  if (activeTab.value === 'servicios')
+    return { badge: 'SUB-009 • SERVICIOS', title: 'Catálogo de Servicios' }
+  if (activeTab.value === 'subcontratacion')
+    return { badge: 'SUB-010 • MANO DE OBRA', title: 'Subcontratación y Mano de Obra' }
+  if (activeTab.value === 'kardex')
+    return { badge: 'SUB-022 • KARDEX', title: 'Kardex y Movimientos' }
+  return { badge: 'SUB-008 • ARTÍCULOS', title: 'Artículos y Productos' }
 })
 
 const createButtonLabel = computed(() => {
@@ -1461,70 +210,84 @@ const createButtonLabel = computed(() => {
 
 const searchPlaceholder = computed(() => {
   if (activeTab.value === 'servicios') return 'Buscar por código SRV, nombre o categoría...'
-  if (activeTab.value === 'subcontratacion') return 'Buscar por código MO, rubro, contratista o especialidad...'
+  if (activeTab.value === 'subcontratacion') return 'Buscar por código MO, rubro o contratista...'
   if (activeTab.value === 'categorias') return 'Buscar categoría por código, nombre o descripción...'
-  if (activeTab.value === 'bodegas') return 'Buscar bodega por código, nombre, responsable o dirección...'
-  if (activeTab.value === 'kardex') return 'Buscar movimiento por código, producto, bodega o doc. origen...'
+  if (activeTab.value === 'bodegas') return 'Buscar bodega por código, nombre o responsable...'
+  if (activeTab.value === 'kardex') return 'Buscar movimiento por código, producto o doc...'
   return 'Buscar por código ART, SKU, nombre o bodega...'
 })
 
-const formatNumber = (val: any) => {
-  const num = Number(val || 0)
-  return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-const formatDateTime = (val?: string) => {
-  if (!val) return '—'
-  try {
-    const d = new Date(val)
-    return isNaN(d.getTime()) ? val : d.toLocaleString()
-  } catch {
-    return val
+const taxSelectOptions = computed(() => {
+  if (taxesList.value.length === 0) {
+    return [
+      { value: 15, label: 'IVA 15% (Gravado)' },
+      { value: 0, label: 'IVA 0% (Tarifa Cero / Exento)' },
+      { value: 5, label: 'IVA 5% (Materiales Construcción)' },
+    ]
   }
-}
-
-const formatMovementReason = (reason?: string) => {
-  switch (reason) {
-    case 'OPENING': return 'Apertura Inicial'
-    case 'PURCHASE': return 'Compra'
-    case 'SALE': return 'Venta / Factura'
-    case 'CUSTOMER_RETURN': return 'Devolución Cliente'
-    case 'SUPPLIER_RETURN': return 'Devolución Proveedor'
-    case 'ADJUSTMENT': return 'Ajuste Físico'
-    case 'TRANSFER': return 'Transferencia'
-    case 'REVERSAL': return 'Reversión'
-    default: return reason || 'Movimiento'
-  }
-}
-
-// KPIs
-const totalInventoryCostValue = computed(() =>
-  itemsList.value.reduce((acc, item) => acc + Number(item.costPrice || 0) * Number(item.stockCurrent || 0), 0)
-)
-const totalInventorySaleValue = computed(() =>
-  itemsList.value.reduce((acc, item) => acc + Number(item.salePrice || 0) * Number(item.stockCurrent || 0), 0)
-)
-const lowStockCount = computed(() =>
-  itemsList.value.filter(i => i.status && Number(i.stockCurrent || 0) <= Number(i.stockMin || 0)).length
-)
-const averageServicePrice = computed(() => {
-  if (!servicesList.value.length) return 0
-  const sum = servicesList.value.reduce((acc, s) => acc + Number(s.salePrice || 0), 0)
-  return sum / servicesList.value.length
-})
-const averageSubcontractCost = computed(() => {
-  if (!subcontractsList.value.length) return 0
-  const sum = subcontractsList.value.reduce((acc, s) => acc + Number(s.unitCost || 0), 0)
-  return sum / subcontractsList.value.length
+  return taxesList.value.map((t) => ({
+    value: Number(t.percentage),
+    label: `${t.description} (${Number(t.percentage)}%)`,
+  }))
 })
 
-// Filtered lists
+const activeCategories = computed(() => categoriesList.value.filter((c) => c.status))
+const productCategories = computed(() =>
+  activeCategories.value.filter(
+    (c) => c.category_type === 'PRODUCT' || c.category_type === 'ALL' || !c.category_type,
+  ),
+)
+const serviceCategories = computed(() =>
+  activeCategories.value.filter(
+    (c) => c.category_type === 'SERVICE' || c.category_type === 'ALL' || !c.category_type,
+  ),
+)
+const laborCategories = computed(() =>
+  activeCategories.value.filter(
+    (c) => c.category_type === 'LABOR' || c.category_type === 'ALL' || !c.category_type,
+  ),
+)
+const activeWarehouses = computed(() => warehousesList.value.filter((w) => w.status))
+
+const productCategoryOptions = computed(() =>
+  productCategories.value.map((c) => ({
+    value: c.id,
+    label: `${c.code ? `[${c.code}] ` : ''}${c.name}`,
+  })),
+)
+const serviceCategoryOptions = computed(() =>
+  serviceCategories.value.map((c) => ({
+    value: c.id,
+    label: `${c.code ? `[${c.code}] ` : ''}${c.name}`,
+  })),
+)
+const laborCategoryOptions = computed(() =>
+  laborCategories.value.map((c) => ({
+    value: c.id,
+    label: `${c.code ? `[${c.code}] ` : ''}${c.name}`,
+  })),
+)
+const warehouseSelectOptions = computed(() =>
+  activeWarehouses.value.map((w) => ({
+    value: w.id,
+    label: `${w.name}${w.isDefault ? ' (Predeterminada)' : ''}`,
+  })),
+)
+const itemSelectOptions = computed(() =>
+  itemsList.value.map((item) => ({
+    value: item.id,
+    label: `${item.code ? `[${item.code}] ` : ''}${item.name}`,
+    sublabel: `Stock: ${item.stockCurrent ?? 0} ${item.unit || 'UND'} | PVP: ${formatMoney(Number(item.salePrice || 0))}`,
+  })),
+)
+
 const filteredItems = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  return itemsList.value.filter(item => {
+  return itemsList.value.filter((item) => {
     if (statusFilter.value === 'ACTIVE' && !item.status) return false
     if (statusFilter.value === 'INACTIVE' && item.status) return false
-    if (statusFilter.value === 'LOW_STOCK' && Number(item.stockCurrent) > Number(item.stockMin)) return false
+    if (statusFilter.value === 'LOW_STOCK' && Number(item.stockCurrent) > Number(item.stockMin))
+      return false
     if (!q) return true
     return (
       item.code?.toLowerCase().includes(q) ||
@@ -1538,7 +301,7 @@ const filteredItems = computed(() => {
 
 const filteredServices = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  return servicesList.value.filter(srv => {
+  return servicesList.value.filter((srv) => {
     if (statusFilter.value === 'ACTIVE' && !srv.status) return false
     if (statusFilter.value === 'INACTIVE' && srv.status) return false
     if (!q) return true
@@ -1553,7 +316,7 @@ const filteredServices = computed(() => {
 
 const filteredSubcontracts = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  return subcontractsList.value.filter(sub => {
+  return subcontractsList.value.filter((sub) => {
     if (statusFilter.value === 'ACTIVE' && !sub.status) return false
     if (statusFilter.value === 'INACTIVE' && sub.status) return false
     if (!q) return true
@@ -1567,82 +330,39 @@ const filteredSubcontracts = computed(() => {
   })
 })
 
-const activeCategories = computed(() => categoriesList.value.filter(c => c.status))
-const productCategories = computed(() =>
-  activeCategories.value.filter(c => c.category_type === 'PRODUCT' || c.category_type === 'ALL' || !c.category_type)
-)
-const serviceCategories = computed(() =>
-  activeCategories.value.filter(c => c.category_type === 'SERVICE' || c.category_type === 'ALL' || !c.category_type)
-)
-const laborCategories = computed(() =>
-  activeCategories.value.filter(c => c.category_type === 'LABOR' || c.category_type === 'ALL' || !c.category_type)
-)
-const activeWarehouses = computed(() => warehousesList.value.filter(w => w.status))
-const defaultWarehouseName = computed(() => warehousesList.value.find(w => w.isDefault)?.name || 'Sin predeterminada')
+const filteredCategories = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return categoriesList.value.filter((cat) => {
+    if (statusFilter.value === 'ACTIVE' && !cat.status) return false
+    if (statusFilter.value === 'INACTIVE' && cat.status) return false
+    if (!q) return true
+    return (
+      cat.code?.toLowerCase().includes(q) ||
+      cat.name?.toLowerCase().includes(q) ||
+      cat.description?.toLowerCase().includes(q)
+    )
+  })
+})
 
-// Opciones Select2 para formularios de Inventario
-const productCategoryOptions = computed(() =>
-  productCategories.value.map((c) => ({
-    value: c.id,
-    label: `${c.code ? `[${c.code}] ` : ''}${c.name}`,
-    sublabel: c.description || undefined
-  }))
-)
-
-const serviceCategoryOptions = computed(() =>
-  serviceCategories.value.map((c) => ({
-    value: c.id,
-    label: `${c.code ? `[${c.code}] ` : ''}${c.name}`,
-    sublabel: c.description || undefined
-  }))
-)
-
-const laborCategoryOptions = computed(() =>
-  laborCategories.value.map((c) => ({
-    value: c.id,
-    label: `${c.code ? `[${c.code}] ` : ''}${c.name}`,
-    sublabel: c.description || undefined
-  }))
-)
-
-const warehouseSelectOptions = computed(() =>
-  activeWarehouses.value.map((w) => ({
-    value: w.id,
-    label: `${w.name}${w.isDefault ? ' ★ (Predeterminada)' : ''}`,
-    sublabel: w.code ? `Código: ${w.code}` : undefined
-  }))
-)
-
-const itemSelectOptions = computed(() =>
-  itemsList.value.map((item) => ({
-    value: item.id,
-    label: `${item.code ? `[${item.code}] ` : ''}${item.name}`,
-    sublabel: `Stock: ${item.stockCurrent ?? 0} ${item.unit || 'UND'} | PVP: $${formatNumber(item.salePrice)}`
-  }))
-)
-
-const fetchItemOptions = async (query: string) => {
-  try {
-    const companyId = getActiveCompanyId()
-    const res: any = await getInventoryItems(companyId)
-    const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []
-    if (list.length > 0) itemsList.value = list
-    const q = query.trim().toLowerCase()
-    return itemsList.value
-      .filter((i) => !q || i.name?.toLowerCase().includes(q) || i.code?.toLowerCase().includes(q))
-      .map((item) => ({
-        value: item.id,
-        label: `${item.code ? `[${item.code}] ` : ''}${item.name}`,
-        sublabel: `Stock: ${item.stockCurrent ?? 0} ${item.unit || 'UND'} | PVP: $${formatNumber(item.salePrice)}`
-      }))
-  } catch (err) {
-    return itemSelectOptions.value
-  }
-}
+const filteredWarehouses = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return warehousesList.value.filter((wh) => {
+    if (statusFilter.value === 'ACTIVE' && !wh.status) return false
+    if (statusFilter.value === 'INACTIVE' && wh.status) return false
+    if (!q) return true
+    return (
+      wh.code?.toLowerCase().includes(q) ||
+      wh.name?.toLowerCase().includes(q) ||
+      wh.address?.toLowerCase().includes(q) ||
+      wh.responsible?.toLowerCase().includes(q) ||
+      wh.phone?.toLowerCase().includes(q)
+    )
+  })
+})
 
 const filteredKardexMovements = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  return kardexMovements.value.filter(m => {
+  return kardexMovements.value.filter((m) => {
     if (kardexProductFilter.value && m.productId !== kardexProductFilter.value) return false
     if (kardexWarehouseFilter.value && m.warehouseId !== kardexWarehouseFilter.value) return false
     if (!q) return true
@@ -1657,53 +377,20 @@ const filteredKardexMovements = computed(() => {
   })
 })
 
-const countItemsByCategory = (cat: InventoryCategory) => {
-  return itemsList.value.filter(item => {
-    if (item.categoryId && item.categoryId === cat.id) return true
-    if (item.category && cat.name && item.category.trim().toLowerCase() === cat.name.trim().toLowerCase()) return true
-    return false
-  }).length
-}
+const countItemsByCategory = (cat: InventoryCategory) =>
+  itemsList.value.filter(
+    (item) =>
+      (item.categoryId && item.categoryId === cat.id) ||
+      (item.category && cat.name && item.category.trim().toLowerCase() === cat.name.trim().toLowerCase()),
+  ).length
 
-const countItemsByWarehouse = (wh: InventoryWarehouse) => {
-  return itemsList.value.filter(item => {
-    if (item.warehouseId && item.warehouseId === wh.id) return true
-    if (item.location && wh.name && item.location.toLowerCase().includes(wh.name.toLowerCase())) return true
-    return false
-  }).length
-}
+const countItemsByWarehouse = (wh: InventoryWarehouse) =>
+  itemsList.value.filter(
+    (item) =>
+      (item.warehouseId && item.warehouseId === wh.id) ||
+      (item.location && wh.name && item.location.toLowerCase().includes(wh.name.toLowerCase())),
+  ).length
 
-const filteredCategories = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
-  return categoriesList.value.filter(cat => {
-    if (statusFilter.value === 'ACTIVE' && !cat.status) return false
-    if (statusFilter.value === 'INACTIVE' && cat.status) return false
-    if (!q) return true
-    return (
-      cat.code?.toLowerCase().includes(q) ||
-      cat.name?.toLowerCase().includes(q) ||
-      cat.description?.toLowerCase().includes(q)
-    )
-  })
-})
-
-const filteredWarehouses = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
-  return warehousesList.value.filter(wh => {
-    if (statusFilter.value === 'ACTIVE' && !wh.status) return false
-    if (statusFilter.value === 'INACTIVE' && wh.status) return false
-    if (!q) return true
-    return (
-      wh.code?.toLowerCase().includes(q) ||
-      wh.name?.toLowerCase().includes(q) ||
-      wh.address?.toLowerCase().includes(q) ||
-      wh.responsible?.toLowerCase().includes(q) ||
-      wh.phone?.toLowerCase().includes(q)
-    )
-  })
-})
-
-// Load All Catalogs
 const loadAllInventory = async () => {
   loading.value = true
   const companyId = getActiveCompanyId()
@@ -1714,7 +401,7 @@ const loadAllInventory = async () => {
       getInventorySubcontracts(companyId),
       getInventoryCategories(companyId),
       getInventoryWarehouses(companyId),
-      getTaxes({ companyId, active: true }).catch(() => [])
+      getTaxes({ companyId, active: true }).catch(() => []),
     ])
     itemsList.value = Array.isArray(items) ? items : []
     servicesList.value = Array.isArray(services) ? services : []
@@ -1722,89 +409,37 @@ const loadAllInventory = async () => {
     categoriesList.value = Array.isArray(categories) ? categories : []
     warehousesList.value = Array.isArray(warehouses) ? warehouses : []
     taxesList.value = Array.isArray(taxes) ? taxes : []
-    loadKardex().catch(() => {})
-  } catch (err: any) {
-    showFeedback(err?.response?.data?.message || 'Error al cargar los catálogos de inventario', 'error')
+    void loadKardex()
+  } catch (err) {
+    showFeedback(getApiMessage(err, 'Error al cargar los catálogos de inventario'), 'error')
   } finally {
     loading.value = false
   }
 }
 
-// ==========================================
-// CONTROL DE FORMULARIOS / MODALES
-// ==========================================
-const showItemModal = ref(false)
-const showServiceModal = ref(false)
-const showSubcontractModal = ref(false)
-const showCategoryModal = ref(false)
-const showWarehouseModal = ref(false)
-const showTransferModal = ref(false)
-const showAdjustmentModal = ref(false)
-const isReadOnly = ref(false)
-
-const closeAllInventoryModals = () => {
-  isReadOnly.value = false
-  showItemModal.value = false
-  showServiceModal.value = false
-  showSubcontractModal.value = false
-  showCategoryModal.value = false
-  showWarehouseModal.value = false
-  showTransferModal.value = false
-  showAdjustmentModal.value = false
-}
-
-// Mientras un formulario de registro/edición está abierto se muestra como página y se oculta el listado
-const isFormOpen = computed(() =>
-  showItemModal.value ||
-  showServiceModal.value ||
-  showSubcontractModal.value ||
-  showCategoryModal.value ||
-  showWarehouseModal.value ||
-  showTransferModal.value ||
-  showAdjustmentModal.value
-)
-
-watch(isFormOpen, async (open) => {
-  if (open) {
-    await nextTick()
-    document.querySelector('.form-page')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
-  }
-})
-
-// ==========================================
-// 1. CRUD ARTÍCULOS
-// ==========================================
+// 1. Items
 const editingItemId = ref<number | null>(null)
-const itemForm = ref({
+const itemForm = ref<InventoryItemForm>({
   code: '',
   sku: '',
   name: '',
-  categoryId: null as number | null,
+  categoryId: null,
   category: '',
-  warehouseId: null as number | null,
+  warehouseId: null,
   unit: 'UND',
   costPrice: 0,
   salePrice: 0,
-  taxRate: 15,
+  taxRate: DEFAULT_TAX_RATE,
   stockCurrent: 0,
   stockMin: 5,
   location: '',
   description: '',
-  status: true
+  status: true,
 })
 
 const onCategorySelect = () => {
-  const found = categoriesList.value.find(c => c.id === itemForm.value.categoryId)
-  if (found) {
-    itemForm.value.category = found.name
-  }
-}
-
-const onWarehouseSelect = () => {
-  const found = warehousesList.value.find(w => w.id === itemForm.value.warehouseId)
-  if (found && !itemForm.value.location) {
-    itemForm.value.location = found.name
-  }
+  const found = categoriesList.value.find((c) => c.id === itemForm.value.categoryId)
+  if (found) itemForm.value.category = found.name
 }
 
 const openCreateItem = () => {
@@ -1821,12 +456,12 @@ const openCreateItem = () => {
     unit: 'UND',
     costPrice: 0,
     salePrice: 0,
-    taxRate: 15,
+    taxRate: DEFAULT_TAX_RATE,
     stockCurrent: 0,
     stockMin: 0,
     location: '',
     description: '',
-    status: true
+    status: true,
   }
   showItemModal.value = true
 }
@@ -1834,27 +469,27 @@ const openCreateItem = () => {
 const openEditItem = (item: InventoryArticle) => {
   isReadOnly.value = false
   editingItemId.value = item.id
-  const catMatch = categoriesList.value.find(c =>
-    (item.categoryId && c.id === item.categoryId) ||
-    (item.category && c.name.toLowerCase() === item.category.toLowerCase())
+  const catMatch = categoriesList.value.find(
+    (c) =>
+      (item.categoryId && c.id === item.categoryId) ||
+      (item.category && c.name.toLowerCase() === item.category.toLowerCase()),
   )
-
   itemForm.value = {
     code: item.code || '',
     sku: item.sku || '',
     name: item.name || '',
-    categoryId: catMatch ? catMatch.id : (item.categoryId || null),
+    categoryId: catMatch ? catMatch.id : item.categoryId || null,
     category: item.category || catMatch?.name || '',
     warehouseId: null,
     unit: item.unit || 'UND',
     costPrice: Number(item.costPrice || 0),
     salePrice: Number(item.salePrice || 0),
-    taxRate: Number(item.taxRate ?? 15),
+    taxRate: Number(item.taxRate ?? DEFAULT_TAX_RATE),
     stockCurrent: Number(item.stockCurrent || 0),
     stockMin: Number(item.stockMin || 0),
     location: '',
     description: item.description || '',
-    status: Boolean(item.status)
+    status: Boolean(item.status),
   }
   showItemModal.value = true
 }
@@ -1870,15 +505,13 @@ const saveItemForm = async () => {
     showFeedback('Debe seleccionar obligatoriamente una categoría para el producto', 'error')
     return
   }
-  const matchedCat = categoriesList.value.find(c => c.id === itemForm.value.categoryId)
-  if (matchedCat) {
-    itemForm.value.category = matchedCat.name
-  }
+  const matchedCat = categoriesList.value.find((c) => c.id === itemForm.value.categoryId)
+  if (matchedCat) itemForm.value.category = matchedCat.name
 
   saving.value = true
   const companyId = getActiveCompanyId()
   try {
-    const payload: any = {
+    const payload = {
       name: itemForm.value.name.trim(),
       code: itemForm.value.code?.trim() || undefined,
       sku: itemForm.value.sku?.trim() || '',
@@ -1892,28 +525,27 @@ const saveItemForm = async () => {
       cost_price: Number(itemForm.value.costPrice || 0),
       salePrice: Number(itemForm.value.salePrice || 0),
       sale_price: Number(itemForm.value.salePrice || 0),
-      taxRate: Number(itemForm.value.taxRate ?? 15),
-      tax_rate: Number(itemForm.value.taxRate ?? 15),
+      taxRate: Number(itemForm.value.taxRate ?? DEFAULT_TAX_RATE),
+      tax_rate: Number(itemForm.value.taxRate ?? DEFAULT_TAX_RATE),
       stockMin: Number(itemForm.value.stockMin || 0),
       stock_min: Number(itemForm.value.stockMin || 0),
       description: itemForm.value.description?.trim() || '',
       status: Boolean(itemForm.value.status),
-      enabled: Boolean(itemForm.value.status)
+      enabled: Boolean(itemForm.value.status),
     }
     if (editingItemId.value) {
       await updateInventoryItem(editingItemId.value, payload)
       showFeedback('Artículo actualizado correctamente')
     } else {
       await createInventoryItem(payload)
-      showFeedback('Artículo registrado con éxito. Recuerde ingresar existencias mediante Compra, Transferencia o Ajuste')
+      showFeedback(
+        'Artículo registrado con éxito. Recuerde ingresar existencias mediante Compra, Transferencia o Ajuste',
+      )
     }
     showItemModal.value = false
     await loadAllInventory()
-  } catch (err: any) {
-    const msg = Array.isArray(err?.response?.data?.message)
-      ? err.response.data.message.join(', ')
-      : err?.response?.data?.message || 'Error al guardar el artículo'
-    showFeedback(msg, 'error')
+  } catch (err) {
+    showFeedback(getApiMessage(err, 'Error al guardar el artículo'), 'error')
   } finally {
     saving.value = false
   }
@@ -1928,29 +560,25 @@ const toggleItemStatus = async (item: InventoryArticle) => {
   }
 }
 
-// ==========================================
-// 2. CRUD SERVICIOS
-// ==========================================
+// 2. Services
 const editingServiceId = ref<number | null>(null)
-const serviceForm = ref({
+const serviceForm = ref<InventoryServiceForm>({
   code: '',
   name: '',
-  categoryId: null as number | null,
+  categoryId: null,
   category: '',
   unit: 'SERV',
   costPrice: 0,
   salePrice: 0,
-  taxRate: 15,
+  taxRate: DEFAULT_TAX_RATE,
   estimatedDuration: 'Según alcance',
   description: '',
-  status: true
+  status: true,
 })
 
 const onServiceCategorySelect = () => {
-  const found = categoriesList.value.find(c => c.id === serviceForm.value.categoryId)
-  if (found) {
-    serviceForm.value.category = found.name
-  }
+  const found = categoriesList.value.find((c) => c.id === serviceForm.value.categoryId)
+  if (found) serviceForm.value.category = found.name
 }
 
 const openCreateService = () => {
@@ -1965,10 +593,10 @@ const openCreateService = () => {
     unit: 'SERV',
     costPrice: 0,
     salePrice: 0,
-    taxRate: 15,
+    taxRate: DEFAULT_TAX_RATE,
     estimatedDuration: 'Según alcance',
     description: '',
-    status: true
+    status: true,
   }
   showServiceModal.value = true
 }
@@ -1976,21 +604,24 @@ const openCreateService = () => {
 const openEditService = (srv: InventoryServiceItem) => {
   isReadOnly.value = false
   editingServiceId.value = srv.id
-  const catMatch = categoriesList.value.find(c =>
-    (c.id === (srv as any).categoryId) || (srv.category && c.name.toLowerCase() === srv.category.toLowerCase())
+  const srvWithCat = srv as InventoryServiceItem & { categoryId?: number }
+  const catMatch = categoriesList.value.find(
+    (c) =>
+      c.id === srvWithCat.categoryId ||
+      (srv.category && c.name.toLowerCase() === srv.category.toLowerCase()),
   )
   serviceForm.value = {
     code: srv.code || '',
     name: srv.name || '',
-    categoryId: catMatch ? catMatch.id : ((srv as any).categoryId || null),
+    categoryId: catMatch ? catMatch.id : srvWithCat.categoryId || null,
     category: srv.category || catMatch?.name || '',
     unit: srv.unit || 'SERV',
     costPrice: Number(srv.costPrice || 0),
     salePrice: Number(srv.salePrice || 0),
-    taxRate: Number(srv.taxRate ?? 15),
+    taxRate: Number(srv.taxRate ?? DEFAULT_TAX_RATE),
     estimatedDuration: srv.estimatedDuration || '',
     description: srv.description || '',
-    status: Boolean(srv.status)
+    status: Boolean(srv.status),
   }
   showServiceModal.value = true
 }
@@ -2006,19 +637,17 @@ const saveServiceForm = async () => {
     showFeedback('Debe seleccionar obligatoriamente una categoría para el servicio', 'error')
     return
   }
-  const matched = categoriesList.value.find(c => c.id === serviceForm.value.categoryId)
+  const matched = categoriesList.value.find((c) => c.id === serviceForm.value.categoryId)
   if (matched) serviceForm.value.category = matched.name
 
   saving.value = true
   const companyId = getActiveCompanyId()
   try {
-    // tab_inventory_service solo guarda el nombre de la categoría (category):
-    // categoryId es un dato del formulario y el backend lo rechaza (400) si se envía.
     const { categoryId: _categoryId, ...serviceFields } = serviceForm.value
     const payload = {
       ...serviceFields,
       companyId,
-      category: serviceForm.value.category
+      category: serviceForm.value.category,
     }
     if (editingServiceId.value) {
       await updateInventoryService(editingServiceId.value, payload)
@@ -2029,8 +658,8 @@ const saveServiceForm = async () => {
     }
     showServiceModal.value = false
     await loadAllInventory()
-  } catch (err: any) {
-    showFeedback(err?.response?.data?.message || 'Error al guardar el servicio', 'error')
+  } catch (err) {
+    showFeedback(getApiMessage(err, 'Error al guardar el servicio'), 'error')
   } finally {
     saving.value = false
   }
@@ -2045,14 +674,12 @@ const toggleServiceStatus = async (srv: InventoryServiceItem) => {
   }
 }
 
-// ==========================================
-// 3. CRUD SUBCONTRATACIÓN / MANO DE OBRA
-// ==========================================
+// 3. Subcontracts
 const editingSubcontractId = ref<number | null>(null)
-const subcontractForm = ref({
+const subcontractForm = ref<InventorySubcontractForm>({
   code: '',
   name: '',
-  categoryId: null as number | null,
+  categoryId: null,
   specialty: 'Ingeniería / Técnico',
   contractorName: '',
   contractorTaxId: '',
@@ -2060,16 +687,14 @@ const subcontractForm = ref({
   unitCost: 0,
   suggestedPrice: 0,
   includesMaterials: false,
-  taxRate: 15,
+  taxRate: DEFAULT_TAX_RATE,
   description: '',
-  status: true
+  status: true,
 })
 
 const onSubcontractCategorySelect = () => {
-  const found = categoriesList.value.find(c => c.id === subcontractForm.value.categoryId)
-  if (found) {
-    subcontractForm.value.specialty = found.name
-  }
+  const found = categoriesList.value.find((c) => c.id === subcontractForm.value.categoryId)
+  if (found) subcontractForm.value.specialty = found.name
 }
 
 const openCreateSubcontract = () => {
@@ -2087,9 +712,9 @@ const openCreateSubcontract = () => {
     unitCost: 0,
     suggestedPrice: 0,
     includesMaterials: false,
-    taxRate: 15,
+    taxRate: DEFAULT_TAX_RATE,
     description: '',
-    status: true
+    status: true,
   }
   showSubcontractModal.value = true
 }
@@ -2100,8 +725,10 @@ const openEditSubcontract = (sub: InventorySubcontractItem) => {
   subcontractForm.value = {
     code: sub.code || '',
     name: sub.name || '',
-    // El rubro no guarda categoría: se preselecciona la que coincide con su especialidad.
-    categoryId: laborCategories.value.find(c => sub.specialty && c.name.toLowerCase() === sub.specialty.toLowerCase())?.id ?? null,
+    categoryId:
+      laborCategories.value.find(
+        (c) => sub.specialty && c.name.toLowerCase() === sub.specialty.toLowerCase(),
+      )?.id ?? null,
     specialty: sub.specialty || 'General',
     contractorName: sub.contractorName || '',
     contractorTaxId: sub.contractorTaxId || '',
@@ -2109,9 +736,9 @@ const openEditSubcontract = (sub: InventorySubcontractItem) => {
     unitCost: Number(sub.unitCost || 0),
     suggestedPrice: Number(sub.suggestedPrice || 0),
     includesMaterials: Boolean(sub.includesMaterials),
-    taxRate: Number(sub.taxRate ?? 15),
+    taxRate: Number(sub.taxRate ?? DEFAULT_TAX_RATE),
     description: sub.description || '',
-    status: Boolean(sub.status)
+    status: Boolean(sub.status),
   }
   showSubcontractModal.value = true
 }
@@ -2126,11 +753,12 @@ const saveSubcontractForm = async () => {
   saving.value = true
   const companyId = getActiveCompanyId()
   try {
-    // tab_inventory_subcontract no tiene categoría (la elegida ya quedó copiada en
-    // specialty): categoryId no se envía porque el backend lo rechaza (400).
     const { categoryId: _categoryId, ...subcontractFields } = subcontractForm.value
     if (editingSubcontractId.value) {
-      await updateInventorySubcontract(editingSubcontractId.value, { ...subcontractFields, companyId })
+      await updateInventorySubcontract(editingSubcontractId.value, {
+        ...subcontractFields,
+        companyId,
+      })
       showFeedback('Rubro de subcontratación / mano de obra actualizado')
     } else {
       await createInventorySubcontract({ ...subcontractFields, companyId })
@@ -2138,8 +766,8 @@ const saveSubcontractForm = async () => {
     }
     showSubcontractModal.value = false
     await loadAllInventory()
-  } catch (err: any) {
-    showFeedback(err?.response?.data?.message || 'Error al guardar el rubro de mano de obra', 'error')
+  } catch (err) {
+    showFeedback(getApiMessage(err, 'Error al guardar el rubro de mano de obra'), 'error')
   } finally {
     saving.value = false
   }
@@ -2147,39 +775,38 @@ const saveSubcontractForm = async () => {
 
 const toggleSubcontractStatus = async (sub: InventorySubcontractItem) => {
   try {
-    await updateInventorySubcontract(sub.id, { companyId: getActiveCompanyId(), status: !sub.status })
+    await updateInventorySubcontract(sub.id, {
+      companyId: getActiveCompanyId(),
+      status: !sub.status,
+    })
     sub.status = !sub.status
   } catch {
     showFeedback('No se pudo cambiar el estado del rubro', 'error')
   }
 }
 
-// ==========================================
-// 4. CRUD CATEGORÍAS
-// ==========================================
+// 4. Categories
 const editingCategoryId = ref<number | null>(null)
-const categoryForm = ref({
+const categoryForm = ref<InventoryCategoryForm>({
   code: '',
   name: '',
   description: '',
-  category_type: 'PRODUCT' as 'PRODUCT' | 'SERVICE' | 'LABOR' | 'ALL',
-  status: true
+  category_type: 'PRODUCT',
+  status: true,
 })
 
-const openCreateCategory = (initialType?: 'PRODUCT' | 'SERVICE' | 'LABOR' | 'ALL') => {
+const openCreateCategory = () => {
   isReadOnly.value = false
   editingCategoryId.value = null
-  let defaultType: 'PRODUCT' | 'SERVICE' | 'LABOR' | 'ALL' = initialType || 'PRODUCT'
-  if (!initialType) {
-    if (activeTab.value === 'servicios') defaultType = 'SERVICE'
-    else if (activeTab.value === 'subcontratacion') defaultType = 'LABOR'
-  }
+  let defaultType: 'PRODUCT' | 'SERVICE' | 'LABOR' | 'ALL' = 'PRODUCT'
+  if (activeTab.value === 'servicios') defaultType = 'SERVICE'
+  else if (activeTab.value === 'subcontratacion') defaultType = 'LABOR'
   categoryForm.value = {
     code: '',
     name: '',
     description: '',
     category_type: defaultType,
-    status: true
+    status: true,
   }
   showCategoryModal.value = true
 }
@@ -2191,8 +818,8 @@ const openEditCategory = (cat: InventoryCategory) => {
     code: cat.code || '',
     name: cat.name || '',
     description: cat.description || '',
-    category_type: (cat.category_type as any) || 'PRODUCT',
-    status: Boolean(cat.status)
+    category_type: (cat.category_type as InventoryCategoryForm['category_type']) || 'PRODUCT',
+    status: Boolean(cat.status),
   }
   showCategoryModal.value = true
 }
@@ -2212,14 +839,14 @@ const saveCategoryForm = async () => {
   const companyId = getActiveCompanyId()
   try {
     const isActive = editingCategoryId.value ? Boolean(categoryForm.value.status) : true
-    const payload: any = {
+    const payload = {
       name: categoryForm.value.name.trim(),
       description: categoryForm.value.description?.trim() || '',
       category_type: categoryForm.value.category_type || 'PRODUCT',
       enabled: isActive,
       status: isActive,
       ind_active: isActive,
-      companyId
+      companyId,
     }
     if (editingCategoryId.value) {
       await updateInventoryCategory(editingCategoryId.value, payload)
@@ -2230,11 +857,8 @@ const saveCategoryForm = async () => {
     }
     showCategoryModal.value = false
     await loadAllInventory()
-  } catch (err: any) {
-    const msg = Array.isArray(err?.response?.data?.message)
-      ? err.response.data.message.join(', ')
-      : err?.response?.data?.message || 'Error al guardar la categoría'
-    showFeedback(msg, 'error')
+  } catch (err) {
+    showFeedback(getApiMessage(err, 'Error al guardar la categoría'), 'error')
   } finally {
     saving.value = false
   }
@@ -2247,7 +871,7 @@ const toggleCategoryStatus = async (cat: InventoryCategory) => {
       companyId: getActiveCompanyId(),
       enabled: newStatus,
       status: newStatus,
-      ind_active: newStatus
+      ind_active: newStatus,
     })
     cat.status = newStatus
     showFeedback(`Categoría "${cat.name}" ahora está ${cat.status ? 'activa' : 'inactiva'}`)
@@ -2256,18 +880,16 @@ const toggleCategoryStatus = async (cat: InventoryCategory) => {
   }
 }
 
-// ==========================================
-// 5. CRUD BODEGAS
-// ==========================================
+// 5. Warehouses
 const editingWarehouseId = ref<number | null>(null)
-const warehouseForm = ref({
+const warehouseForm = ref<InventoryWarehouseForm>({
   code: '',
   name: '',
   address: '',
   responsible: '',
   phone: '',
   isDefault: false,
-  status: true
+  status: true,
 })
 
 const openCreateWarehouse = () => {
@@ -2280,7 +902,7 @@ const openCreateWarehouse = () => {
     responsible: '',
     phone: '',
     isDefault: warehousesList.value.length === 0,
-    status: true
+    status: true,
   }
   showWarehouseModal.value = true
 }
@@ -2295,7 +917,7 @@ const openEditWarehouse = (wh: InventoryWarehouse) => {
     responsible: wh.responsible || '',
     phone: wh.phone || '',
     isDefault: Boolean(wh.isDefault),
-    status: Boolean(wh.status)
+    status: Boolean(wh.status),
   }
   showWarehouseModal.value = true
 }
@@ -2325,7 +947,7 @@ const saveWarehouseForm = async () => {
       enabled: Boolean(warehouseForm.value.status),
       status: Boolean(warehouseForm.value.status),
       ind_active: Boolean(warehouseForm.value.status),
-      companyId
+      companyId,
     }
     if (editingWarehouseId.value) {
       await updateInventoryWarehouse(editingWarehouseId.value, payload)
@@ -2336,11 +958,8 @@ const saveWarehouseForm = async () => {
     }
     showWarehouseModal.value = false
     await loadAllInventory()
-  } catch (err: any) {
-    const msg = Array.isArray(err?.response?.data?.message)
-      ? err.response.data.message.join(', ')
-      : err?.response?.data?.message || 'Error al guardar la bodega'
-    showFeedback(msg, 'error')
+  } catch (err) {
+    showFeedback(getApiMessage(err, 'Error al guardar la bodega'), 'error')
   } finally {
     saving.value = false
   }
@@ -2353,7 +972,7 @@ const toggleWarehouseStatus = async (wh: InventoryWarehouse) => {
       companyId: getActiveCompanyId(),
       enabled: newStatus,
       status: newStatus,
-      ind_active: newStatus
+      ind_active: newStatus,
     })
     wh.status = newStatus
     showFeedback(`Bodega "${wh.name}" ahora está ${wh.status ? 'habilitada' : 'inactiva'}`)
@@ -2362,23 +981,20 @@ const toggleWarehouseStatus = async (wh: InventoryWarehouse) => {
   }
 }
 
-// ==========================================
-// 6. KARDEX, TRANSFERENCIAS Y AJUSTES
-// ==========================================
+// 6. Kardex, Transfers & Adjustments
 const viewItemKardex = (item: InventoryArticle) => {
   kardexProductFilter.value = item.id
   kardexWarehouseFilter.value = 0
   switchTab('kardex')
-  loadKardex()
+  void loadKardex()
 }
 
-// Transferencias
-const transferForm = ref({
-  product_id: null as number | null,
-  from_warehouse_id: null as number | null,
-  to_warehouse_id: null as number | null,
+const transferForm = ref<InventoryTransferForm>({
+  product_id: null,
+  from_warehouse_id: null,
+  to_warehouse_id: null,
   quantity: 1,
-  notes: ''
+  notes: '',
 })
 
 const openCreateTransfer = () => {
@@ -2390,7 +1006,7 @@ const openCreateTransfer = () => {
     from_warehouse_id: wh1 ? wh1.id : null,
     to_warehouse_id: wh2 ? wh2.id : null,
     quantity: 1,
-    notes: ''
+    notes: '',
   }
   showTransferModal.value = true
 }
@@ -2421,33 +1037,30 @@ const saveTransferForm = async () => {
       from_warehouse_id: transferForm.value.from_warehouse_id,
       to_warehouse_id: transferForm.value.to_warehouse_id,
       quantity: Number(transferForm.value.quantity),
-      notes: transferForm.value.notes
+      notes: transferForm.value.notes,
     })
     showFeedback('Transferencia registrada exitosamente')
     showTransferModal.value = false
     await loadAllInventory()
     await loadKardex()
-  } catch (err: any) {
-    showFeedback(err?.response?.data?.message || 'Error al procesar la transferencia', 'error')
+  } catch (err) {
+    showFeedback(getApiMessage(err, 'Error al procesar la transferencia'), 'error')
   } finally {
     saving.value = false
   }
 }
 
-// Ajustes físicos de stock
-const adjustmentForm = ref({
-  product_id: null as number | null,
-  warehouse_id: null as number | null,
+const adjustmentForm = ref<InventoryAdjustmentForm>({
+  product_id: null,
+  warehouse_id: null,
   new_stock: 0,
-  unit_cost: null as number | null | '',
-  reason: 'COUNT_CORRECTION'
+  unit_cost: null,
+  reason: 'COUNT_CORRECTION',
 })
 
-// El backend ajusta el saldo de UNA bodega, así que el "nuevo stock" se precarga con
-// el saldo de la bodega elegida (no con el total del producto). adjustmentStockKey
-// recuerda para qué producto/bodega se cargó; sin esa carga no se permite guardar.
 const adjustmentStockKey = ref('')
-const currentAdjustmentKey = () => `${adjustmentForm.value.product_id ?? ''}:${adjustmentForm.value.warehouse_id ?? ''}`
+const currentAdjustmentKey = () =>
+  `${adjustmentForm.value.product_id ?? ''}:${adjustmentForm.value.warehouse_id ?? ''}`
 
 const loadAdjustmentWarehouseStock = async () => {
   const { product_id, warehouse_id } = adjustmentForm.value
@@ -2457,7 +1070,9 @@ const loadAdjustmentWarehouseStock = async () => {
   try {
     const rows = await getWarehouseStock(warehouse_id, getActiveCompanyId(), product_id)
     if (key !== currentAdjustmentKey()) return
-    const row = Array.isArray(rows) ? rows.find((r: any) => Number(r.productId) === Number(product_id)) : null
+    const row = Array.isArray(rows)
+      ? rows.find((r: { productId?: number; stock?: number }) => Number(r.productId) === Number(product_id))
+      : null
     adjustmentForm.value.new_stock = Number(row?.stock || 0)
     adjustmentStockKey.value = key
   } catch {
@@ -2469,26 +1084,26 @@ const loadAdjustmentWarehouseStock = async () => {
 watch(
   () => [adjustmentForm.value.product_id, adjustmentForm.value.warehouse_id],
   () => {
-    if (showAdjustmentModal.value) loadAdjustmentWarehouseStock()
-  }
+    if (showAdjustmentModal.value) void loadAdjustmentWarehouseStock()
+  },
 )
 
 const openCreateAdjustment = () => {
   const p = itemsList.value[0] || null
-  const wh = activeWarehouses.value.find(w => w.isDefault) || activeWarehouses.value[0] || null
+  const wh = activeWarehouses.value.find((w) => w.isDefault) || activeWarehouses.value[0] || null
   adjustmentForm.value = {
     product_id: p ? p.id : null,
     warehouse_id: wh ? wh.id : null,
     new_stock: 0,
     unit_cost: p && Number(p.costPrice) > 0 ? Number(p.costPrice) : null,
-    reason: 'COUNT_CORRECTION'
+    reason: 'COUNT_CORRECTION',
   }
   showAdjustmentModal.value = true
-  loadAdjustmentWarehouseStock()
+  void loadAdjustmentWarehouseStock()
 }
 
 const onAdjustmentProductChange = () => {
-  const p = itemsList.value.find(i => i.id === adjustmentForm.value.product_id)
+  const p = itemsList.value.find((i) => i.id === adjustmentForm.value.product_id)
   if (p) {
     adjustmentForm.value.unit_cost = Number(p.costPrice) > 0 ? Number(p.costPrice) : null
   }
@@ -2508,7 +1123,10 @@ const saveAdjustmentForm = async () => {
     return
   }
   if (adjustmentStockKey.value !== currentAdjustmentKey()) {
-    showFeedback('Aún no se cargó el stock de la bodega seleccionada. Vuelva a elegir la bodega e intente de nuevo.', 'error')
+    showFeedback(
+      'Aún no se cargó el stock de la bodega seleccionada. Vuelva a elegir la bodega e intente de nuevo.',
+      'error',
+    )
     return
   }
 
@@ -2519,74 +1137,130 @@ const saveAdjustmentForm = async () => {
       product_id: adjustmentForm.value.product_id,
       warehouse_id: adjustmentForm.value.warehouse_id,
       new_stock: Number(adjustmentForm.value.new_stock),
-      // Costo vacío = no se envía: el backend usa entonces el costo promedio de la
-      // bodega. Enviarlo como 0 diluiría ese costo promedio.
       ...(adjustmentForm.value.unit_cost === '' || adjustmentForm.value.unit_cost === null
         ? {}
         : { unit_cost: Number(adjustmentForm.value.unit_cost) }),
-      reason: adjustmentForm.value.reason
+      reason: adjustmentForm.value.reason,
     })
     showFeedback('Ajuste de inventario registrado con éxito')
     showAdjustmentModal.value = false
     await loadAllInventory()
     await loadKardex()
-  } catch (err: any) {
-    showFeedback(err?.response?.data?.message || 'Error al registrar el ajuste de stock', 'error')
+  } catch (err) {
+    showFeedback(getApiMessage(err, 'Error al registrar el ajuste de stock'), 'error')
   } finally {
     saving.value = false
   }
 }
 
-// ==========================================
-// DISPATCHER BOTÓN CREAR Y ELIMINAR
-// ==========================================
 const openCreateModal = () => {
-  if (activeTab.value === 'servicios') {
-    openCreateService()
-  } else if (activeTab.value === 'subcontratacion') {
-    openCreateSubcontract()
-  } else if (activeTab.value === 'categorias') {
-    openCreateCategory()
-  } else if (activeTab.value === 'bodegas') {
-    openCreateWarehouse()
-  } else if (activeTab.value === 'kardex') {
-    openCreateAdjustment()
-  } else {
-    openCreateItem()
-  }
+  if (activeTab.value === 'servicios') openCreateService()
+  else if (activeTab.value === 'subcontratacion') openCreateSubcontract()
+  else if (activeTab.value === 'categorias') openCreateCategory()
+  else if (activeTab.value === 'bodegas') openCreateWarehouse()
+  else if (activeTab.value === 'kardex') openCreateAdjustment()
+  else openCreateItem()
 }
 
-const deletingId = ref<number | null>(null)
+const askDelete = (tab: InventoryTab, record: { id: number; name: string; code: string }) => {
+  pendingDelete.value = { tab, id: record.id, name: record.name, code: record.code }
+  deleteDialogOpen.value = true
+}
 
-const confirmDelete = async (tab: InventoryTab, record: any) => {
+const confirmDelete = async () => {
+  if (!pendingDelete.value) return
+  deleting.value = true
   const companyId = getActiveCompanyId()
-  if (!window.confirm(`¿Estás seguro de eliminar "${record.name}" (${record.code})?`)) return
-  deletingId.value = record.id
+  const { tab, id, code } = pendingDelete.value
   try {
-    if (tab === 'articulos') {
-      await deleteInventoryItem(record.id, companyId)
-    } else if (tab === 'servicios') {
-      await deleteInventoryService(record.id, companyId)
-    } else if (tab === 'subcontratacion') {
-      await deleteInventorySubcontract(record.id, companyId)
-    } else if (tab === 'categorias') {
-      await deleteInventoryCategory(record.id, companyId)
-    } else if (tab === 'bodegas') {
-      await deleteInventoryWarehouse(record.id, companyId)
-    }
-    showFeedback(`Registro ${record.code} eliminado correctamente`)
+    if (tab === 'articulos') await deleteInventoryItem(id, companyId)
+    else if (tab === 'servicios') await deleteInventoryService(id, companyId)
+    else if (tab === 'subcontratacion') await deleteInventorySubcontract(id, companyId)
+    else if (tab === 'categorias') await deleteInventoryCategory(id, companyId)
+    else if (tab === 'bodegas') await deleteInventoryWarehouse(id, companyId)
+    showFeedback(`Registro ${code} eliminado correctamente`)
+    deleteDialogOpen.value = false
+    pendingDelete.value = null
     await loadAllInventory()
     if (activeTab.value === 'kardex') await loadKardex()
-  } catch (err: any) {
-    showFeedback(err?.response?.data?.message || 'No se pudo eliminar el registro', 'error')
+  } catch (err) {
+    showFeedback(getApiMessage(err, 'No se pudo eliminar el registro'), 'error')
   } finally {
-    deletingId.value = null
+    deleting.value = false
   }
 }
+
+const hasActiveFilters = computed(
+  () =>
+    Boolean(searchQuery.value) ||
+    (activeTab.value !== 'kardex' && statusFilter.value !== 'ALL') ||
+    (activeTab.value === 'kardex' && (kardexProductFilter.value > 0 || kardexWarehouseFilter.value > 0)),
+)
+
+const clearFilters = () => {
+  searchQuery.value = ''
+  statusFilter.value = 'ALL'
+  kardexProductFilter.value = 0
+  kardexWarehouseFilter.value = 0
+  void loadAllInventory()
+}
+
+const currentPage = ref(1)
+const pageSize = 10
+
+const statusFilterOptions = computed(() => {
+  const opts = [
+    { value: 'ALL', label: 'Estado: Todos' },
+    { value: 'ACTIVE', label: 'Activo' },
+    { value: 'INACTIVE', label: 'Inactivo' },
+  ]
+  if (activeTab.value === 'articulos') {
+    opts.push({ value: 'LOW_STOCK', label: 'Stock Bajo' })
+  }
+  return opts
+})
+
+const kardexProductOptions = computed(() => [
+  { value: 0, label: 'Producto: Todos' },
+  ...itemsList.value.map((it) => ({
+    value: it.id,
+    label: `${it.code ? `[${it.code}] ` : ''}${it.name}`,
+  })),
+])
+
+const kardexWarehouseOptions = computed(() => [
+  { value: 0, label: 'Bodega: Todas' },
+  ...activeWarehouses.value.map((wh) => ({ value: wh.id, label: wh.name })),
+])
+
+const activeTotalItems = computed(() => {
+  if (activeTab.value === 'articulos') return filteredItems.value.length
+  if (activeTab.value === 'servicios') return filteredServices.value.length
+  if (activeTab.value === 'subcontratacion') return filteredSubcontracts.value.length
+  if (activeTab.value === 'categorias') return filteredCategories.value.length
+  if (activeTab.value === 'bodegas') return filteredWarehouses.value.length
+  return filteredKardexMovements.value.length
+})
+
+const paginateList = <T>(list: T[]): T[] => {
+  const start = (currentPage.value - 1) * pageSize
+  return list.slice(start, start + pageSize)
+}
+
+const paginatedItems = computed(() => paginateList(filteredItems.value))
+const paginatedServices = computed(() => paginateList(filteredServices.value))
+const paginatedSubcontracts = computed(() => paginateList(filteredSubcontracts.value))
+const paginatedCategories = computed(() => paginateList(filteredCategories.value))
+const paginatedWarehouses = computed(() => paginateList(filteredWarehouses.value))
+const paginatedKardexMovements = computed(() => paginateList(filteredKardexMovements.value))
+
+watch([activeTab, searchQuery, statusFilter, kardexProductFilter, kardexWarehouseFilter], () => {
+  currentPage.value = 1
+})
 
 onMounted(() => {
   syncTabFromRoute()
-  loadAllInventory()
+  void loadAllInventory()
   window.addEventListener('deskounta:reset-view', closeAllInventoryModals)
 })
 
@@ -2595,348 +1269,213 @@ onUnmounted(() => {
 })
 </script>
 
-<style scoped>
-.inventory-page {
-  width: 100%;
-  color: var(--text-secondary);
-}
+<template>
+  <div class="flex flex-1 flex-col space-y-6">
+    <template v-if="!isFormOpen">
+      <Card padding="none" class="flex flex-1 flex-col overflow-hidden">
+        <div class="px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
+          <PageHeader
+            :title="activeTabMeta.title"
+            subtitle="Control de catálogo, existencias y almacenes de la empresa"
+          >
+            <template #actions>
+              <template v-if="activeTab === 'kardex'">
+                <Button type="button" variant="outline" @click="openCreateTransfer">
+                  <ArrowLeftRight class="h-4 w-4" />
+                  Transferencia
+                </Button>
+                <Button type="button" variant="primary" @click="openCreateAdjustment">
+                  <SlidersHorizontal class="h-4 w-4" />
+                  Ajuste de Stock
+                </Button>
+              </template>
+              <Button v-else type="button" variant="primary" @click="openCreateModal">
+                <Plus class="h-4 w-4" />
+                {{ createButtonLabel }}
+              </Button>
+            </template>
+          </PageHeader>
+        </div>
 
-.mod-code-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  border: none;
-}
+        <div class="flex flex-wrap items-center gap-3 px-5 pb-4 sm:px-6">
+          <div class="relative min-w-[220px] flex-1">
+            <Search
+              class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+            />
+            <Input
+              v-model="searchQuery"
+              :placeholder="searchPlaceholder"
+              class="pl-9"
+              @keyup.enter="loadAllInventory"
+            />
+          </div>
 
-.mod-code-badge.srv {
-  background: var(--color-indigo-bg);
-  color: var(--color-indigo);
-  border-color: var(--color-indigo-border);
-}
+          <div v-if="activeTab !== 'kardex'" class="w-full sm:w-48">
+            <SearchableSelect
+              v-model="statusFilter"
+              :options="statusFilterOptions"
+              placeholder="Estado..."
+              search-placeholder="Buscar estado..."
+            />
+          </div>
 
-.mod-code-badge.mo {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-  border-color: var(--color-warning-border);
-}
+          <template v-if="activeTab === 'kardex'">
+            <div class="w-full sm:w-56">
+              <SearchableSelect
+                v-model="kardexProductFilter"
+                :options="kardexProductOptions"
+                placeholder="Producto..."
+                search-placeholder="Buscar producto..."
+                @update:model-value="loadKardex"
+              />
+            </div>
+            <div class="w-full sm:w-52">
+              <SearchableSelect
+                v-model="kardexWarehouseFilter"
+                :options="kardexWarehouseOptions"
+                placeholder="Bodega..."
+                search-placeholder="Buscar bodega..."
+                @update:model-value="loadKardex"
+              />
+            </div>
+          </template>
 
-.mod-code-badge.cat {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-  border-color: var(--color-success-border);
-}
+          <div class="flex items-center gap-2">
+            <Button
+              v-if="hasActiveFilters"
+              type="button"
+              variant="outline"
+              @click="clearFilters"
+            >
+              <RotateCcw class="h-4 w-4" />
+              Limpiar
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              :loading="loading"
+              :disabled="loading"
+              @click="loadAllInventory"
+            >
+              <Search v-if="!loading" class="h-4 w-4" />
+              Buscar
+            </Button>
+          </div>
+        </div>
 
-.mod-code-badge.bod {
-  background: var(--color-info-bg);
-  color: var(--color-info);
-  border-color: var(--color-info-border);
-}
+        <div class="flex flex-1 flex-col justify-between px-5 pb-5 sm:px-6">
+          <div class="overflow-hidden rounded-xl border border-[var(--border-subtle)]">
+            <InventoryTables
+              :active-tab="activeTab"
+              :loading="loading"
+              :loading-kardex="loadingKardex"
+              :items="paginatedItems"
+              :services="paginatedServices"
+              :subcontracts="paginatedSubcontracts"
+              :categories="paginatedCategories"
+              :warehouses="paginatedWarehouses"
+              :kardex-movements="paginatedKardexMovements"
+              :count-items-by-category="countItemsByCategory"
+              :count-items-by-warehouse="countItemsByWarehouse"
+          @view-item="openViewItem"
+          @edit-item="openEditItem"
+          @kardex-item="viewItemKardex"
+          @toggle-item="toggleItemStatus"
+          @delete-item="askDelete('articulos', $event)"
+          @view-service="openViewService"
+          @edit-service="openEditService"
+          @toggle-service="toggleServiceStatus"
+          @delete-service="askDelete('servicios', $event)"
+          @view-subcontract="openViewSubcontract"
+          @edit-subcontract="openEditSubcontract"
+          @toggle-subcontract="toggleSubcontractStatus"
+          @delete-subcontract="askDelete('subcontratacion', $event)"
+          @view-category="openViewCategory"
+          @edit-category="openEditCategory"
+          @toggle-category="toggleCategoryStatus"
+          @delete-category="askDelete('categorias', $event)"
+          @view-warehouse="openViewWarehouse"
+          @edit-warehouse="openEditWarehouse"
+              @toggle-warehouse="toggleWarehouseStatus"
+              @delete-warehouse="askDelete('bodegas', $event)"
+            />
+          </div>
 
-.btn-primary,
-.btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 16px;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: none;
-}
+          <Pagination
+            v-if="activeTotalItems > 0"
+            class="mt-4"
+            :page="currentPage"
+            :page-size="pageSize"
+            :total-items="activeTotalItems"
+            @update:page="currentPage = $event"
+          />
+        </div>
+      </Card>
+    </template>
 
-.btn-primary {
-  background: var(--color-primary);
-  color: #ffffff;
-}
+    <InventoryCatalogForms
+      v-else-if="showItemModal || showServiceModal || showSubcontractModal || showCategoryModal || showWarehouseModal"
+      :show-item-modal="showItemModal"
+      :show-service-modal="showServiceModal"
+      :show-subcontract-modal="showSubcontractModal"
+      :show-category-modal="showCategoryModal"
+      :show-warehouse-modal="showWarehouseModal"
+      :is-read-only="isReadOnly"
+      :saving="saving"
+      :editing-item-id="editingItemId"
+      :editing-service-id="editingServiceId"
+      :editing-subcontract-id="editingSubcontractId"
+      :editing-category-id="editingCategoryId"
+      :editing-warehouse-id="editingWarehouseId"
+      :item-form="itemForm"
+      :service-form="serviceForm"
+      :subcontract-form="subcontractForm"
+      :category-form="categoryForm"
+      :warehouse-form="warehouseForm"
+      :product-category-options="productCategoryOptions"
+      :service-category-options="serviceCategoryOptions"
+      :labor-category-options="laborCategoryOptions"
+      :tax-select-options="taxSelectOptions"
+      @close-item="showItemModal = false"
+      @save-item="saveItemForm"
+      @item-category-change="onCategorySelect"
+      @close-service="showServiceModal = false"
+      @save-service="saveServiceForm"
+      @service-category-change="onServiceCategorySelect"
+      @close-subcontract="showSubcontractModal = false"
+      @save-subcontract="saveSubcontractForm"
+      @subcontract-category-change="onSubcontractCategorySelect"
+      @close-category="showCategoryModal = false"
+      @save-category="saveCategoryForm"
+      @close-warehouse="showWarehouseModal = false"
+      @save-warehouse="saveWarehouseForm"
+    />
 
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
+    <InventoryMovementForms
+      v-else
+      :show-transfer-modal="showTransferModal"
+      :show-adjustment-modal="showAdjustmentModal"
+      :saving="saving"
+      :transfer-form="transferForm"
+      :adjustment-form="adjustmentForm"
+      :item-options="itemSelectOptions"
+      :warehouse-options="warehouseSelectOptions"
+      @close-transfer="showTransferModal = false"
+      @save-transfer="saveTransferForm"
+      @close-adjustment="showAdjustmentModal = false"
+      @save-adjustment="saveAdjustmentForm"
+      @adjustment-product-change="onAdjustmentProductChange"
+    />
 
-.btn-secondary {
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  border: 1px solid var(--bg-surface-hover);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background: var(--bg-surface-alt);
-  color: var(--text-inverse);
-}
-
-.info-alert-box {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: 10px;
-  background: var(--color-primary-soft);
-  border: 1px solid var(--color-primary-soft);
-  color: var(--text-secondary);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.info-alert-box strong {
-  color: var(--color-info);
-}
-
-.empty-cell {
-  text-align: center;
-  padding: 36px 16px !important;
-  color: var(--text-muted);
-}
-
-.code-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.code-chip {
-  display: inline-block;
-  padding: 3px 9px;
-  border-radius: 6px;
-  font-family: monospace;
-  font-size: 12px;
-  font-weight: 700;
-  background: var(--color-info-bg);
-  color: var(--color-info);
-  width: fit-content;
-}
-
-.code-chip.srv {
-  background: var(--color-indigo-bg);
-  color: var(--color-indigo);
-}
-
-.code-chip.mo {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-}
-
-.code-chip.cat {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
-.code-chip.bod {
-  background: var(--color-info-bg);
-  color: var(--color-info);
-}
-
-.sku-sub {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.item-main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.item-title {
-  font-weight: 600;
-  color: var(--bg-surface-alt);
-}
-
-.item-desc {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.cat-badge {
-  background: var(--bg-surface-hover);
-  color: var(--text-secondary);
-  padding: 3px 9px;
-  border-radius: 6px;
-  font-size: 12px;
-}
-
-.price-highlight {
-  color: var(--color-info);
-  font-weight: 700;
-}
-
-.tax-pill {
-  background: var(--color-neutral-bg);
-  color: var(--text-secondary);
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-}
-
-.stock-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 12px;
-}
-
-.stock-badge.ok {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
-.stock-badge.low {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-}
-
-.stock-badge small {
-  font-weight: 400;
-  opacity: 0.75;
-}
-
-.mat-badge {
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.mat-badge.yes {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
-.mat-badge.no {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-}
-
-.status-pill {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
-  border: none;
-  cursor: pointer;
-}
-
-.status-pill.active {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
-.status-pill.inactive {
-  background: var(--color-neutral-border);
-  color: var(--text-muted);
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.form-group.span-2 {
-  grid-column: span 2;
-}
-
-.form-group label {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.form-group input,
-.form-group select,
-.form-group textarea {
-  padding: 9px 12px;
-  border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: var(--bg-app);
-  color: var(--bg-surface-alt);
-  font-size: 13.5px;
-}
-
-.checkbox-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  padding: 8px 12px;
-  border-radius: 9px;
-  background: var(--bg-surface-hover);
-}
-
-.text-right {
-  text-align: right !important;
-}
-.text-center {
-  text-align: center !important;
-}
-.font-mono {
-  font-family: monospace;
-}
-
-/* Modo claro */
-[data-bs-theme='light'] .inventory-page {
-  color: var(--text-secondary);
-}
-
-[data-bs-theme='light'] .btn-secondary {
-  background: var(--bg-app);
-  border-color: var(--border-subtle);
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .btn-secondary:hover:not(:disabled) {
-  background: var(--bg-surface-alt);
-  color: var(--bg-surface);
-}
-
-[data-bs-theme='light'] .form-group label {
-  color: var(--text-secondary);
-}
-
-[data-bs-theme='light'] .form-group input,
-[data-bs-theme='light'] .form-group select,
-[data-bs-theme='light'] .form-group textarea {
-  background: var(--bg-surface);
-  border-color: var(--border-subtle);
-  color: var(--bg-surface);
-}
-
-[data-bs-theme='light'] .form-group input:disabled {
-  background: var(--bg-app);
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .checkbox-row {
-  background: var(--bg-app);
-  border: 1px solid var(--bg-surface-alt);
-  color: var(--text-secondary);
-}
-
-[data-bs-theme='light'] .info-alert-box {
-  background: var(--color-primary-soft);
-  border-color: var(--color-primary-soft);
-  color: var(--text-muted);
-}
-
-[data-bs-theme='light'] .info-alert-box strong {
-  color: var(--color-primary);
-}
-</style>
+    <ConfirmDialog
+      :open="deleteDialogOpen"
+      title="Eliminar Registro"
+      :message="`¿Estás seguro de eliminar '${pendingDelete?.name || ''}' (${pendingDelete?.code || ''})?`"
+      confirm-label="Eliminar"
+      variant="danger"
+      :loading="deleting"
+      @cancel="deleteDialogOpen = false"
+      @confirm="confirmDelete"
+    />
+  </div>
+</template>

@@ -34,7 +34,7 @@ export const useThemeStore = defineStore('theme', () => {
   const applyThemeMode = (mode: ThemeMode, persistToBackend: boolean = true) => {
     themeMode.value = mode
     localStorage.setItem('app-theme', mode)
-    document.documentElement.setAttribute('data-bs-theme', mode)
+    document.documentElement.classList.toggle('dark', mode === 'dark')
     document.documentElement.setAttribute('data-theme', mode)
 
     if (persistToBackend && localStorage.getItem('token')) {

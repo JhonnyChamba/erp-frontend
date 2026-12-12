@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   DESKOUNTA ERP - TAILWIND V4 DESIGN SYSTEM TOKENS
+   Semantic tokens for Light (:root) and Dark (.dark) modes.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+  --ds-bg: #f6f9fc;
+  --ds-surface: #ffffff;
+  --ds-surface-hover: #f1f5f9;
+  --ds-surface-alt: #f1f5f9;
+  --ds-input-bg: #ffffff;
+
+  --ds-border: #e2e8f0;
+  --ds-border-strong: #cbd5e1;
+
+  --ds-text: #0f172a;
+  --ds-text-secondary: #475569;
+  --ds-text-muted: #64748b;
+
+  --ds-primary: #2563eb;
+  --ds-primary-hover: #1d4ed8;
+  --ds-primary-soft: rgba(37, 99, 235, 0.10);
+
+  --ds-success: #047857;
+  --ds-success-soft: rgba(16, 185, 129, 0.14);
+  --ds-warning: #b45309;
+  --ds-warning-soft: rgba(245, 158, 11, 0.16);
+  --ds-danger: #b91c1c;
+  --ds-danger-soft: rgba(239, 68, 68, 0.14);
+  --ds-info: #0284c7;
+  --ds-info-soft: rgba(14, 165, 233, 0.14);
+
+  --bg-app: var(--ds-bg);
+  --bg-surface: var(--ds-surface);
+  --bg-surface-alt: var(--ds-surface-alt);
+  --bg-input: var(--ds-input-bg);
+  --border-subtle: var(--ds-border);
+  --text-primary: var(--ds-text);
+  --text-secondary: var(--ds-text-secondary);
+  --color-primary: var(--ds-primary);
+  --color-primary-hover: var(--ds-primary-hover);
+  --color-primary-soft: var(--ds-primary-soft);
+  --color-danger: var(--ds-danger);
+  --color-warning: var(--ds-warning);
+  --color-success: var(--ds-success);
+  --radius-lg: 0.75rem;
+  --shadow-md: 0 10px 25px rgba(15, 23, 42, 0.08);
+}
+
+.dark {
+  color-scheme: dark;
+  --ds-bg: #090d16;
+  --ds-surface: #111827;
+  --ds-surface-hover: #1e293b;
+  --ds-surface-alt: #1e293b;
+  --ds-input-bg: #0f172a;
+
+  --ds-border: #1e293b;
+  --ds-border-strong: #334155;
+
+  --ds-text: #f8fafc;
+  --ds-text-secondary: #94a3b8;
+  --ds-text-muted: #64748b;
+
+  --ds-primary: #2563eb;
+  --ds-primary-hover: #1d4ed8;
+  --ds-primary-soft: rgba(37, 99, 235, 0.14);
+
+  --ds-success: #34d399;
+  --ds-success-soft: rgba(16, 185, 129, 0.16);
+  --ds-warning: #fbbf24;
+  --ds-warning-soft: rgba(245, 158, 11, 0.16);
+  --ds-danger: #f87171;
+  --ds-danger-soft: rgba(239, 68, 68, 0.16);
+  --ds-info: #38bdf8;
+  --ds-info-soft: rgba(56, 189, 248, 0.16);
+
+  --shadow-md: 0 14px 30px rgba(0, 0, 0, 0.45);
+}
+
+@theme inline {
+  --color-ds-bg: var(--ds-bg);
+  --color-ds-surface: var(--ds-surface);
+  --color-ds-surface-hover: var(--ds-surface-hover);
+  --color-ds-surface-alt: var(--ds-surface-alt);
+  --color-ds-input: var(--ds-input-bg);
+
+  --color-ds-border: var(--ds-border);
+  --color-ds-border-strong: var(--ds-border-strong);
+
+  --color-ds-text: var(--ds-text);
+  --color-ds-text-secondary: var(--ds-text-secondary);
+  --color-ds-text-muted: var(--ds-text-muted);
+
+  --color-ds-primary: var(--ds-primary);
+  --color-ds-primary-hover: var(--ds-primary-hover);
+  --color-ds-primary-soft: var(--ds-primary-soft);
+
+  --color-ds-success: var(--ds-success);
+  --color-ds-success-soft: var(--ds-success-soft);
+  --color-ds-warning: var(--ds-warning);
+  --color-ds-warning-soft: var(--ds-warning-soft);
+  --color-ds-danger: var(--ds-danger);
+  --color-ds-danger-soft: var(--ds-danger-soft);
+  --color-ds-info: var(--ds-info);
+  --color-ds-info-soft: var(--ds-info-soft);
+
+  --color-app: var(--ds-bg);
+  --color-surface: var(--ds-surface);
+  --color-input: var(--ds-input-bg);
+  --color-border-subtle: var(--ds-border);
+  --color-text-primary: var(--ds-text);
+  --color-text-secondary: var(--ds-text-secondary);
+  --color-primary: var(--ds-primary);
+  --color-primary-hover: var(--ds-primary-hover);
+  --color-primary-soft: var(--ds-primary-soft);
+  --color-danger: var(--ds-danger);
+  --color-warning: var(--ds-warning);
+  --color-success: var(--ds-success);
+  --color-info: var(--ds-info);
+}
+
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ds-border-strong) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--ds-border-strong);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--ds-text-muted);
+  }
+}

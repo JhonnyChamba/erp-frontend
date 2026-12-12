@@ -1,5 +1,17 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import {
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  CloudUpload,
+  Crop,
+  Image as ImageIcon,
+  Loader2,
+  RefreshCw,
+  Trash2,
+} from 'lucide-vue-next'
+import Button from '@/components/ui/Button.vue'
 import { compressImageToWebP } from '@/utils/image-processor'
 import ImageCropModal from './ImageCropModal.vue'
 
@@ -39,7 +51,6 @@ const uploadProgress = ref(0)
 const errorMsg = ref<string | null>(null)
 const successMsg = ref<string | null>(null)
 
-// Modal de recorte
 const isCropOpen = ref(false)
 const rawImageForCrop = ref<string | null>(null)
 const originalFile = ref<File | null>(null)
@@ -51,14 +62,13 @@ watch(
   () => props.modelValue,
   (val) => {
     preview.value = val || null
-  }
+  },
 )
 
 const handleFileSelected = async (file: File) => {
   errorMsg.value = null
   successMsg.value = null
 
-  // El backend solo acepta PNG, JPG y WEBP (SVG se rechaza por seguridad).
   if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) {
     errorMsg.value = 'Por favor selecciona un archivo de imagen válido (JPG, PNG, WEBP).'
     return
@@ -79,7 +89,6 @@ const handleFileSelected = async (file: File) => {
     }
     reader.readAsDataURL(file)
   } else {
-    // Compresión directa
     try {
       const { file: compressed } = await compressImageToWebP(file)
       await processAndUpload(compressed)
@@ -87,6 +96,12 @@ const handleFileSelected = async (file: File) => {
       await processAndUpload(file)
     }
   }
+}
+
+const onInputFileChange = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (file) void handleFileSelected(file)
 }
 
 const handleCropComplete = async (croppedBlob: Blob) => {
@@ -109,7 +124,6 @@ const handleCropComplete = async (croppedBlob: Blob) => {
 const processAndUpload = async (fileToUpload: File) => {
   emit('file', fileToUpload)
 
-  // Si hay función de subida provista, ejecutarla
   if (props.uploadFn) {
     try {
       isUploading.value = true
@@ -124,9 +138,10 @@ const processAndUpload = async (fileToUpload: File) => {
       emit('update:modelValue', url)
       emit('change', url)
       successMsg.value = 'Imagen optimizada y cargada con éxito'
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } }; message?: string }
       console.error('Error al subir imagen:', err)
-      errorMsg.value = err?.response?.data?.message || err?.message || 'Error al subir la imagen'
+      errorMsg.value = apiErr?.response?.data?.message || apiErr?.message || 'Error al subir la imagen'
     } finally {
       isUploading.value = false
       setTimeout(() => {
@@ -134,7 +149,6 @@ const processAndUpload = async (fileToUpload: File) => {
       }, 3500)
     }
   } else {
-    // Modo local / formulario diferido: generar preview local
     const localUrl = URL.createObjectURL(fileToUpload)
     preview.value = localUrl
     emit('update:modelValue', localUrl)
@@ -157,7 +171,7 @@ const handleDrop = (e: DragEvent) => {
   isDragging.value = false
   if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
     const file = e.dataTransfer.files[0]
-    if (file) handleFileSelected(file)
+    if (file) void handleFileSelected(file)
   }
 }
 
@@ -180,25 +194,26 @@ const handleReCrop = () => {
 </script>
 
 <template>
-  <div class="image-upload-wrapper">
-    <!-- Etiqueta superior opcional -->
-    <div v-if="label" class="d-flex align-items-center justify-content-between mb-1">
-      <label class="form-label text-uppercase fw-bold text-secondary mb-0" style="font-size: 0.72rem; letter-spacing: 0.04em;">
+  <div class="w-full space-y-2">
+    <div v-if="label" class="flex items-center justify-between">
+      <label class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
         {{ label }}
       </label>
-      <span v-if="preview && !isUploading" class="text-success d-flex align-items-center gap-1 font-monospace" style="font-size: 0.72rem;">
-        <iconify-icon icon="solar:check-circle-bold" class="fs-5"></iconify-icon>
+      <span
+        v-if="preview && !isUploading"
+        class="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--color-success)]"
+      >
+        <CheckCircle2 class="h-3.5 w-3.5" />
         <span>Listo</span>
       </span>
     </div>
 
-    <!-- Inputs ocultos de archivo y cámara -->
     <input
       ref="fileInputRef"
       type="file"
       accept="image/png, image/jpeg, image/webp"
-      class="d-none"
-      @change="(e: any) => e.target.files?.[0] && handleFileSelected(e.target.files[0])"
+      class="hidden"
+      @change="onInputFileChange"
     />
 
     <input
@@ -206,137 +221,135 @@ const handleReCrop = () => {
       type="file"
       accept="image/*"
       capture="user"
-      class="d-none"
-      @change="(e: any) => e.target.files?.[0] && handleFileSelected(e.target.files[0])"
+      class="hidden"
+      @change="onInputFileChange"
     />
 
-    <!-- Zona Interactiva Dropzone / Preview -->
     <div
-      class="image-upload-box"
-      :class="{
-        'is-dragging': isDragging,
-        'has-error': !!errorMsg,
-        'has-preview': !!preview && !isUploading,
-      }"
+      class="relative overflow-hidden rounded-xl border-2 border-dashed transition-all duration-200"
+      :class="[
+        errorMsg
+          ? 'border-[var(--color-danger)] bg-[var(--color-danger-bg)]'
+          : preview && !isUploading
+            ? 'border-solid border-[var(--border-subtle)] bg-[var(--bg-surface)]'
+            : isDragging
+              ? 'scale-[1.01] border-[var(--color-primary)] bg-[var(--color-primary-soft)]'
+              : 'border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]/50',
+      ]"
       @dragover="handleDragOver"
       @dragleave="handleDragLeave"
       @drop="handleDrop"
     >
-      <!-- ESTADO 1: Cargando y Optimizado -->
-      <div v-if="isUploading" class="text-center py-4 px-3">
-        <div class="spinner-border text-primary mb-2" role="status" style="width: 2.5rem; height: 2.5rem;">
-          <span class="visually-hidden">Optimizando...</span>
-        </div>
-        <h6 class="fw-bold mb-1 text-white">Optimizando y subiendo imagen...</h6>
-        <p class="text-secondary small mb-2">Comprimiendo a WebP y transfiriendo al almacenamiento seguro</p>
-        <div class="progress" style="height: 6px; max-width: 200px; margin: 0 auto;">
+      <div v-if="isUploading" class="px-4 py-6 text-center">
+        <Loader2 class="mx-auto mb-2 h-8 w-8 animate-spin text-[var(--color-primary)]" />
+        <h6 class="text-sm font-semibold text-[var(--text-primary)]">
+          Optimizando y subiendo imagen...
+        </h6>
+        <p class="mt-1 text-xs text-[var(--text-secondary)]">
+          Comprimiendo a WebP y transfiriendo al almacenamiento seguro
+        </p>
+        <div class="mx-auto mt-3 h-1.5 max-w-[200px] overflow-hidden rounded-full bg-[var(--bg-app)]">
           <div
-            class="progress-bar progress-bar-striped progress-bar-animated bg-primary"
-            role="progressbar"
+            class="h-full bg-[var(--color-primary)] transition-all duration-300"
             :style="{ width: `${uploadProgress}%` }"
-          ></div>
+          />
         </div>
       </div>
 
-      <!-- ESTADO 2: Imagen Cargada (Preview con Botones Cambiar / Recortar / Quitar) -->
-      <div v-else-if="preview" class="p-3 d-flex flex-column flex-sm-row align-items-center gap-3">
+      <div v-else-if="preview" class="flex flex-col items-center gap-4 p-4 sm:flex-row">
         <div
-          class="preview-thumbnail-container"
-          :class="{ 'is-round': cropShape === 'round' }"
+          class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-app)]"
+          :class="cropShape === 'round' ? 'rounded-full' : 'rounded-xl'"
         >
-          <img :src="preview" alt="Vista previa" class="preview-thumbnail-img" />
+          <img :src="preview" alt="Vista previa" class="h-full w-full object-cover" />
         </div>
 
-        <div class="flex-grow-1 text-center text-sm-start">
-          <h6 class="fw-bold text-white mb-1">Imagen lista</h6>
-          <p class="text-secondary small mb-2">Formato WebP optimizado para máxima velocidad de carga</p>
+        <div class="flex-1 text-center sm:text-left">
+          <h6 class="text-sm font-semibold text-[var(--text-primary)]">Imagen lista</h6>
+          <p class="mt-0.5 text-xs text-[var(--text-secondary)]">
+            Formato WebP optimizado para máxima velocidad de carga
+          </p>
 
-          <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-sm-start gap-2">
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center gap-1"
-              @click="fileInputRef?.click()"
-            >
-              <iconify-icon icon="solar:refresh-line-duotone"></iconify-icon>
-              <span>Cambiar</span>
-            </button>
+          <div class="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+            <Button type="button" variant="outline" size="sm" @click="fileInputRef?.click()">
+              <RefreshCw class="h-3.5 w-3.5" />
+              Cambiar
+            </Button>
 
-            <button
+            <Button
               v-if="enableCrop"
               type="button"
-              class="btn btn-sm btn-outline-info rounded-pill px-3 d-inline-flex align-items-center gap-1"
+              variant="outline"
+              size="sm"
               @click="handleReCrop"
             >
-              <iconify-icon icon="solar:crop-bold-duotone"></iconify-icon>
-              <span>Recortar</span>
-            </button>
+              <Crop class="h-3.5 w-3.5" />
+              Recortar
+            </Button>
 
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-danger rounded-pill px-3 d-inline-flex align-items-center gap-1"
-              @click="handleRemove"
-            >
-              <iconify-icon icon="solar:trash-bin-trash-bold"></iconify-icon>
-              <span>Quitar</span>
-            </button>
+            <Button type="button" variant="danger" size="sm" @click="handleRemove">
+              <Trash2 class="h-3.5 w-3.5" />
+              Quitar
+            </Button>
           </div>
         </div>
       </div>
 
-      <!-- ESTADO 3: Estado Vacío (Dropzone interactivo) -->
-      <div v-else class="p-4 text-center">
-        <div class="upload-icon-circle mx-auto mb-2">
-          <iconify-icon icon="solar:cloud-upload-bold-duotone" class="fs-3 text-primary"></iconify-icon>
+      <div v-else class="p-6 text-center">
+        <div
+          class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)]"
+        >
+          <CloudUpload class="h-6 w-6" />
         </div>
 
-        <p class="mb-1 text-white fw-semibold" style="font-size: 0.85rem;">
+        <p class="text-sm font-medium text-[var(--text-primary)]">
           Arrastra tu imagen aquí, o
           <button
             type="button"
-            class="btn btn-link p-0 text-primary fw-bold text-decoration-none ms-1"
+            class="ml-1 font-semibold text-[var(--color-primary)] hover:underline"
             @click="fileInputRef?.click()"
           >
             selecciona un archivo
           </button>
         </p>
-        <p class="text-secondary small mb-3">{{ helpText }}</p>
+        <p class="mt-1 text-xs text-[var(--text-secondary)]">{{ helpText }}</p>
 
-        <!-- Botones secundarios: Explorar y Cámara móvil -->
-        <div class="d-flex align-items-center justify-content-center gap-2">
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center gap-1"
-            @click="fileInputRef?.click()"
-          >
-            <iconify-icon icon="solar:gallery-bold-duotone" class="fs-5"></iconify-icon>
-            <span>Explorar Archivos</span>
-          </button>
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <Button type="button" variant="outline" size="sm" @click="fileInputRef?.click()">
+            <ImageIcon class="h-3.5 w-3.5" />
+            Explorar Archivos
+          </Button>
 
-          <button
+          <Button
             v-if="enableCamera"
             type="button"
-            class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+            variant="outline"
+            size="sm"
             @click="cameraInputRef?.click()"
           >
-            <iconify-icon icon="solar:camera-bold-duotone" class="fs-5"></iconify-icon>
-            <span>Tomar Foto</span>
-          </button>
+            <Camera class="h-3.5 w-3.5" />
+            Tomar Foto
+          </Button>
         </div>
       </div>
     </div>
 
-    <!-- Alertas de error o éxito -->
-    <div v-if="errorMsg" class="alert alert-danger py-2 px-3 mt-2 d-flex align-items-center gap-2 mb-0" style="font-size: 0.8rem;">
-      <iconify-icon icon="solar:danger-triangle-bold" class="fs-5 text-danger flex-shrink-0"></iconify-icon>
+    <div
+      v-if="errorMsg"
+      class="flex items-center gap-2 rounded-lg border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 py-2 text-xs text-[var(--color-danger)]"
+    >
+      <AlertTriangle class="h-4 w-4 shrink-0" />
       <span>{{ errorMsg }}</span>
     </div>
 
-    <div v-if="successMsg" class="alert alert-success py-2 px-3 mt-2 d-flex align-items-center gap-2 mb-0" style="font-size: 0.8rem;">
-      <iconify-icon icon="solar:check-circle-bold" class="fs-5 text-success flex-shrink-0"></iconify-icon>
+    <div
+      v-if="successMsg"
+      class="flex items-center gap-2 rounded-lg border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-3 py-2 text-xs text-[var(--color-success)]"
+    >
+      <CheckCircle2 class="h-4 w-4 shrink-0" />
       <span>{{ successMsg }}</span>
     </div>
 
-    <!-- Modal de recorte interactivo -->
     <ImageCropModal
       v-if="rawImageForCrop"
       :is-open="isCropOpen"
@@ -349,73 +362,3 @@ const handleReCrop = () => {
     />
   </div>
 </template>
-
-<style scoped>
-.image-upload-wrapper {
-  width: 100%;
-}
-
-.image-upload-box {
-  background-color: var(--bg-surface-alt);
-  border: 2px dashed var(--border-subtle);
-  border-radius: var(--radius-lg);
-  transition: all 0.2s ease-in-out;
-  position: relative;
-  overflow: hidden;
-}
-
-.image-upload-box:hover {
-  border-color: var(--color-primary);
-  background-color: var(--color-primary-soft);
-}
-
-.image-upload-box.is-dragging {
-  border-color: var(--color-primary);
-  background-color: var(--color-primary-soft);
-  transform: scale(1.01);
-}
-
-.image-upload-box.has-error {
-  border-color: var(--color-danger);
-  background-color: var(--color-danger-bg);
-}
-
-.image-upload-box.has-preview {
-  border-style: solid;
-  border-color: var(--border-subtle);
-  background-color: var(--bg-surface);
-}
-
-.upload-icon-circle {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-lg);
-  background-color: var(--color-primary-soft);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.preview-thumbnail-container {
-  width: 80px;
-  height: 80px;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  background-color: var(--bg-app);
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.preview-thumbnail-container.is-round {
-  border-radius: 50% !important;
-}
-
-.preview-thumbnail-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-</style>

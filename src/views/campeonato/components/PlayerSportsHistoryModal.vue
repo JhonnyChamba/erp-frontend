@@ -1,272 +1,290 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { ArrowRightLeft, Award, Check, Clock, User } from 'lucide-vue-next'
+import FormHeader from '@/components/layout/FormHeader.vue'
+import Badge from '@/components/ui/Badge.vue'
+import { CampeonatoApi } from '@/services/campeonato.service'
+import { toastService as toast } from '@/lib/services/toast'
+
+interface HistoryTimelineItem {
+  id?: number
+  action?: string
+  createdAt?: string
+  comments?: string
+  previousStatus?: string
+  newStatus?: string
+  performedByName?: string
+}
+
+interface HistoryRegistrationItem {
+  id: number
+  jerseyNumber?: number
+  status?: string
+  teamRegistration?: { categoryEdition?: { name?: string }; team?: { name?: string } }
+  playerClassification?: { description?: string }
+}
+
+interface HistoryTransferItem {
+  id: number
+  createdAt?: string
+  status?: string
+  originTeam?: { name?: string }
+  destinationTeam?: { name?: string }
+}
+
+interface SportsHistoryData {
+  player?: {
+    name?: string
+    lastName?: string
+    code?: string
+    photo?: string
+    identification?: string
+    ageYears?: number
+    ageMonths?: number
+    demarcation?: { name?: string }
+    currentTeam?: { name?: string }
+    passOwnerType?: string
+    passOwnerTeam?: { name?: string }
+  }
+  timeline?: HistoryTimelineItem[]
+  registrations?: HistoryRegistrationItem[]
+  transfers?: HistoryTransferItem[]
+}
+
+const props = defineProps<{
+  playerId: number
+}>()
+
+const emit = defineEmits<{
+  (e: 'close'): void
+}>()
+
+const loading = ref(false)
+const data = ref<SportsHistoryData | null>(null)
+const activeSubTab = ref<'timeline' | 'registrations' | 'transfers'>('timeline')
+
+async function loadHistory() {
+  if (!props.playerId) return
+  try {
+    loading.value = true
+    const res = await CampeonatoApi.playerTransfers.getSportsHistory(props.playerId)
+    data.value = res.data as SportsHistoryData
+  } catch {
+    toast.error('Error al cargar historial deportivo del futbolista.')
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadHistory)
+</script>
+
 <template>
-  <div class="form-page-card border shadow-sm rounded-4 bg-body p-4">
-    <!-- Encabezado del Historial Deportivo -->
-    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3 pb-3 border-bottom">
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1 fs-2">
-            MOD-010 · CAMPEONATO
-          </span>
-          <span class="badge bg-warning-subtle text-warning border border-warning-subtle font-monospace px-2 py-1 fs-2">
-            HISTORIAL DEPORTIVO
-          </span>
+  <div class="rounded-xl border border-border-subtle bg-surface p-6 space-y-6">
+    <FormHeader
+      badge="MOD-010 • HISTORIAL DEPORTIVO"
+      title="Trayectoria e Historial Deportivo del Futbolista"
+      subtitle="Trazabilidad completa de inscripciones oficiales, clubes y transferencias ejecutadas."
+      back-label="Cerrar Historial"
+      @back="emit('close')"
+    />
+
+    <div v-if="loading" class="py-12 text-center text-sm text-text-secondary">
+      Cargando trayectoria deportiva...
+    </div>
+
+    <div v-else-if="data" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <!-- Player Profile Card -->
+      <div class="rounded-xl border border-border-subtle bg-app p-5 text-center space-y-4">
+        <div class="mx-auto flex h-28 w-24 items-center justify-center overflow-hidden rounded-lg border border-border-subtle bg-surface">
+          <img
+            v-if="data.player?.photo"
+            :src="data.player.photo"
+            alt="Foto"
+            class="h-full w-full object-cover"
+          />
+          <User v-else class="h-8 w-8 text-text-secondary" />
         </div>
-        <h3 class="crud-title mb-0">Trayectoria e Historial Deportivo del Futbolista</h3>
-        <p class="crud-subtitle mb-0">
-          Trazabilidad completa de inscripciones oficiales, clubes donde ha militado y transferencias ejecutadas.
-        </p>
-      </div>
 
-      <button type="button" class="btn btn-outline-secondary px-4 d-flex align-items-center gap-1" @click="$emit('close')">
-        <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-        <span>Cerrar Historial</span>
-      </button>
-    </div>
+        <div>
+          <h4 class="text-base font-bold text-text-primary">
+            {{ data.player?.name }} {{ data.player?.lastName }}
+          </h4>
+          <Badge variant="info" class="mt-1 font-mono">{{ data.player?.code || 'JUG-00000' }}</Badge>
+        </div>
 
-    <div v-if="loading" class="text-center py-5">
-      <div class="spinner-border text-primary" role="status"></div>
-      <p class="mt-2 text-muted">Cargando trayectoria deportiva...</p>
-    </div>
-
-    <div v-else-if="data" class="row g-4">
-      <!-- Tarjeta Perfil del Jugador -->
-      <div class="col-lg-4">
-        <div class="card p-4 border rounded-3 bg-body-tertiary shadow-sm text-center">
-          <div class="position-relative mx-auto mb-3" style="width: 100px; height: 120px;">
-            <img
-              v-if="data.player?.photo"
-              :src="data.player.photo"
-              class="rounded-3 shadow border border-2 border-primary w-100 h-100"
-              style="object-fit: cover;"
-            />
-            <div
-              v-else
-              class="rounded-3 bg-secondary-subtle text-secondary d-flex flex-column align-items-center justify-content-center w-100 h-100 border border-2 border-dashed"
-            >
-              <iconify-icon icon="solar:user-bold" class="fs-1 text-secondary"></iconify-icon>
-              <small class="text-muted">Sin Foto</small>
-            </div>
+        <div class="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-surface p-3 text-left text-xs">
+          <div class="flex justify-between py-2">
+            <span class="text-text-secondary">Identificación:</span>
+            <span class="font-mono font-semibold text-text-primary">{{ data.player?.identification || '—' }}</span>
           </div>
-
-          <h4 class="fw-bold mb-1 text-body-emphasis">{{ data.player?.name }} {{ data.player?.lastName }}</h4>
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-3 py-1 mb-3">
-            🏷️ {{ data.player?.code || 'JUG-00000' }}
-          </span>
-
-          <div class="text-start bg-body p-3 rounded-3 border small space-y-2">
-            <div class="d-flex justify-content-between py-1 border-bottom">
-              <span class="text-secondary">Identificación:</span>
-              <strong class="font-monospace text-body-emphasis">{{ data.player?.identification || '-' }}</strong>
-            </div>
-            <div class="d-flex justify-content-between py-1 border-bottom">
-              <span class="text-secondary">Edad:</span>
-              <strong class="text-body-emphasis">
-                🎂 {{ data.player?.ageYears }} años ({{ data.player?.ageMonths }} meses)
-              </strong>
-            </div>
-            <div class="d-flex justify-content-between py-1 border-bottom">
-              <span class="text-secondary">Posición:</span>
-              <strong class="text-body-emphasis">{{ data.player?.demarcation?.name || '-' }}</strong>
-            </div>
-            <div class="d-flex justify-content-between py-1 border-bottom">
-              <span class="text-secondary">Club Actual:</span>
-              <span class="badge bg-success-subtle text-success">
-                ⚽ {{ data.player?.currentTeam?.name || 'Sin club' }}
-              </span>
-            </div>
-            <div class="d-flex justify-content-between py-1">
-              <span class="text-secondary">Titularidad del Pase:</span>
-              <span class="badge bg-info-subtle text-info">
-                {{ data.player?.passOwnerType === 'TEAM' ? (data.player?.passOwnerTeam?.name || 'Club') : '👤 Pase Libre' }}
-              </span>
-            </div>
+          <div class="flex justify-between py-2">
+            <span class="text-text-secondary">Edad:</span>
+            <span class="font-semibold text-text-primary">
+              {{ data.player?.ageYears ?? 0 }} años ({{ data.player?.ageMonths ?? 0 }} meses)
+            </span>
+          </div>
+          <div class="flex justify-between py-2">
+            <span class="text-text-secondary">Posición:</span>
+            <span class="font-semibold text-text-primary">{{ data.player?.demarcation?.name || '—' }}</span>
+          </div>
+          <div class="flex justify-between py-2">
+            <span class="text-text-secondary">Club Actual:</span>
+            <Badge variant="success">{{ data.player?.currentTeam?.name || 'Sin club' }}</Badge>
+          </div>
+          <div class="flex justify-between py-2">
+            <span class="text-text-secondary">Titularidad:</span>
+            <Badge variant="neutral">
+              {{
+                data.player?.passOwnerType === 'TEAM'
+                  ? data.player?.passOwnerTeam?.name || 'Club'
+                  : 'Pase Libre'
+              }}
+            </Badge>
           </div>
         </div>
       </div>
 
-      <!-- Trayectoria e Inscripciones -->
-      <div class="col-lg-8">
-        <!-- Pestañas internas -->
-        <ul class="nav nav-pills mb-3 gap-2" role="tablist">
-          <li class="nav-item">
-            <button
-              class="nav-link px-3 py-2 fw-semibold"
-              :class="activeSubTab === 'timeline' ? 'active bg-primary text-white' : 'btn-outline-secondary'"
-              @click="activeSubTab = 'timeline'"
-            >
-              <iconify-icon icon="solar:clock-circle-bold-duotone" class="fs-5 me-1"></iconify-icon>
-              <span>Línea de Tiempo ({{ data.timeline?.length || 0 }})</span>
-            </button>
-          </li>
-          <li class="nav-item">
-            <button
-              class="nav-link px-3 py-2 fw-semibold"
-              :class="activeSubTab === 'registrations' ? 'active bg-primary text-white' : 'btn-outline-secondary'"
-              @click="activeSubTab = 'registrations'"
-            >
-              <iconify-icon icon="solar:diploma-verified-bold-duotone" class="fs-5 me-1"></iconify-icon>
-              <span>Inscripciones en Torneos ({{ data.registrations?.length || 0 }})</span>
-            </button>
-          </li>
-          <li class="nav-item">
-            <button
-              class="nav-link px-3 py-2 fw-semibold"
-              :class="activeSubTab === 'transfers' ? 'active bg-primary text-white' : 'btn-outline-secondary'"
-              @click="activeSubTab = 'transfers'"
-            >
-              <iconify-icon icon="solar:transfer-horizontal-bold-duotone" class="fs-5 me-1"></iconify-icon>
-              <span>Transferencias ({{ data.transfers?.length || 0 }})</span>
-            </button>
-          </li>
-        </ul>
+      <!-- Trajectory Tabs -->
+      <div class="lg:col-span-2 space-y-4">
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors"
+            :class="
+              activeSubTab === 'timeline'
+                ? 'bg-primary text-white'
+                : 'border border-border-subtle bg-app text-text-secondary hover:text-text-primary'
+            "
+            @click="activeSubTab = 'timeline'"
+          >
+            <Clock class="h-4 w-4" />
+            <span>Línea de Tiempo ({{ data.timeline?.length || 0 }})</span>
+          </button>
 
-        <!-- 1. Línea de Tiempo -->
-        <div v-if="activeSubTab === 'timeline'" class="card p-3 border rounded-3 bg-body shadow-sm">
-          <div v-if="!data.timeline?.length" class="text-center py-4 text-muted">
+          <button
+            type="button"
+            class="inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors"
+            :class="
+              activeSubTab === 'registrations'
+                ? 'bg-primary text-white'
+                : 'border border-border-subtle bg-app text-text-secondary hover:text-text-primary'
+            "
+            @click="activeSubTab = 'registrations'"
+          >
+            <Award class="h-4 w-4" />
+            <span>Inscripciones ({{ data.registrations?.length || 0 }})</span>
+          </button>
+
+          <button
+            type="button"
+            class="inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors"
+            :class="
+              activeSubTab === 'transfers'
+                ? 'bg-primary text-white'
+                : 'border border-border-subtle bg-app text-text-secondary hover:text-text-primary'
+            "
+            @click="activeSubTab = 'transfers'"
+          >
+            <ArrowRightLeft class="h-4 w-4" />
+            <span>Transferencias ({{ data.transfers?.length || 0 }})</span>
+          </button>
+        </div>
+
+        <!-- Timeline -->
+        <div v-if="activeSubTab === 'timeline'" class="rounded-xl border border-border-subtle bg-app p-4">
+          <p v-if="!data.timeline?.length" class="py-8 text-center text-sm text-text-secondary">
             No hay eventos registrados en la línea de tiempo.
-          </div>
-          <div v-else class="timeline-container ps-3">
-            <div
-              v-for="(t, idx) in data.timeline"
-              :key="t.id || idx"
-              class="position-relative pb-3 mb-3 border-start border-2 border-primary ps-4"
-            >
-              <div
-                class="position-absolute rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
-                style="width: 24px; height: 24px; left: -13px; top: 0;"
-              >
-                <iconify-icon icon="solar:check-read-bold" class="fs-6"></iconify-icon>
-              </div>
-              <div class="d-flex align-items-center justify-content-between mb-1">
-                <strong class="text-body-emphasis small">{{ t.action }}</strong>
-                <span class="text-muted font-monospace small" style="font-size: 0.75rem;">
-                  {{ new Date(t.createdAt).toLocaleString() }}
+          </p>
+          <div v-else class="space-y-4 border-l-2 border-primary pl-5">
+            <div v-for="(t, idx) in data.timeline" :key="t.id || idx" class="relative space-y-1">
+              <span class="absolute -left-[29px] top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-white">
+                <Check class="h-3 w-3" />
+              </span>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-text-primary">{{ t.action }}</span>
+                <span class="font-mono text-xs text-text-secondary">
+                  {{ t.createdAt ? new Date(t.createdAt).toLocaleString() : '' }}
                 </span>
               </div>
-              <p class="text-secondary small mb-1">{{ t.comments }}</p>
-              <div class="d-flex align-items-center gap-2">
-                <span v-if="t.previousStatus" class="badge bg-secondary-subtle text-secondary small">
-                  Anterior: {{ t.previousStatus }}
-                </span>
-                <span v-if="t.newStatus" class="badge bg-info-subtle text-info small">
-                  Nuevo: {{ t.newStatus }}
-                </span>
-                <small class="text-muted">Por: {{ t.performedByName || 'Sistema' }}</small>
+              <p v-if="t.comments" class="text-xs text-text-secondary">{{ t.comments }}</p>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <Badge v-if="t.previousStatus" variant="neutral">Anterior: {{ t.previousStatus }}</Badge>
+                <Badge v-if="t.newStatus" variant="info">Nuevo: {{ t.newStatus }}</Badge>
+                <span class="text-text-secondary">Por: {{ t.performedByName || 'Sistema' }}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 2. Inscripciones -->
-        <div v-if="activeSubTab === 'registrations'" class="card p-3 border rounded-3 bg-body shadow-sm">
-          <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0 app-table">
-              <thead class="table-light">
-                <tr>
-                  <th>Torneo</th>
-                  <th>Equipo</th>
-                  <th>Dorsal</th>
-                  <th>Clasificación</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-if="!data.registrations?.length">
-                  <td colspan="5" class="text-center py-4 text-muted">No cuenta con inscripciones previas</td>
-                </tr>
-                <tr v-for="r in data.registrations" :key="r.id">
-                  <td class="fw-semibold text-body-emphasis">{{ r.teamRegistration?.categoryEdition?.name || 'Torneo' }}</td>
-                  <td>{{ r.teamRegistration?.team?.name }}</td>
-                  <td class="font-monospace">#{{ r.jerseyNumber }}</td>
-                  <td><span class="badge bg-info-subtle text-info">{{ r.playerClassification?.description || 'General' }}</span></td>
-                  <td>
-                    <span
-                      class="badge font-monospace"
-                      :class="r.status === 'ELIGIBLE' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
-                    >
-                      {{ r.status }}
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <!-- Registrations -->
+        <div v-else-if="activeSubTab === 'registrations'" class="overflow-x-auto rounded-xl border border-border-subtle bg-app p-4">
+          <table class="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
+                <th class="px-3 py-2">Torneo</th>
+                <th class="px-3 py-2">Equipo</th>
+                <th class="px-3 py-2">Dorsal</th>
+                <th class="px-3 py-2">Clasificación</th>
+                <th class="px-3 py-2">Estado</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-subtle">
+              <tr v-for="r in data.registrations" :key="r.id">
+                <td class="px-3 py-2 font-medium text-text-primary">
+                  {{ r.teamRegistration?.categoryEdition?.name || 'Torneo' }}
+                </td>
+                <td class="px-3 py-2 text-text-secondary">{{ r.teamRegistration?.team?.name }}</td>
+                <td class="px-3 py-2 font-mono text-text-primary">#{{ r.jerseyNumber }}</td>
+                <td class="px-3 py-2">
+                  <Badge variant="info">{{ r.playerClassification?.description || 'General' }}</Badge>
+                </td>
+                <td class="px-3 py-2">
+                  <Badge :variant="r.status === 'ELIGIBLE' ? 'success' : 'neutral'">{{ r.status }}</Badge>
+                </td>
+              </tr>
+              <tr v-if="!data.registrations?.length">
+                <td colspan="5" class="px-3 py-8 text-center text-sm text-text-secondary">
+                  No cuenta con inscripciones previas.
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
-        <!-- 3. Transferencias -->
-        <div v-if="activeSubTab === 'transfers'" class="card p-3 border rounded-3 bg-body shadow-sm">
-          <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0 app-table">
-              <thead class="table-light">
-                <tr>
-                  <th>Campeonato</th>
-                  <th>Origen</th>
-                  <th>Destino</th>
-                  <th>Tipo</th>
-                  <th>Estado</th>
-                  <th>Fecha</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-if="!data.transfers?.length">
-                  <td colspan="6" class="text-center py-4 text-muted">No cuenta con transferencias registradas</td>
-                </tr>
-                <tr v-for="tr in data.transfers" :key="tr.id">
-                  <td>{{ tr.edition?.name || 'Campeonato' }}</td>
-                  <td>{{ tr.originTeam?.name || 'Libre' }}</td>
-                  <td class="fw-bold text-primary">{{ tr.destinationTeam?.name }}</td>
-                  <td><span class="badge bg-secondary-subtle text-secondary">{{ tr.transferType }}</span></td>
-                  <td>
-                    <span
-                      class="badge"
-                      :class="tr.status === 'EXECUTED' ? 'bg-success-subtle text-success' : (tr.status === 'REJECTED' ? 'bg-danger-subtle text-danger' : 'bg-warning-subtle text-warning')"
-                    >
-                      {{ tr.status }}
-                    </span>
-                  </td>
-                  <td class="font-monospace small">{{ tr.executionDate ? new Date(tr.executionDate).toLocaleDateString() : new Date(tr.createdAt).toLocaleDateString() }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <!-- Transfers -->
+        <div v-else class="overflow-x-auto rounded-xl border border-border-subtle bg-app p-4">
+          <table class="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
+                <th class="px-3 py-2">Origen</th>
+                <th class="px-3 py-2">Destino</th>
+                <th class="px-3 py-2">Fecha</th>
+                <th class="px-3 py-2">Estado</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-subtle">
+              <tr v-for="tr in data.transfers" :key="tr.id">
+                <td class="px-3 py-2 text-text-primary">{{ tr.originTeam?.name || 'Libre' }}</td>
+                <td class="px-3 py-2 text-text-primary">{{ tr.destinationTeam?.name || '—' }}</td>
+                <td class="px-3 py-2 text-xs text-text-secondary">
+                  {{ tr.createdAt ? new Date(tr.createdAt).toLocaleDateString() : '—' }}
+                </td>
+                <td class="px-3 py-2">
+                  <Badge :variant="tr.status === 'EXECUTED' ? 'success' : 'neutral'">
+                    {{ tr.status }}
+                  </Badge>
+                </td>
+              </tr>
+              <tr v-if="!data.transfers?.length">
+                <td colspan="4" class="px-3 py-8 text-center text-sm text-text-secondary">
+                  No registra transferencias.
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { CampeonatoApi } from '@/services/campeonato.service';
-import { toast } from '@/utils/toastr';
-
-const props = defineProps<{
-  playerId: number;
-}>();
-
-defineEmits<{
-  (e: 'close'): void;
-}>();
-
-const loading = ref(false);
-const data = ref<any>(null);
-const activeSubTab = ref<'timeline' | 'registrations' | 'transfers'>('timeline');
-
-const loadHistory = async () => {
-  if (!props.playerId) return;
-  try {
-    loading.value = true;
-    const res = await CampeonatoApi.playerTransfers.getSportsHistory(props.playerId);
-    data.value = res.data;
-  } catch (err: any) {
-    console.error(err);
-    toast.error('Error al cargar historial deportivo del futbolista');
-  } finally {
-    loading.value = false;
-  }
-};
-
-onMounted(() => {
-  loadHistory();
-});
-</script>

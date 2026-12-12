@@ -1,17 +1,260 @@
+<template>
+  <div class="min-h-dvh flex flex-col bg-ds-bg text-ds-text">
+    <!-- Topbar -->
+    <header class="w-full bg-ds-surface border-b border-ds-border px-4 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-30">
+      <BrandLogo />
+
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <!-- 1. Usuario -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="relative shrink-0">
+            <img
+              :src="profilePhoto"
+              alt="Foto de perfil"
+              class="h-9 w-9 rounded-full object-cover border border-ds-border"
+              @error="handleAvatarError"
+            />
+            <span class="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-ds-success ring-2 ring-ds-surface" />
+          </div>
+          <div class="hidden sm:block min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-semibold text-ds-text truncate max-w-[140px]">
+                {{ profileFullName }}
+              </span>
+              <Badge variant="primary">{{ profileRole }}</Badge>
+            </div>
+            <p class="text-[11px] text-ds-text-secondary mb-0 truncate max-w-[220px]">
+              {{ profileCompactMeta }}
+            </p>
+          </div>
+        </div>
+
+        <span class="hidden sm:block h-6 w-px bg-ds-border" aria-hidden="true" />
+
+        <!-- 2. Tema -->
+        <button
+          type="button"
+          class="h-9 w-9 rounded-lg border border-ds-border bg-transparent text-ds-text-secondary hover:bg-ds-surface-hover hover:text-ds-text inline-flex items-center justify-center cursor-pointer transition-colors"
+          :title="themeStore.themeMode === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+          aria-label="Cambiar tema"
+          @click="themeStore.toggleTheme"
+        >
+          <Sun v-if="themeStore.themeMode === 'dark'" class="h-4 w-4" />
+          <Moon v-else class="h-4 w-4" />
+        </button>
+
+        <!-- 3. Configuración Global -->
+        <Button
+          v-if="isSuperAdmin"
+          size="md"
+          @click="router.push('/configuracion-global')"
+        >
+          <Settings class="h-4 w-4" />
+          <span class="hidden sm:inline">Configuración Global</span>
+        </Button>
+
+        <!-- 4. Cerrar sesión -->
+        <Button variant="outline" size="md" @click="logout">
+          <LogOut class="h-4 w-4" />
+          <span class="hidden md:inline">Cerrar sesión</span>
+        </Button>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="flex-1 w-full px-4 sm:px-6 py-6 space-y-6">
+      <Card>
+        <div class="mb-4">
+          <h1 class="text-xl font-bold text-ds-text mb-0.5">Elige una empresa</h1>
+          <p class="text-sm text-ds-text-secondary mb-0">
+            Selecciona la empresa con la que vas a trabajar.
+          </p>
+        </div>
+
+        <form @submit.prevent="applySearch">
+          <Input
+            v-model="searchInput"
+            placeholder="Buscar por empresa, RUC o código..."
+            @update:model-value="applySearch"
+          >
+            <template #prefix>
+              <Search class="h-4 w-4" />
+            </template>
+            <template v-if="searchInput" #suffix>
+              <button
+                type="button"
+                class="text-ds-text-secondary hover:text-ds-text transition-colors cursor-pointer"
+                title="Limpiar búsqueda"
+                @click="clearSearch"
+              >
+                <X class="h-4 w-4" />
+              </button>
+            </template>
+          </Input>
+        </form>
+      </Card>
+
+      <!-- Carga -->
+      <div v-if="companyStore.loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <Card v-for="n in 3" :key="n" class="space-y-3">
+          <Skeleton height-class="h-6" width-class="w-3/4" />
+          <Skeleton height-class="h-4" width-class="w-1/2" />
+          <Skeleton height-class="h-9" />
+        </Card>
+      </div>
+
+      <!-- Error -->
+      <Card v-else-if="fetchError" class="text-center py-8">
+        <AlertTriangle class="h-10 w-10 text-ds-danger mx-auto mb-2" />
+        <p class="text-sm font-bold text-ds-danger mb-1">No se pudieron cargar las empresas</p>
+        <p class="text-xs text-ds-text-secondary mb-4">{{ fetchError }}</p>
+        <Button variant="outline" @click="fetchCompanies">
+          <RefreshCw class="h-4 w-4" />
+          <span>Reintentar conexión</span>
+        </Button>
+      </Card>
+
+      <!-- Vacío -->
+      <Card v-else-if="filteredCompanies.length === 0">
+        <EmptyState
+          title="No se encontraron empresas"
+          :description="
+            appliedSearch
+              ? `No hay coincidencias para &quot;${appliedSearch}&quot;. Intenta con otro término o limpia el filtro.`
+              : 'Aún no hay empresas registradas o asociadas a tu cuenta.'
+          "
+        >
+          <template #icon>
+            <Building2 class="h-5 w-5" />
+          </template>
+          <template #action>
+            <Button v-if="appliedSearch" variant="outline" @click="clearSearch">
+              Limpiar búsqueda
+            </Button>
+            <Button v-else-if="isSuperAdmin" @click="router.push('/configuracion-global')">
+              Ir a Configuración Global
+            </Button>
+          </template>
+        </EmptyState>
+      </Card>
+
+      <!-- Grid de Empresas -->
+      <section v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <Card
+          v-for="company in filteredCompanies"
+          :key="company.id"
+          :class="[
+            'flex flex-col justify-between gap-4 transition-colors cursor-pointer hover:border-ds-primary/60',
+            loadingCompanyId && loadingCompanyId !== company.id ? 'opacity-60 pointer-events-none' : '',
+          ]"
+          @click="loadingCompanyId ? null : selectCompany(company)"
+        >
+          <div class="space-y-3">
+            <div class="flex items-start gap-3">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ds-primary-soft text-ds-primary">
+                <Loader2 v-if="loadingCompanyId === company.id" class="h-5 w-5 animate-spin" />
+                <Building2 v-else class="h-5 w-5" />
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-ds-text mb-1.5 leading-snug break-words">
+                  {{ company.razon_social }}
+                </h3>
+                <div class="flex flex-wrap gap-1.5">
+                  <Badge :variant="company.sri_environment === '2' ? 'success' : 'warning'">
+                    {{ company.sri_environment === '2' ? 'Producción' : 'Pruebas' }}
+                  </Badge>
+                  <Badge :variant="company.subscription?.hasActiveSubscription ? 'success' : 'danger'">
+                    {{
+                      company.subscription?.hasActiveSubscription
+                        ? `Suscripción Activa${company.subscription.planName ? ` (${company.subscription.planName})` : ''}`
+                        : company.subscription?.status === 'expired'
+                          ? 'Suscripción Expirada'
+                          : 'Sin Suscripción'
+                    }}
+                  </Badge>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-1 text-xs text-ds-text-secondary">
+              <div class="flex items-center gap-2">
+                <CreditCard class="h-3.5 w-3.5 shrink-0" />
+                <span>RUC: {{ company.ruc || 'No registrado' }}</span>
+              </div>
+              <div
+                v-if="company.nombre_comercial || company.city || company.address"
+                class="flex items-center gap-2"
+              >
+                <MapPin class="h-3.5 w-3.5 shrink-0" />
+                <span class="truncate">{{ company.nombre_comercial || company.city || company.address }}</span>
+              </div>
+            </div>
+          </div>
+
+          <Button
+            block
+            :loading="loadingCompanyId === company.id"
+            :disabled="Boolean(loadingCompanyId)"
+            @click.stop="selectCompany(company)"
+          >
+            {{ loadingCompanyId === company.id ? 'Ingresando...' : 'Ingresar →' }}
+          </Button>
+        </Card>
+      </section>
+    </main>
+
+    <footer class="w-full border-t border-ds-border bg-ds-surface py-3.5 px-6 text-center text-xs text-ds-text-muted">
+      © 2026 Deskounta - Todos los derechos reservados
+    </footer>
+
+    <BranchSelectModal
+      :open="showBranchesModal"
+      :company="selectedCompany"
+      :branches="branches"
+      :loading="branchStore.loading"
+      :page="page"
+      :limit="limit"
+      :total="total"
+      @close="showBranchesModal = false"
+      @select="selectBranch"
+      @prev-page="prevPage"
+      @next-page="nextPage"
+    />
+  </div>
+</template>
+
 <script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import {
+  AlertTriangle,
+  Building2,
+  CreditCard,
+  Loader2,
+  LogOut,
+  MapPin,
+  Moon,
+  RefreshCw,
+  Search,
+  Settings,
+  Sun,
+  X,
+} from 'lucide-vue-next'
 import { useBranchStore, useListCompanyUserStore } from '@/stores/ListCompanyUser.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { getMyProfile, type MyProfile } from '@/services/auth.service'
 import { resolveAvatarUrl, handleAvatarError } from '@/utils/avatar'
-import { ref, onMounted, computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { toast } from '@/utils/toastr'
+import { toastService } from '@/lib/services/toast'
+import Badge from '@/components/ui/Badge.vue'
+import Button from '@/components/ui/Button.vue'
+import Card from '@/components/ui/Card.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import Input from '@/components/ui/Input.vue'
+import Skeleton from '@/components/ui/Skeleton.vue'
 import BrandLogo from '@/components/common/BrandLogo.vue'
-
-const router = useRouter()
-const authStore = useAuthStore()
-const themeStore = useThemeStore()
+import BranchSelectModal from './components/BranchSelectModal.vue'
 
 interface Company {
   id: number
@@ -29,17 +272,28 @@ interface Company {
   }
 }
 
-const companies = ref<Company[]>([])
+interface BranchRow {
+  id: number
+  code: string
+  name: string
+  address?: string
+}
+
+const router = useRouter()
+const authStore = useAuthStore()
+const themeStore = useThemeStore()
 const companyStore = useListCompanyUserStore()
 const branchStore = useBranchStore()
 
+const companies = ref<Company[]>([])
 const showBranchesModal = ref(false)
 const selectedCompany = ref<Company | null>(null)
 const selectedCompanyId = ref<number | null>(null)
-
-// Búsqueda de empresas
 const searchInput = ref('')
 const appliedSearch = ref('')
+const loadingCompanyId = ref<number | null>(null)
+const profile = ref<MyProfile | null>(null)
+const fetchError = ref<string | null>(null)
 
 const applySearch = () => {
   appliedSearch.value = searchInput.value.trim()
@@ -62,23 +316,13 @@ const filteredCompanies = computed(() => {
   })
 })
 
-// ✅ Usamos el estado del store (NO refs duplicadas)
-const branches = computed(() => branchStore.branches)
+const branches = computed(() => branchStore.branches as BranchRow[])
 const page = computed(() => branchStore.page)
 const total = computed(() => branchStore.total)
 const limit = computed(() => branchStore.limit)
 const userName = computed(() => authStore.tokenPayload?.user_name || 'Usuario')
 
-// ===============================
-// PERFIL DEL USUARIO
-// ===============================
-const profile = ref<MyProfile | null>(null)
-const profileLoading = ref(true)
-const profileError = ref(false)
-
 const fetchProfile = async () => {
-  profileLoading.value = true
-  profileError.value = false
   try {
     profile.value = await getMyProfile()
     if (profile.value?.photo_url) {
@@ -86,37 +330,34 @@ const fetchProfile = async () => {
     }
   } catch (error) {
     console.error('Error al obtener el perfil', error)
-    profileError.value = true
-  } finally {
-    profileLoading.value = false
   }
 }
 
 const profileFullName = computed(() => profile.value?.full_name || userName.value)
-const profilePhoto = computed(() => {
-  return resolveAvatarUrl(
+const profilePhoto = computed(() =>
+  resolveAvatarUrl(
     profile.value?.photo_url ||
-    authStore.tokenPayload?.photo_url ||
-    localStorage.getItem('userPhoto')
-  )
-})
-
-const profileRole = computed(() => profile.value?.role_name || (authStore.tokenPayload?.super_admin ? 'Super Admin' : 'Usuario'))
-const isSuperAdmin = computed(() => {
-  return Boolean(
+      authStore.tokenPayload?.photo_url ||
+      localStorage.getItem('userPhoto'),
+  ),
+)
+const profileRole = computed(
+  () => profile.value?.role_name || (authStore.tokenPayload?.super_admin ? 'Super Admin' : 'Usuario'),
+)
+const isSuperAdmin = computed(() =>
+  Boolean(
     profile.value?.super_admin ||
-    authStore.tokenPayload?.super_admin ||
-    authStore.tokenPayload?.developer ||
-    authStore.accessInfo?.isSuperAdmin
-  )
-})
+      authStore.tokenPayload?.super_admin ||
+      authStore.tokenPayload?.developer ||
+      authStore.accessInfo?.isSuperAdmin,
+  ),
+)
 const profileType = computed(() => {
   const p = profile.value
   const superAdmin = p ? p.super_admin : Boolean(authStore.tokenPayload?.super_admin)
   const multi = p ? p.multi_company : Boolean(authStore.tokenPayload?.multi_company)
   return superAdmin ? 'Super administrador' : multi ? 'Multiempresa' : 'Usuario de empresa'
 })
-
 const profileCompactMeta = computed(() => {
   const parts: string[] = []
   if (profile.value?.email) parts.push(profile.value.email)
@@ -129,28 +370,21 @@ const logout = () => {
   router.replace('/login')
 }
 
-// ===============================
-// EMPRESAS
-// ===============================
-const fetchError = ref<string | null>(null)
 watch(fetchError, (err) => {
-  if (err) toast.error(err, 'Empresas')
+  if (err) toastService.error(err, 'Empresas')
 })
+
 const fetchCompanies = async () => {
   fetchError.value = null
   try {
     await companyStore.fetchCompanies({ page: 1, limit: 100 })
     companies.value = companyStore.companies as Company[]
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error al obtener empresas', error)
-    fetchError.value = error.response?.data?.message || error.message || 'Error al conectar con el servidor'
+    const errObj = error as { response?: { data?: { message?: string } }; message?: string }
+    fetchError.value = errObj.response?.data?.message || errObj.message || 'Error al conectar con el servidor'
   }
 }
-
-// ===============================
-// SUCURSALES
-// ===============================
-const loadingCompanyId = ref<number | null>(null)
 
 const selectCompany = async (company: Company) => {
   selectedCompany.value = company
@@ -158,107 +392,80 @@ const selectCompany = async (company: Company) => {
   loadingCompanyId.value = company.id
 
   try {
-    // 1. Validar acceso y suscripción activa antes de continuar
     const access = await authStore.fetchCompanyAccess(company.id)
-
     if (!access?.hasActiveSubscription) {
-      const msg = access?.subscriptionStatus === 'expired'
-        ? `La suscripción de la empresa "${company.razon_social}" ha expirado.`
-        : `La empresa "${company.razon_social}" no cuenta con una suscripción activa.`
-
-      if (isSuperAdmin.value) {
-        toast.warning(`${msg} Por favor, asigna o renueva una suscripción desde la Consola Global para ingresar al ERP.`)
-      } else {
-        toast.warning(`${msg} Por favor, comunícate con el administrador del sistema.`)
-      }
+      const msg =
+        access?.subscriptionStatus === 'expired'
+          ? `La suscripción de la empresa "${company.razon_social}" ha expirado.`
+          : `La empresa "${company.razon_social}" no cuenta con una suscripción activa.`
+      toastService.warning(
+        isSuperAdmin.value
+          ? `${msg} Por favor, asigna o renueva una suscripción desde la Consola Global para ingresar al ERP.`
+          : `${msg} Por favor, comunícate con el administrador del sistema.`,
+      )
       return
     }
 
-    // 2. Si tiene suscripción activa, continuar con la obtención de sucursales
-    const response = await branchStore.fetchBranches({
-      companyId: company.id,
-      page: 1,
-      limit: 10
-    })
-
-    const branchList = response?.data || branchStore.branches || []
+    const response = await branchStore.fetchBranches({ companyId: company.id, page: 1, limit: 10 })
+    const branchList = (response?.data || branchStore.branches || []) as BranchRow[]
 
     if (branchList.length === 0) {
       await selectBranch(null)
       return
     }
 
-    // Si solo tiene una sucursal, se ingresa directo con ella sin pedir selección
     const totalBranches = response?.meta?.total ?? branchList.length
     if (branchList.length === 1 && totalBranches <= 1) {
-      await selectBranch(branchList[0])
+      await selectBranch(branchList[0] ?? null)
       return
     }
 
-    // Si tiene varias sucursales, abrir modal para seleccionar
     showBranchesModal.value = true
   } catch (error) {
     console.error('Error al verificar empresa:', error)
-    toast.error('Error al verificar el acceso a la empresa.')
+    toastService.error('Error al verificar el acceso a la empresa.')
   } finally {
     loadingCompanyId.value = null
   }
 }
 
-const selectBranch = async (branch: any) => {
+const selectBranch = async (branch: BranchRow | null) => {
   if (selectedCompany.value) {
-    // Re-verificar que la empresa tenga suscripción activa
     if (!authStore.accessInfo?.hasActiveSubscription) {
       const access = await authStore.fetchCompanyAccess(selectedCompany.value.id)
       if (!access?.hasActiveSubscription) {
-        const msg = access?.subscriptionStatus === 'expired'
-          ? 'La suscripción de esta empresa ha expirado.'
-          : 'Esta empresa no cuenta con una suscripción activa.'
-        if (isSuperAdmin.value) {
-          toast.warning(`${msg} Asigna o renueva una suscripción desde la Consola Global para ingresar al ERP.`)
-        } else {
-          toast.warning(`${msg} Comunícate con el administrador del sistema.`)
-        }
+        const msg =
+          access?.subscriptionStatus === 'expired'
+            ? 'La suscripción de esta empresa ha expirado.'
+            : 'Esta empresa no cuenta con una suscripción activa.'
+        toastService.warning(
+          isSuperAdmin.value
+            ? `${msg} Asigna o renueva una suscripción desde la Consola Global para ingresar al ERP.`
+            : `${msg} Comunícate con el administrador del sistema.`,
+        )
         return
       }
     }
     localStorage.setItem('selectedCompany', JSON.stringify(selectedCompany.value))
   }
-  if (branch) {
-    localStorage.setItem('selectedBranch', JSON.stringify(branch))
-  } else {
-    localStorage.setItem(
-      'selectedBranch',
-      JSON.stringify({
-        id: 0,
-        code: '001',
-        name: 'Matriz / Principal',
-        address: ''
-      })
-    )
-  }
+
+  localStorage.setItem(
+    'selectedBranch',
+    JSON.stringify(branch ?? { id: 0, code: '001', name: 'Matriz / Principal', address: '' }),
+  )
   showBranchesModal.value = false
   window.dispatchEvent(new CustomEvent('deskounta:branch-changed'))
   router.replace('/dashboard')
 }
 
-// Paginación
 const nextPage = async () => {
   if (!selectedCompanyId.value) return
-
-  await branchStore.fetchBranches({
-    companyId: selectedCompanyId.value,
-    page: branchStore.page + 1
-  })
+  await branchStore.fetchBranches({ companyId: selectedCompanyId.value, page: branchStore.page + 1 })
 }
 
 const prevPage = async () => {
-  if (!selectedCompanyId.value) return
-  if (branchStore.page > 1)
-    await branchStore.fetchBranches({
-      companyId: selectedCompanyId.value,
-      page: branchStore.page - 1
-    })
+  if (!selectedCompanyId.value || branchStore.page <= 1) return
+  await branchStore.fetchBranches({ companyId: selectedCompanyId.value, page: branchStore.page - 1 })
 }
 
 onMounted(async () => {
@@ -266,945 +473,3 @@ onMounted(async () => {
   await fetchCompanies()
 })
 </script>
-
-<template>
-  <div class="companies-page-shell">
-    <!-- ============================================================ -->
-    <!-- 1. CABECERA SUPERIOR LIMPIA (TOPBAR)                         -->
-    <!-- ============================================================ -->
-    <header class="companies-topbar">
-      <div class="companies-topbar-brand">
-        <BrandLogo />
-      </div>
-
-      <div class="companies-topbar-actions">
-        <router-link
-          v-if="isSuperAdmin"
-          to="/configuracion-global"
-          class="btn-global-config"
-        >
-          <iconify-icon icon="solar:settings-bold-duotone" class="fs-5"></iconify-icon>
-          <span class="btn-global-config-label">Configuración Global</span>
-        </router-link>
-
-        <span v-if="isSuperAdmin" class="topbar-divider" aria-hidden="true"></span>
-
-        <button
-          type="button"
-          class="btn-theme-toggle"
-          @click="themeStore.toggleTheme"
-          :title="themeStore.themeMode === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-          aria-label="Cambiar tema"
-        >
-          <iconify-icon
-            :icon="themeStore.themeMode === 'dark' ? 'solar:sun-bold-duotone' : 'solar:moon-bold-duotone'"
-            class="fs-5"
-          ></iconify-icon>
-        </button>
-
-        <div class="topbar-user-block">
-          <div class="topbar-avatar-wrap">
-            <img
-              :src="profilePhoto"
-              @error="handleAvatarError"
-              alt="Foto de perfil"
-              class="topbar-avatar"
-            />
-            <span class="topbar-status-dot" title="Activo"></span>
-          </div>
-          <div class="topbar-user-info">
-            <div class="topbar-user-name-row">
-              <span class="topbar-user-name">{{ profileFullName }}</span>
-              <span class="topbar-role-badge">{{ profileRole }}</span>
-            </div>
-            <div class="topbar-user-meta">{{ profileCompactMeta }}</div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          class="btn-logout-discreet"
-          @click="logout"
-          title="Cerrar sesión"
-        >
-          <iconify-icon icon="solar:logout-2-line-duotone" class="fs-5"></iconify-icon>
-          <span>Cerrar sesión</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- ============================================================ -->
-    <!-- 2. CONTENEDOR PRINCIPAL DE ANCHO COMPLETO                    -->
-    <!-- ============================================================ -->
-    <main class="companies-main">
-      <!-- TARJETA DE BÚSQUEDA -->
-      <section class="companies-search-card">
-        <div class="search-card-header">
-          <h1 class="search-card-title">Elige una empresa</h1>
-          <p class="search-card-subtitle">Selecciona la empresa con la que vas a trabajar.</p>
-        </div>
-
-        <form class="search-bar-row" @submit.prevent="applySearch">
-          <div class="search-input-wrap">
-            <iconify-icon icon="solar:magnifer-line-duotone" class="search-input-icon"></iconify-icon>
-            <input
-              v-model="searchInput"
-              type="text"
-              class="search-input-control"
-              placeholder="Buscar por empresa, RUC o código..."
-              @input="applySearch"
-            />
-          </div>
-
-          <div class="search-bar-buttons">
-            <button type="submit" class="btn-search-primary">
-              <iconify-icon icon="solar:magnifer-linear" class="fs-5"></iconify-icon>
-              <span>Buscar</span>
-            </button>
-            <button
-              type="button"
-              class="btn-search-clear"
-              :disabled="!searchInput && !appliedSearch"
-              @click="clearSearch"
-            >
-              Limpiar
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <!-- ESTADO DE CARGA -->
-      <div v-if="companyStore.loading" class="companies-state-card">
-        <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
-          <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-          <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
-          <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
-        </div>
-        <p class="companies-state-subtitle mb-0">Cargando empresas disponibles...</p>
-      </div>
-
-      <!-- ESTADO DE ERROR -->
-      <div v-else-if="fetchError" class="companies-state-card is-error">
-        <iconify-icon icon="solar:danger-triangle-bold-duotone" class="display-5 text-danger mb-2"></iconify-icon>
-        <h5 class="text-danger fw-bold">No se pudieron cargar las empresas</h5>
-        <p class="companies-state-subtitle mb-3">{{ fetchError }}</p>
-        <button type="button" class="btn btn-outline-danger px-4" @click="fetchCompanies">
-          <iconify-icon icon="solar:refresh-line-duotone" class="me-1"></iconify-icon>
-          Reintentar conexión
-        </button>
-      </div>
-
-      <!-- ESTADO VACÍO -->
-      <div v-else-if="filteredCompanies.length === 0" class="companies-state-card">
-        <iconify-icon icon="solar:buildings-2-linear" class="companies-empty-icon mb-3"></iconify-icon>
-        <h4 class="companies-state-title">No se encontraron empresas</h4>
-        <p class="companies-state-subtitle mb-3">
-          {{ appliedSearch
-            ? `No hay coincidencias para "${appliedSearch}". Intenta con otro término o limpia el filtro.`
-            : 'Aún no hay empresas registradas o asociadas a tu cuenta.' }}
-        </p>
-        <div class="d-flex flex-wrap justify-content-center gap-2">
-          <button v-if="appliedSearch" type="button" class="btn-search-clear" @click="clearSearch">
-            Limpiar búsqueda
-          </button>
-          <button
-            v-else-if="isSuperAdmin"
-            type="button"
-            class="btn-global-config"
-            @click="router.push('/configuracion-global')"
-          >
-            Ir a Configuración Global
-          </button>
-        </div>
-      </div>
-
-      <!-- GRID RESPONSIVO DE TARJETAS DE EMPRESAS -->
-      <section v-else class="companies-grid">
-        <article
-          v-for="company in filteredCompanies"
-          :key="company.id"
-          class="company-card"
-          :class="{ 'is-loading': loadingCompanyId === company.id, 'is-dimmed': loadingCompanyId && loadingCompanyId !== company.id }"
-          @click="loadingCompanyId ? null : selectCompany(company)"
-        >
-          <div class="company-card-top">
-            <div class="company-icon-box">
-              <div v-if="loadingCompanyId === company.id" class="spinner-border spinner-border-sm text-primary" role="status">
-                <span class="visually-hidden">Ingresando...</span>
-              </div>
-              <iconify-icon v-else icon="solar:buildings-3-line-duotone" class="fs-4"></iconify-icon>
-            </div>
-
-            <div class="company-card-info">
-              <h3 class="company-card-name">{{ company.razon_social }}</h3>
-              <div class="company-badges-row">
-                <span
-                  class="company-badge"
-                  :class="company.sri_environment === '2' ? 'is-success' : 'is-warning'"
-                >
-                  <iconify-icon
-                    :icon="company.sri_environment === '2' ? 'solar:shield-check-bold' : 'solar:test-tube-minimalistic-bold-duotone'"
-                  ></iconify-icon>
-                  {{ company.sri_environment === '2' ? 'Producción' : 'Pruebas' }}
-                </span>
-
-                <span
-                  class="company-badge"
-                  :class="company.subscription?.hasActiveSubscription ? 'is-success' : 'is-danger'"
-                >
-                  <iconify-icon
-                    :icon="company.subscription?.hasActiveSubscription ? 'solar:shield-check-bold' : 'solar:danger-triangle-bold'"
-                  ></iconify-icon>
-                  {{
-                    company.subscription?.hasActiveSubscription
-                      ? `Suscripción Activa${company.subscription.planName ? ` (${company.subscription.planName})` : ''}`
-                      : company.subscription?.status === 'expired'
-                        ? 'Suscripción Expirada'
-                        : 'Sin Suscripción'
-                  }}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div class="company-card-meta">
-            <div class="company-meta-item">
-              <iconify-icon icon="solar:card-2-line-duotone" class="fs-5"></iconify-icon>
-              <span>RUC: {{ company.ruc || 'No registrado' }}</span>
-            </div>
-            <div v-if="company.nombre_comercial || company.city || company.address" class="company-meta-item">
-              <iconify-icon icon="solar:map-point-line-duotone" class="fs-5"></iconify-icon>
-              <span>{{ company.nombre_comercial || company.city || company.address }}</span>
-            </div>
-          </div>
-
-          <div class="company-card-footer">
-            <button
-              type="button"
-              class="btn-enter-company"
-              :disabled="Boolean(loadingCompanyId)"
-              @click.stop="selectCompany(company)"
-            >
-              <span>{{ loadingCompanyId === company.id ? 'Ingresando...' : 'Ingresar →' }}</span>
-            </button>
-          </div>
-        </article>
-      </section>
-    </main>
-
-    <!-- ============================================================ -->
-    <!-- 3. FOOTER ANCLADO ABAJO (STICKY FOOTER)                      -->
-    <!-- ============================================================ -->
-    <footer class="companies-footer">
-      <span>© 2026 Deskounta - Todos los derechos reservados</span>
-    </footer>
-  </div>
-
-  <!-- MODAL DE SELECCIÓN DE SUCURSAL -->
-  <Teleport to="body">
-    <div
-      v-if="showBranchesModal"
-      class="modal fade show d-block"
-      style="background: var(--bg-backdrop, rgba(0, 0, 0, 0.65)); z-index: 1055;"
-      tabindex="-1"
-      @click.self="showBranchesModal = false"
-    >
-      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-        <div class="modal-content rounded-4 shadow-lg border-0 app-modal">
-          <div class="modal-header app-modal-header companies-modal-header">
-            <div>
-              <h5 class="modal-title mb-0 app-modal-title">Sucursales Disponibles</h5>
-              <small class="companies-modal-subtitle" v-if="selectedCompany">
-                {{ selectedCompany.razon_social }} (RUC: {{ selectedCompany.ruc }})
-              </small>
-            </div>
-            <button type="button" class="btn-close" @click="showBranchesModal = false"></button>
-          </div>
-
-          <div class="modal-body p-4 app-modal-body">
-            <div v-if="branchStore.loading" class="text-center py-5">
-              <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
-                <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
-                <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
-              </div>
-              <p class="text-muted mt-2 mb-0">Cargando sucursales...</p>
-            </div>
-
-            <div v-else class="table-responsive">
-              <table class="table table-hover align-middle mb-0 crud-table app-table">
-                <thead>
-                  <tr>
-                    <th width="15%">Código</th>
-                    <th width="40%">Nombre</th>
-                    <th width="30%">Dirección</th>
-                    <th width="15%" class="text-end">Acción</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr
-                    v-for="branch in branches"
-                    :key="branch.id"
-                    style="cursor: pointer;"
-                    @click="selectBranch(branch)"
-                  >
-                    <td>
-                      <span class="badge bg-primary-subtle text-primary fw-bold">{{ branch.code }}</span>
-                    </td>
-                    <td class="fw-semibold">{{ branch.name }}</td>
-                    <td class="text-muted">{{ branch.address }}</td>
-                    <td class="text-end">
-                      <button
-                        class="btn btn-sm btn-primary px-3"
-                        @click.stop="selectBranch(branch)"
-                      >
-                        Ingresar
-                      </button>
-                    </td>
-                  </tr>
-                  <tr v-if="branches.length === 0">
-                    <td colspan="4" class="text-center text-muted py-4">
-                      No hay sucursales registradas para esta empresa.
-                      <div class="mt-2">
-                        <button class="btn btn-sm btn-outline-primary" @click="selectBranch(null)">
-                          Continuar al Dashboard
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="modal-footer d-flex justify-content-between app-modal-footer">
-            <button class="btn btn-outline-secondary" :disabled="page === 1" @click="prevPage">
-              Anterior
-            </button>
-            <span class="fw-semibold text-muted">
-              Página {{ page }}
-            </span>
-            <button class="btn btn-outline-primary" :disabled="page * limit >= total" @click="nextPage">
-              Siguiente
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </Teleport>
-</template>
-
-<style scoped>
-/* =====================================================================
- * ESTRUCTURA PRINCIPAL Y STICKY FOOTER
- * ===================================================================== */
-.companies-page-shell {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-  width: 100%;
-  background: var(--bg-app);
-  color: var(--text-primary);
-}
-
-/* 1. Topbar Limpia */
-.companies-topbar {
-  width: 100%;
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border-subtle);
-  padding: 12px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.companies-topbar-brand {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.companies-topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
-}
-
-.topbar-divider {
-  width: 1px;
-  height: 24px;
-  background: var(--border-subtle);
-  flex-shrink: 0;
-}
-
-.btn-theme-toggle {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-app);
-  color: var(--text-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
-}
-
-.btn-theme-toggle:hover {
-  background: var(--bg-surface-hover);
-  color: var(--text-primary);
-  border-color: var(--border-strong);
-}
-
-.topbar-user-block {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.topbar-avatar-wrap {
-  position: relative;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-}
-
-.topbar-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid var(--border-subtle);
-}
-
-.topbar-status-dot {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--color-success, #10b981);
-  border: 2px solid var(--bg-surface);
-}
-
-.topbar-user-info {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-  min-width: 0;
-}
-
-.topbar-user-name-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.topbar-user-name {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  white-space: nowrap;
-}
-
-.topbar-role-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.topbar-user-meta {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 240px;
-}
-
-.btn-logout-discreet {
-  height: 38px;
-  padding: 0 16px;
-  border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
-}
-
-.btn-logout-discreet:hover {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-  border-color: var(--color-danger);
-}
-
-/* 2. Contenedor Principal de Ancho Completo */
-.companies-main {
-  flex: 1 0 auto;
-  width: 100%;
-  max-width: 100%;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  box-sizing: border-box;
-}
-
-.btn-global-config {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 16px;
-  border-radius: 8px;
-  border: 0;
-  background: var(--color-primary);
-  color: #ffffff;
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 150ms ease, transform 150ms ease;
-  white-space: nowrap;
-}
-
-.btn-global-config:hover {
-  background: var(--color-primary-hover);
-  color: #ffffff;
-}
-
-/* Tarjeta de Búsqueda */
-.companies-search-card {
-  width: 100%;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  padding: 20px 24px;
-}
-
-.search-card-header {
-  margin-bottom: 14px;
-}
-
-.search-card-title {
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0 0 4px 0;
-}
-
-.search-card-subtitle {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-  margin: 0;
-}
-
-.search-bar-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-}
-
-.search-input-wrap {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.search-input-icon {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-muted);
-  font-size: 1.1rem;
-  pointer-events: none;
-}
-
-.search-input-control {
-  width: 100%;
-  height: 40px;
-  padding: 0 14px 0 40px;
-  border-radius: 10px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-app);
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  outline: none;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-.search-input-control::placeholder {
-  color: var(--text-muted);
-}
-
-.search-input-control:focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-soft);
-}
-
-.search-bar-buttons {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.btn-search-primary {
-  height: 38px;
-  padding: 0 16px;
-  border-radius: 8px;
-  border: 0;
-  background: var(--color-primary);
-  color: #ffffff;
-  font-size: 0.875rem;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-
-.btn-search-primary:hover {
-  background: var(--color-primary-hover);
-}
-
-.btn-search-clear {
-  height: 38px;
-  padding: 0 16px;
-  border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
-}
-
-.btn-search-clear:hover:not(:disabled) {
-  background: var(--bg-surface-hover);
-  color: var(--text-primary);
-  border-color: var(--border-strong);
-}
-
-.btn-search-clear:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* Estados de carga / error / vacío */
-.companies-state-card {
-  width: 100%;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  padding: 40px 24px;
-  text-align: center;
-}
-
-.companies-empty-icon {
-  font-size: 3rem;
-  color: var(--text-muted);
-}
-
-.companies-state-title {
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 6px;
-}
-
-.companies-state-subtitle {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-}
-
-/* Grid Responsivo de Tarjetas de Empresas */
-.companies-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-  gap: 18px;
-  width: 100%;
-}
-
-.company-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  cursor: pointer;
-  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
-}
-
-.company-card:hover {
-  border-color: var(--color-primary);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-sm, 0 8px 24px rgba(0, 0, 0, 0.14));
-}
-
-.company-card.is-loading {
-  cursor: wait;
-  border-color: var(--color-primary);
-}
-
-.company-card.is-dimmed {
-  opacity: 0.6;
-}
-
-.company-card-top {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.company-icon-box {
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.company-card-info {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.company-card-name {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0 0 8px 0;
-  line-height: 1.35;
-  word-break: break-word;
-}
-
-.company-badges-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.company-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 0.725rem;
-  font-weight: 600;
-}
-
-.company-badge.is-success {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
-.company-badge.is-warning {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-}
-
-.company-badge.is-danger {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-}
-
-.company-card-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.company-meta-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8125rem;
-  color: var(--text-secondary);
-  min-width: 0;
-}
-
-.company-meta-item span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.company-card-footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: auto;
-}
-
-.btn-enter-company {
-  height: 38px;
-  padding: 0 16px;
-  border-radius: 8px;
-  border: 0;
-  background: var(--color-primary);
-  color: #ffffff;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-
-.btn-enter-company:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
-.btn-enter-company:disabled {
-  opacity: 0.7;
-  cursor: wait;
-}
-
-/* 3. Sticky Footer */
-.companies-footer {
-  margin-top: auto;
-  padding: 16px 24px;
-  border-top: 1px solid var(--border-subtle);
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  background: var(--bg-surface);
-}
-
-/* Modal de Sucursales */
-.companies-modal-header {
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.companies-modal-subtitle {
-  color: var(--text-secondary);
-}
-
-/* =====================================================================
- * RESPONSIVO MÓVIL (<= 768px)
- * ===================================================================== */
-@media (max-width: 768px) {
-  .companies-topbar {
-    padding: 10px 16px;
-  }
-
-  .companies-topbar-actions {
-    gap: 8px;
-  }
-
-  .topbar-user-meta,
-  .topbar-role-badge,
-  .topbar-divider {
-    display: none;
-  }
-
-  .btn-global-config-label,
-  .btn-logout-discreet span {
-    display: none;
-  }
-
-  .btn-global-config,
-  .btn-logout-discreet {
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    justify-content: center;
-  }
-}
-
-@media (max-width: 640px) {
-  .companies-main {
-    padding: 16px;
-    gap: 16px;
-  }
-
-  .companies-search-card {
-    padding: 16px;
-  }
-
-  .search-bar-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .search-input-control {
-    font-size: 16px;
-  }
-
-  .search-bar-buttons {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  .btn-search-primary,
-  .btn-search-clear {
-    width: 100%;
-  }
-
-  .companies-grid {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
-  .company-card {
-    padding: 16px;
-  }
-
-  .company-card-footer {
-    justify-content: stretch;
-  }
-
-  .btn-enter-company {
-    width: 100%;
-    min-height: 40px;
-  }
-
-  .companies-footer {
-    padding: 14px 16px;
-    text-align: center;
-  }
-}
-</style>

@@ -1,516 +1,43 @@
-<template>
-  <div class="crud-page retentions-page">
-    <!-- ============================================================== -->
-    <!-- VISTA 1: LISTADO PRINCIPAL                                     -->
-    <!-- ============================================================== -->
-    <template v-if="currentView === 'list'">
-      <div class="crud-card">
-        <div class="crud-card-header">
-          <div>
-            <h5 class="crud-card-title">
-              <iconify-icon icon="solar:document-add-line-duotone" class="fs-5"></iconify-icon>
-              <span>Comprobantes de Retención</span>
-            </h5>
-            <small class="crud-card-subtitle">Retenciones en la fuente de Renta, IVA e ISD emitidas al SRI</small>
-          </div>
-          <button
-            type="button"
-            class="btn crud-btn-new"
-            @click="openCreateForm()"
-          >
-            <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
-            <span>Nueva Retención</span>
-          </button>
-        </div>
-
-        <!-- BARRA DE BÚSQUEDA Y FILTRO -->
-        <div class="crud-filters">
-          <div>
-            <AppSelect2
-              v-model="statusFilter"
-              :options="statusFilterOptions"
-              placeholder="Todos los estados SRI"
-              search-placeholder="Filtrar estado..."
-            />
-          </div>
-
-          <input
-            v-model="searchQuery"
-            type="text"
-            class="form-control"
-            placeholder="Buscar por número, RUC/CI, proveedor o sustento..."
-            @keyup.enter="loadData"
-          />
-
-          <div class="crud-filters-actions">
-            <button
-              v-if="statusFilter || searchQuery"
-              type="button"
-              class="btn crud-btn-clear"
-              @click="statusFilter = ''; searchQuery = ''; loadData()"
-            >
-              <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
-              <span>Limpiar</span>
-            </button>
-            <button
-              type="button"
-              class="btn crud-btn-search"
-              :disabled="loading"
-              @click="loadData"
-            >
-              <span v-if="loading" class="spinner-border spinner-border-sm"></span>
-              <iconify-icon v-else icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
-              <span>Buscar</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- TABLA PRINCIPAL -->
-        <div class="table-responsive">
-          <table class="crud-table app-table">
-            <thead>
-              <tr>
-                <th scope="col" style="min-width: 170px;">No. Retención</th>
-                <th scope="col" style="width: 140px;">Emisión / Período</th>
-                <th scope="col" style="min-width: 220px;">Sujeto Retenido</th>
-                <th scope="col" style="min-width: 170px;">Doc. Sustento</th>
-                <th scope="col" class="text-end" style="width: 135px;">Total Retenido</th>
-                <th scope="col" class="text-center" style="width: 135px;">Estado SRI</th>
-                <th scope="col" class="text-end" style="min-width: 120px;">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="loading && filteredList.length === 0">
-                <td colspan="7" class="text-center py-5 text-muted">
-                  <div class="spinner-grow spinner-grow-sm text-primary mb-2" role="status"></div>
-                  <p class="mb-0 fs-2">Cargando comprobantes de retención...</p>
-                </td>
-              </tr>
-              <tr v-else-if="filteredList.length === 0">
-                <td colspan="7" class="p-0 border-0">
-                  <EmptyState
-                    icon="solar:document-add-line-duotone"
-                    title="No hay comprobantes de retención registrados"
-                    subtitle="Haz clic en + Nueva Retención en la parte superior para emitir la primera."
-                  />
-                </td>
-              </tr>
-              <tr v-for="ret in filteredList" :key="ret.id">
-                <td>
-                  <span class="crud-chip font-monospace">{{ ret.retention_number }}</span>
-                  <small v-if="ret.access_key" class="text-muted font-monospace d-block mt-1" style="font-size: 10px;">
-                    {{ ret.access_key.slice(0, 18) }}...
-                  </small>
-                </td>
-                <td>
-                  <div class="text-body-emphasis">{{ ret.issue_date }}</div>
-                  <small class="text-muted">Período: {{ ret.fiscal_period }}</small>
-                </td>
-                <td>
-                  <div class="fw-semibold text-body-emphasis">{{ ret.subject_name }}</div>
-                  <small class="text-muted font-monospace">{{ ret.subject_id_number }}</small>
-                </td>
-                <td>
-                  <div class="font-monospace text-body-emphasis">{{ ret.support_doc_number }}</div>
-                  <small class="text-muted">Fecha: {{ ret.support_doc_date }}</small>
-                </td>
-                <td class="text-end fw-bold font-monospace text-body-emphasis">
-                  ${{ Number(ret.total_retained || 0).toFixed(2) }}
-                </td>
-                <td class="text-center">
-                  <button
-                    type="button"
-                    class="badge border-0 cursor-pointer px-2 py-1"
-                    :class="ret.status === 'CANCELED' || ret.sri_status === 'RETURNED' || ret.sri_status === 'NOT_AUTHORIZED' || ret.sri_status === 'REJECTED'
-                      ? 'bg-danger-subtle text-danger'
-                      : ret.sri_status === 'AUTHORIZED'
-                      ? 'bg-success-subtle text-success'
-                      : 'bg-warning-subtle text-warning'"
-                    title="Ver detalle e información del SRI"
-                    @click="openDetailView(ret)"
-                  >
-                    {{
-                      ret.status === 'CANCELED'
-                        ? 'ANULADA'
-                        : ret.sri_status === 'AUTHORIZED'
-                        ? 'AUTORIZADA'
-                        : ret.sri_status === 'IN_PROCESS' || ret.sri_status === 'RECEIVED'
-                        ? 'EN PROCESO'
-                        : ret.sri_status === 'RETURNED' || ret.sri_status === 'NOT_AUTHORIZED' || ret.sri_status === 'REJECTED'
-                        ? 'NO AUTORIZADA'
-                        : 'NO ENVIADA'
-                    }}
-                  </button>
-                </td>
-                <td class="text-end">
-                  <ActionMenu
-                    :items="[
-                      {
-                        label: 'Ver Detalle',
-                        icon: 'solar:eye-line-duotone',
-                        onClick: () => openDetailView(ret),
-                      },
-                      {
-                        label: 'Enviar y Autorizar SRI',
-                        icon: 'solar:plain-line-duotone',
-                        visible: ret.status !== 'CANCELED' && ret.sri_status !== 'AUTHORIZED',
-                        disabled: busyId === ret.id,
-                        onClick: () => handleSendSri(ret),
-                      },
-                      {
-                        label: 'Consultar Estado SRI',
-                        icon: 'solar:refresh-circle-line-duotone',
-                        visible: ret.status !== 'CANCELED' && (ret.sri_status === 'IN_PROCESS' || ret.sri_status === 'RECEIVED' || ret.sri_status === 'NOT_SENT'),
-                        disabled: busyId === ret.id,
-                        onClick: () => handleCheckSri(ret),
-                      },
-                      {
-                        label: 'Imprimir RIDE (A4)',
-                        icon: 'solar:printer-line-duotone',
-                        onClick: () => handlePrintRide(ret),
-                      },
-                      {
-                        label: 'Descargar XML Firmado',
-                        icon: 'solar:code-file-line-duotone',
-                        iconClass: 'text-secondary',
-                        visible: ret.sign_status === 'SIGNED',
-                        onClick: () => handleDownloadXml(ret),
-                      },
-                      {
-                        divider: true,
-                        visible: ret.status !== 'CANCELED',
-                      },
-                      {
-                        label: 'Anular Retención',
-                        icon: 'solar:close-circle-line-duotone',
-                        iconClass: 'text-danger',
-                        itemClass: 'text-danger',
-                        visible: ret.status !== 'CANCELED',
-                        disabled: busyId === ret.id,
-                        onClick: () => handleCancel(ret),
-                      },
-                    ]"
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </template>
-
-    <!-- ============================================================== -->
-    <!-- VISTA 2: FORMULARIO NUEVA RETENCIÓN                            -->
-    <!-- ============================================================== -->
-    <div v-else-if="currentView === 'form'" class="form-page" :class="{ 'is-readonly': isReadOnly }">
-      <div class="form-page-card">
-        <div class="p-4 pb-0">
-          <FormHeader
-            badge="COMPRAS · EMISIÓN SRI · COMPROBANTE 07"
-            :title="isReadOnly ? 'Detalle de Retención' : 'Emitir Nueva Retención'"
-            subtitle="Genera el comprobante de retención electrónica cumpliendo la ficha técnica SRI v1.0.0."
-            :is-read-only="isReadOnly"
-            back-label="Volver al Listado"
-            @back="backToList"
-          />
-        </div>
-
-        <form @submit.prevent="submitRetention">
-          <fieldset :disabled="isReadOnly" class="border-0 p-0 m-0">
-          <div class="form-page-body">
-            <!-- SECCIÓN 1: COMPRA Y PUNTO DE EMISIÓN -->
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <h5 class="fw-bold mb-0" style="color: var(--text-primary);">1. Documento Sustento y Punto de Emisión</h5>
-            </div>
-
-            <div class="row g-4 mb-4">
-              <div class="col-12 col-md-6">
-                <label class="form-label fw-semibold">Vincular Factura de Compra (Opcional)</label>
-                <AppSelect2
-                  v-model="selectedPurchaseId"
-                  :options="purchaseOptions"
-                  placeholder="Buscar compra por factura o proveedor..."
-                  search-placeholder="Buscar factura o proveedor..."
-                  @update:model-value="onPurchaseSelected"
-                />
-                <small class="text-muted fs-1 d-block mt-1">
-                  Al seleccionar una compra se autocompletan proveedor, documento sustento y bases imponibles sugeridas.
-                </small>
-              </div>
-              <div class="col-12 col-md-3">
-                <label class="form-label fw-semibold">Sucursal *</label>
-                <select v-model="form.branch_id" class="form-select" required @change="onBranchChange">
-                  <option v-for="b in branches" :key="b.id" :value="b.id">
-                    {{ b.name }} ({{ b.code }})
-                  </option>
-                </select>
-              </div>
-              <div class="col-12 col-md-3">
-                <label class="form-label fw-semibold">Punto de Emisión *</label>
-                <select v-model="form.emission_point" class="form-select" required @change="refreshNextSequential">
-                  <option v-for="ep in branchEmissionPoints" :key="ep.id" :value="ep.serie">
-                    {{ ep.serie }} - {{ ep.description || 'Caja' }}
-                  </option>
-                </select>
-                <small v-if="nextSequentialPreview" class="text-primary font-monospace d-block mt-1">
-                  Próx. Secuencial: {{ nextSequentialPreview }}
-                </small>
-              </div>
-
-              <div class="col-12 col-md-3">
-                <label class="form-label fw-semibold">Fecha de Emisión *</label>
-                <input v-model="form.issue_date" type="date" class="form-control" required @change="syncFiscalPeriod" />
-              </div>
-              <div class="col-12 col-md-3">
-                <label class="form-label fw-semibold">Período Fiscal (MM/AAAA) *</label>
-                <input v-model="form.fiscal_period" type="text" class="form-control font-monospace" placeholder="11/2026" required />
-              </div>
-              <div class="col-12 col-md-3">
-                <label class="form-label fw-semibold">No. Documento Sustento *</label>
-                <input v-model="form.support_doc_number" type="text" class="form-control font-monospace" placeholder="001-001-000000001" required />
-              </div>
-              <div class="col-12 col-md-3">
-                <label class="form-label fw-semibold">Fecha Doc. Sustento *</label>
-                <input v-model="form.support_doc_date" type="date" class="form-control" required />
-              </div>
-            </div>
-
-            <!-- SECCIÓN 2: SUJETO RETENIDO -->
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <h5 class="fw-bold mb-0" style="color: var(--text-primary);">2. Datos del Sujeto Retenido</h5>
-            </div>
-
-            <div class="row g-4 mb-4">
-              <div class="col-12 col-md-2">
-                <label class="form-label fw-semibold">Tipo ID</label>
-                <select v-model="form.subject_id_type" class="form-select">
-                  <option value="04">RUC (04)</option>
-                  <option value="05">Cédula (05)</option>
-                  <option value="06">Pasaporte (06)</option>
-                </select>
-              </div>
-              <div class="col-12 col-md-3">
-                <label class="form-label fw-semibold">Identificación *</label>
-                <input v-model="form.subject_id_number" type="text" class="form-control font-monospace" required />
-              </div>
-              <div class="col-12 col-md-4">
-                <label class="form-label fw-semibold">Razón Social / Nombre *</label>
-                <input v-model="form.subject_name" type="text" class="form-control" required />
-              </div>
-              <div class="col-12 col-md-3">
-                <label class="form-label fw-semibold">Correo Electrónico</label>
-                <input v-model="form.subject_email" type="email" class="form-control" />
-              </div>
-              <div class="col-12 col-md-6">
-                <label class="form-label fw-semibold">Dirección</label>
-                <input v-model="form.subject_address" type="text" class="form-control" />
-              </div>
-              <div class="col-12 col-md-6">
-                <label class="form-label fw-semibold">Observaciones</label>
-                <input v-model="form.notes" type="text" class="form-control" placeholder="Opcional" />
-              </div>
-            </div>
-
-            <!-- SECCIÓN 3: IMPUESTOS A RETENER -->
-            <div class="d-flex justify-content-between align-items-center mb-3">
-              <div class="d-flex align-items-center gap-2">
-                <h5 class="fw-bold mb-0" style="color: var(--text-primary);">3. Detalle de Impuestos Retenidos</h5>
-              </div>
-              <button type="button" class="btn btn-sm btn-outline-secondary px-3" @click="addDetailRow">
-                <iconify-icon icon="solar:add-circle-line-duotone" class="me-1"></iconify-icon>
-                Agregar Línea
-              </button>
-            </div>
-
-            <div class="crud-table-card mb-4">
-              <div class="table-responsive table-scroll-mobile">
-                <table class="crud-table app-table">
-                  <thead>
-                    <tr>
-                      <th style="width: 140px;">Impuesto</th>
-                      <th style="width: 260px;">Código Retención SRI</th>
-                      <th>Descripción</th>
-                      <th class="text-end" style="width: 130px;">Base Imponible</th>
-                      <th class="text-end" style="width: 110px;">% Ret.</th>
-                      <th class="text-end" style="width: 130px;">Valor Retenido</th>
-                      <th class="text-center" style="width: 64px;"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(row, idx) in form.details" :key="idx">
-                      <td>
-                        <select v-model="row.tax_code" class="form-select form-select-sm" @change="onTaxCodeChange(row)">
-                          <option value="1">1 - Renta</option>
-                          <option value="2">2 - IVA</option>
-                          <option value="6">6 - ISD</option>
-                        </select>
-                      </td>
-                      <td>
-                        <AppSelect2
-                          v-model="row.retention_code"
-                          :options="getRetentionCodeOptions(row.tax_code)"
-                          placeholder="Código SRI..."
-                          search-placeholder="Buscar código..."
-                          @update:model-value="(val) => onRetentionCodeSelected(row, String(val || ''))"
-                        />
-                      </td>
-                      <td>
-                        <input v-model="row.description" type="text" class="form-control form-control-sm" placeholder="Concepto" required />
-                      </td>
-                      <td>
-                        <input v-model.number="row.tax_base" type="number" step="0.01" min="0.01" class="form-control form-control-sm text-end font-monospace" required />
-                      </td>
-                      <td>
-                        <input v-model.number="row.retention_percentage" type="number" step="0.01" min="0" max="100" class="form-control form-control-sm text-end font-monospace" required />
-                      </td>
-                      <td class="text-end fw-bold font-monospace text-body-emphasis">
-                        ${{ ((Number(row.tax_base || 0) * Number(row.retention_percentage || 0)) / 100).toFixed(2) }}
-                      </td>
-                      <td class="text-center">
-                        <button
-                          type="button"
-                          class="btn btn-sm btn-outline-danger px-2"
-                          :disabled="form.details.length <= 1"
-                          @click="form.details.splice(idx, 1)"
-                        >
-                          <iconify-icon icon="solar:trash-bin-trash-line-duotone"></iconify-icon>
-                        </button>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- RESUMEN TOTAL -->
-            <div class="row justify-content-end mb-4">
-              <div class="col-12 col-md-4">
-                <div class="p-3 rounded-3 d-flex justify-content-between align-items-center" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
-                  <span class="fw-bold" style="color: var(--text-primary);">TOTAL RETENIDO:</span>
-                  <span class="fw-bold fs-5 font-monospace" style="color: var(--text-primary);">${{ formTotalRetained.toFixed(2) }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          </fieldset>
-
-          <div class="form-actions-bar">
-            <button type="button" class="btn btn-outline-secondary" @click="backToList">{{ isReadOnly ? 'Volver' : 'Cancelar' }}</button>
-            <button v-if="!isReadOnly" type="submit" class="btn btn-primary fw-semibold" :disabled="saving">
-              <span v-if="saving" class="spinner-grow spinner-grow-sm me-2" role="status"></span>
-              Emitir Retención
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ============================================================== -->
-    <!-- VISTA 3: DETALLE DE RETENCIÓN                                  -->
-    <!-- ============================================================== -->
-    <div v-else-if="currentView === 'detail' && selectedRetention" class="form-page is-readonly">
-      <div class="form-page-card">
-        <div class="p-4 pb-0">
-          <FormHeader
-            badge="DETALLE COMPROBANTE DE RETENCIÓN"
-            :title="selectedRetention.retention_number"
-            :is-read-only="true"
-            show-back-in-read-only
-            back-label="Volver al Listado"
-            @back="backToList"
-          >
-            <template #actions>
-              <button type="button" class="btn btn-outline-success btn-sm px-3" @click="handlePrintRide(selectedRetention)">
-                <iconify-icon icon="solar:printer-line-duotone" class="me-1"></iconify-icon>
-                Imprimir RIDE
-              </button>
-            </template>
-          </FormHeader>
-        </div>
-
-        <div class="form-page-body">
-          <div class="p-3 rounded-3 mb-4" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
-            <div class="row g-3">
-              <div class="col-md-4"><span class="text-muted small d-block">Sujeto Retenido</span><strong>{{ selectedRetention.subject_name }}</strong></div>
-              <div class="col-md-4"><span class="text-muted small d-block">RUC / CI</span><span class="font-monospace">{{ selectedRetention.subject_id_number }}</span></div>
-              <div class="col-md-4"><span class="text-muted small d-block">Período Fiscal</span><span>{{ selectedRetention.fiscal_period }}</span></div>
-              <div class="col-md-4"><span class="text-muted small d-block">Doc. Sustento</span><span class="font-monospace">{{ selectedRetention.support_doc_number }}</span></div>
-              <div class="col-md-4"><span class="text-muted small d-block">Estado SRI</span><span>{{ selectedRetention.sri_status }}</span></div>
-              <div class="col-md-4"><span class="text-muted small d-block">Total Retenido</span><strong class="font-monospace text-primary">${{ Number(selectedRetention.total_retained || 0).toFixed(2) }}</strong></div>
-              <div class="col-12"><span class="text-muted small d-block">Clave de Acceso</span><span class="font-monospace">{{ selectedRetention.access_key || '—' }}</span></div>
-            </div>
-          </div>
-
-          <div v-if="selectedRetention.sri_messages?.length" class="alert alert-warning mb-4">
-            <strong>Mensajes del SRI:</strong>
-            <ul class="mb-0 mt-1">
-              <li v-for="(m, i) in selectedRetention.sri_messages" :key="i">
-                [{{ m.identificador }}] {{ m.mensaje }} {{ m.informacionAdicional ? `(${m.informacionAdicional})` : '' }}
-              </li>
-            </ul>
-          </div>
-
-          <div class="crud-table-card">
-            <div class="table-responsive">
-              <table class="crud-table app-table">
-                <thead>
-                  <tr>
-                    <th>Impuesto</th>
-                    <th>Código SRI</th>
-                    <th>Descripción</th>
-                    <th class="text-end">Base Imponible</th>
-                    <th class="text-end">%</th>
-                    <th class="text-end">Valor Retenido</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="d in selectedRetention.details || []" :key="d.id">
-                    <td>{{ d.tax_code === '1' ? 'Renta' : d.tax_code === '2' ? 'IVA' : 'ISD' }}</td>
-                    <td class="font-monospace">{{ d.retention_code }}</td>
-                    <td>{{ d.description }}</td>
-                    <td class="text-end font-monospace">${{ Number(d.tax_base || 0).toFixed(2) }}</td>
-                    <td class="text-end font-monospace">{{ Number(d.retention_percentage || 0).toFixed(2) }}%</td>
-                    <td class="text-end fw-bold font-monospace">${{ Number(d.retained_value || 0).toFixed(2) }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import AppSelect2 from '@/components/common/AppSelect2.vue'
-import EmptyState from '@/components/EmptyState.vue'
-import FormHeader from '@/components/common/FormHeader.vue'
-import ActionMenu from '@/components/common/ActionMenu.vue'
-import { toast } from '@/utils/toastr'
+import { Eye, FileCode, Plus, Printer, RefreshCw, Search, Send, XCircle } from 'lucide-vue-next'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import Card from '@/components/ui/Card.vue'
+import Button from '@/components/ui/Button.vue'
+import Input from '@/components/ui/Input.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
+import StatusPill from '@/components/ui/StatusPill.vue'
+import Pagination from '@/components/ui/Pagination.vue'
+import DataTable, { type DataTableColumn } from '@/components/ui/DataTable.vue'
+import ActionMenu, { type UiActionMenuItem } from '@/components/ui/ActionMenu.vue'
+import RetentionForm, { type RetentionFormState } from './components/RetentionForm.vue'
+import RetentionDetail from './components/RetentionDetail.vue'
+import { getActiveCompanyId } from '@/lib/services/company-context'
+import { matchesPeriodFilter, PERIOD_FILTER_OPTIONS } from '@/lib/services/list-filters'
+import { usePagination } from '@/composables/usePagination'
+import { formatDateShort, formatMoney } from '@/lib/services/formatters'
+import { roundMoney } from '@/lib/services/tax-calculation'
+import { toastService } from '@/lib/services/toast'
 import { todayLocalISO } from '@/utils/local-date'
-import { useAuthStore } from '@/stores/auth.store'
 import { getBranches, type BranchItem } from '@/services/config.service'
 import { getEmissionPoints, type EmissionPointItem } from '@/services/emission-points.service'
-import { getPurchases, getPurchaseById, type PurchaseItem } from '@/services/purchases.service'
+import { getPurchaseById, getPurchases, type PurchaseItem } from '@/services/purchases.service'
 import { fetchRideIssuer, printRetentionRide } from '@/utils/sri-ride'
 import {
-  listRetentions,
-  getRetentionById,
-  createRetention,
-  sendRetentionSri,
-  checkRetentionSri,
   cancelRetention,
+  checkRetentionSri,
+  createRetention,
   downloadRetentionXml,
   getNextRetentionSequential,
+  getRetentionById,
+  listRetentions,
+  sendRetentionSri,
   type RetentionItem,
 } from '@/services/retentions.service'
 
 const route = useRoute()
 const router = useRouter()
-const authStore = useAuthStore()
 
 const currentView = ref<'list' | 'form' | 'detail'>('list')
 const isReadOnly = ref(false)
@@ -526,11 +53,10 @@ const selectedRetention = ref<RetentionItem | null>(null)
 
 const searchQuery = ref('')
 const statusFilter = ref('')
-const selectedPurchaseId = ref<string | number>('')
-const nextSequentialPreview = ref('')
+const periodFilter = ref('ALL')
 
-const statusFilterOptions = [
-  { value: '', label: 'Todos los estados SRI' },
+const statusOptions = [
+  { value: '', label: 'Estado: Todos' },
   { value: 'AUTHORIZED', label: 'Autorizadas SRI' },
   { value: 'NOT_SENT', label: 'No Enviadas' },
   { value: 'IN_PROCESS', label: 'En Proceso SRI' },
@@ -538,44 +64,19 @@ const statusFilterOptions = [
   { value: 'CANCELED', label: 'Anuladas' },
 ]
 
-const SRI_RETENTION_CODES: Record<string, Array<{ code: string; label: string; pct: number }>> = {
-  '1': [
-    { code: '312', label: '312 - Transferencia bienes muebles (1.75%)', pct: 1.75 },
-    { code: '303', label: '303 - Honorarios profesionales (10%)', pct: 10 },
-    { code: '304', label: '304 - Servicios predomina intelecto (8%)', pct: 8 },
-    { code: '307', label: '307 - Servicios predomina mano de obra (2%)', pct: 2 },
-    { code: '308', label: '308 - Servicios entre sociedades (2%)', pct: 2 },
-    { code: '309', label: '309 - Servicios publicidad y comunicación (1.75%)', pct: 1.75 },
-    { code: '310', label: '310 - Transporte privado/público (1%)', pct: 1 },
-    { code: '319', label: '319 - Arrendamiento mercantil (1.75%)', pct: 1.75 },
-    { code: '320', label: '320 - Arrendamiento bienes inmuebles (8%)', pct: 8 },
-    { code: '322', label: '322 - Seguros y reaseguros (1.75%)', pct: 1.75 },
-    { code: '332', label: '332 - Otras compras de bienes y servicios no sujetas (0%)', pct: 0 },
-    { code: '343', label: '343 - Otras retenciones aplicables el 1% (1%)', pct: 1 },
-    { code: '3440', label: '3440 - Otras retenciones aplicables el 2.75% (2.75%)', pct: 2.75 },
-  ],
-  '2': [
-    { code: '721', label: '721 - Retención IVA 10%', pct: 10 },
-    { code: '723', label: '723 - Retención IVA 20%', pct: 20 },
-    { code: '725', label: '725 - Retención IVA 30%', pct: 30 },
-    { code: '727', label: '727 - Retención IVA 50%', pct: 50 },
-    { code: '729', label: '729 - Retención IVA 70%', pct: 70 },
-    { code: '731', label: '731 - Retención IVA 100%', pct: 100 },
-  ],
-  '6': [
-    { code: '4580', label: '4580 - Impuesto a la Salida de Divisas (5%)', pct: 5 },
-  ],
-}
+const periodOptions = PERIOD_FILTER_OPTIONS
+const selectedPurchaseId = ref<string | number>('')
+const nextSequentialPreview = ref('')
 
 const getDefaultFiscalPeriod = (isoDate: string) => {
   const parts = (isoDate || todayLocalISO()).split('-')
   return parts.length >= 2 ? `${parts[1]}/${parts[0]}` : ''
 }
 
-const createEmptyForm = () => {
+const createEmptyForm = (): RetentionFormState => {
   const today = todayLocalISO()
   return {
-    purchase_id: undefined as number | undefined,
+    purchase_id: undefined,
     branch_id: branches.value[0]?.id || undefined,
     emission_point: '001',
     issue_date: today,
@@ -592,7 +93,7 @@ const createEmptyForm = () => {
     notes: '',
     details: [
       {
-        tax_code: '1' as '1' | '2' | '6',
+        tax_code: '1',
         retention_code: '312',
         description: 'Transferencia bienes muebles',
         tax_base: 0,
@@ -602,13 +103,15 @@ const createEmptyForm = () => {
   }
 }
 
-const form = ref(createEmptyForm())
+const form = ref<RetentionFormState>(createEmptyForm())
 
 const filteredList = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   return retentionsList.value.filter((r) => {
+    if (!matchesPeriodFilter(r.issue_date, periodFilter.value)) return false
     if (statusFilter.value === 'CANCELED' && r.status !== 'CANCELED') return false
-    if (statusFilter.value && statusFilter.value !== 'CANCELED' && r.sri_status !== statusFilter.value) return false
+    if (statusFilter.value && statusFilter.value !== 'CANCELED' && r.sri_status !== statusFilter.value)
+      return false
     if (!q) return true
     return (
       r.retention_number.toLowerCase().includes(q) ||
@@ -619,56 +122,17 @@ const filteredList = computed(() => {
   })
 })
 
-const purchaseOptions = computed(() =>
-  purchasesList.value
-    .filter((p) => p.status === 'COMPLETED')
-    .map((p) => ({
-      value: p.id,
-      label: `${p.invoice_number} - ${p.provider_name} ($${Number(p.total || 0).toFixed(2)})`,
-    }))
-)
+const { currentPage, pageSize, paginatedItems: paginatedList } = usePagination(filteredList, 10)
 
 const branchEmissionPoints = computed(() => {
-  const filtered = emissionPoints.value.filter((ep) => !form.value.branch_id || ep.branch?.id === form.value.branch_id)
+  const filtered = emissionPoints.value.filter(
+    (ep) => !form.value.branch_id || ep.branch?.id === form.value.branch_id,
+  )
   return filtered.length > 0 ? filtered : emissionPoints.value
 })
 
-const formTotalRetained = computed(() =>
-  form.value.details.reduce((sum, d) => sum + (Number(d.tax_base || 0) * Number(d.retention_percentage || 0)) / 100, 0)
-)
-
-const getRetentionCodeOptions = (taxCode: string) =>
-  (SRI_RETENTION_CODES[taxCode] || []).map((c) => ({ value: c.code, label: c.label }))
-
-const onTaxCodeChange = (row: any) => {
-  const first = (SRI_RETENTION_CODES[row.tax_code] || [])[0]
-  if (first) {
-    row.retention_code = first.code
-    row.retention_percentage = first.pct
-    row.description = first.label.replace(/^\d+\s-\s/, '').replace(/\s*\([^)]*\)$/, '')
-  }
-}
-
-const onRetentionCodeSelected = (row: any, code: string) => {
-  const match = (SRI_RETENTION_CODES[row.tax_code] || []).find((c) => c.code === code)
-  if (match) {
-    row.retention_percentage = match.pct
-    row.description = match.label.replace(/^\d+\s-\s/, '').replace(/\s*\([^)]*\)$/, '')
-  }
-}
-
 const syncFiscalPeriod = () => {
   form.value.fiscal_period = getDefaultFiscalPeriod(form.value.issue_date)
-}
-
-const addDetailRow = () => {
-  form.value.details.push({
-    tax_code: '2',
-    retention_code: '725',
-    description: 'Retención IVA 30%',
-    tax_base: 0,
-    retention_percentage: 30,
-  })
 }
 
 const refreshNextSequential = async () => {
@@ -684,7 +148,7 @@ const refreshNextSequential = async () => {
 const onBranchChange = () => {
   const firstEp = branchEmissionPoints.value[0]
   if (firstEp) form.value.emission_point = firstEp.serie
-  refreshNextSequential()
+  void refreshNextSequential()
 }
 
 const applyPurchaseToForm = (p: PurchaseItem) => {
@@ -696,13 +160,14 @@ const applyPurchaseToForm = (p: PurchaseItem) => {
   form.value.subject_email = p.provider_email || ''
   form.value.subject_phone = p.provider_phone || ''
   form.value.support_doc_type = '01'
-  form.value.support_doc_number = p.invoice_number || `${p.establishment}-${p.emission_point}-${p.sequential}`
+  form.value.support_doc_number =
+    p.invoice_number || `${p.establishment}-${p.emission_point}-${p.sequential}`
   form.value.support_doc_date = (p.issue_date || todayLocalISO()).slice(0, 10)
   if (p.branch_id) form.value.branch_id = p.branch_id
 
-  const baseRenta = Number((Number(p.subtotal_zero_tax || 0) + Number(p.subtotal_taxed || 0)).toFixed(2))
-  const baseIva = Number(Number(p.tax_value || 0).toFixed(2))
-  const rows: typeof form.value.details = [
+  const baseRenta = roundMoney(Number(p.subtotal_zero_tax || 0) + Number(p.subtotal_taxed || 0))
+  const baseIva = roundMoney(Number(p.tax_value || 0))
+  const rows: RetentionFormState['details'] = [
     {
       tax_code: '1',
       retention_code: '312',
@@ -723,7 +188,8 @@ const applyPurchaseToForm = (p: PurchaseItem) => {
   form.value.details = rows
 }
 
-const onPurchaseSelected = (val: string | number | null) => {
+const onPurchaseSelected = (val: string | number) => {
+  selectedPurchaseId.value = val
   const id = Number(val)
   const found = purchasesList.value.find((p) => p.id === id)
   if (found) applyPurchaseToForm(found)
@@ -745,7 +211,7 @@ const openCreateForm = async (purchaseId?: number) => {
         const p = await getPurchaseById(purchaseId)
         applyPurchaseToForm(p)
       } catch {
-        toast.warning('No se pudo cargar la compra seleccionada.')
+        toastService.warning('No se pudo cargar la compra seleccionada.')
       }
     }
   }
@@ -756,8 +222,11 @@ const openDetailView = async (ret: RetentionItem) => {
     selectedRetention.value = await getRetentionById(ret.id)
     isReadOnly.value = true
     currentView.value = 'detail'
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message || 'No se pudo cargar el detalle de la retención.')
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(
+      apiErr?.response?.data?.message || 'No se pudo cargar el detalle de la retención.',
+    )
   }
 }
 
@@ -766,14 +235,14 @@ const backToList = () => {
   currentView.value = 'list'
   selectedRetention.value = null
   if (route.query.purchaseId) {
-    router.replace({ path: '/compras/retenciones' })
+    void router.replace({ path: '/compras/retenciones' })
   }
 }
 
 const submitRetention = async () => {
   if (isReadOnly.value) return
   if (!form.value.details.length) {
-    toast.warning('Agregue al menos una línea de retención.')
+    toastService.warning('Agregue al menos una línea de retención.')
     return
   }
   saving.value = true
@@ -788,11 +257,12 @@ const submitRetention = async () => {
         retention_percentage: Number(d.retention_percentage),
       })),
     })
-    toast.success('Comprobante de retención emitido correctamente.')
+    toastService.success('Comprobante de retención emitido correctamente.')
     currentView.value = 'list'
     await loadData()
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message || 'Error al emitir la retención.')
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'Error al emitir la retención.')
   } finally {
     saving.value = false
   }
@@ -802,14 +272,12 @@ const handleSendSri = async (ret: RetentionItem) => {
   busyId.value = ret.id
   try {
     const res = await sendRetentionSri(ret.id)
-    if (res.success) {
-      toast.success(res.message || 'Retención autorizada en el SRI.')
-    } else {
-      toast.warning(res.message || 'Retención enviada; verifique mensajes SRI.')
-    }
+    if (res.success) toastService.success(res.message || 'Retención autorizada en el SRI.')
+    else toastService.warning(res.message || 'Retención enviada; verifique mensajes SRI.')
     await loadData()
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message || 'Error al enviar al SRI.')
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'Error al enviar al SRI.')
   } finally {
     busyId.value = null
   }
@@ -819,26 +287,15 @@ const handleCheckSri = async (ret: RetentionItem) => {
   busyId.value = ret.id
   try {
     const res = await checkRetentionSri(ret.id)
-    if (res.success) toast.success(res.message)
-    else toast.warning(res.message)
+    if (res.success) toastService.success(res.message)
+    else toastService.warning(res.message)
     await loadData()
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message || 'Error al consultar en el SRI.')
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'Error al consultar en el SRI.')
   } finally {
     busyId.value = null
   }
-}
-
-const getActiveCompanyId = (): number => {
-  try {
-    const raw = localStorage.getItem('selectedCompany')
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      const id = Number(parsed?.companyId || parsed?.company?.id || parsed?.id)
-      if (!Number.isNaN(id) && id > 0) return id
-    }
-  } catch {}
-  return Number(authStore.accessInfo?.companyId || 0)
 }
 
 const handlePrintRide = async (ret: RetentionItem) => {
@@ -847,16 +304,18 @@ const handlePrintRide = async (ret: RetentionItem) => {
     const companyId = full.company_id || getActiveCompanyId()
     const issuer = companyId ? await fetchRideIssuer(companyId) : {}
     printRetentionRide(full, issuer)
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message || 'No se pudo generar el RIDE.')
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'No se pudo generar el RIDE.')
   }
 }
 
 const handleDownloadXml = async (ret: RetentionItem) => {
   try {
     await downloadRetentionXml(ret.id, ret.access_key)
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message || 'No se pudo descargar el XML.')
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'No se pudo descargar el XML.')
   }
 }
 
@@ -864,14 +323,51 @@ const handleCancel = async (ret: RetentionItem) => {
   busyId.value = ret.id
   try {
     await cancelRetention(ret.id)
-    toast.success(`Retención ${ret.retention_number} anulada.`)
+    toastService.success(`Retención ${ret.retention_number} anulada.`)
     await loadData()
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message || 'No se pudo anular la retención.')
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'No se pudo anular la retención.')
   } finally {
     busyId.value = null
   }
 }
+
+const getMenuItems = (ret: RetentionItem): UiActionMenuItem[] => [
+  { label: 'Ver Detalle', icon: Eye, onClick: () => void openDetailView(ret) },
+  {
+    label: 'Enviar y Autorizar SRI',
+    icon: Send,
+    visible: ret.status !== 'CANCELED' && ret.sri_status !== 'AUTHORIZED',
+    disabled: busyId.value === ret.id,
+    onClick: () => void handleSendSri(ret),
+  },
+  {
+    label: 'Consultar Estado SRI',
+    icon: RefreshCw,
+    visible:
+      ret.status !== 'CANCELED' &&
+      (ret.sri_status === 'IN_PROCESS' || ret.sri_status === 'NOT_SENT'),
+    disabled: busyId.value === ret.id,
+    onClick: () => void handleCheckSri(ret),
+  },
+  { label: 'Imprimir RIDE (A4)', icon: Printer, onClick: () => void handlePrintRide(ret) },
+  {
+    label: 'Descargar XML Firmado',
+    icon: FileCode,
+    visible: ret.sign_status === 'SIGNED',
+    onClick: () => void handleDownloadXml(ret),
+  },
+  { divider: true, visible: ret.status !== 'CANCELED' },
+  {
+    label: 'Anular Retención',
+    icon: XCircle,
+    danger: true,
+    visible: ret.status !== 'CANCELED',
+    disabled: busyId.value === ret.id,
+    onClick: () => void handleCancel(ret),
+  },
+]
 
 const loadData = async () => {
   loading.value = true
@@ -885,10 +381,15 @@ const loadData = async () => {
     ])
     retentionsList.value = rets || []
     purchasesList.value = pur || []
-    branches.value = brs || []
+    branches.value = Array.isArray(brs)
+      ? brs
+      : Array.isArray((brs as { data?: BranchItem[] })?.data)
+        ? (brs as { data: BranchItem[] }).data
+        : []
     emissionPoints.value = eps || []
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message || 'Error al cargar retenciones.')
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'Error al cargar retenciones.')
   } finally {
     loading.value = false
   }
@@ -901,10 +402,199 @@ onMounted(async () => {
     await openCreateForm(qPurchaseId)
   }
 })
+
+const retentionColumns: DataTableColumn[] = [
+  { key: 'retention_number', label: 'No. Retención' },
+  { key: 'issue_date', label: 'Emisión / Período' },
+  { key: 'subject_name', label: 'Sujeto Retenido' },
+  { key: 'support_doc_number', label: 'Doc. Sustento' },
+  { key: 'total_retained', label: 'Total Retenido', align: 'right' },
+  { key: 'sri_status', label: 'Estado SRI', align: 'center' },
+  { key: 'actions', label: 'Acciones', align: 'center' },
+]
 </script>
 
-<style scoped>
-.retentions-page {
-  animation: crudFadeIn 0.2s ease-in-out;
-}
-</style>
+<template>
+  <div class="flex flex-1 flex-col space-y-6">
+    <template v-if="currentView === 'list'">
+      <Card padding="none" class="flex flex-1 flex-col overflow-hidden">
+        <div class="px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
+          <PageHeader
+            title="Comprobantes de Retención"
+            subtitle="Emisión electrónica de retenciones en la fuente de Impuesto a la Renta e IVA (SRI)"
+          >
+            <template #actions>
+              <Button type="button" variant="primary" @click="openCreateForm()">
+                <Plus class="h-4 w-4" />
+                Nueva Retención
+              </Button>
+            </template>
+          </PageHeader>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 px-5 pb-4 sm:px-6">
+          <div class="relative min-w-[220px] flex-1">
+            <Search
+              class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+            />
+            <Input
+              v-model="searchQuery"
+              placeholder="Buscar por número, proveedor, RUC o doc. sustento..."
+              class="pl-9"
+            />
+          </div>
+
+          <div class="w-full sm:w-48">
+            <SearchableSelect
+              v-model="statusFilter"
+              :options="statusOptions"
+              placeholder="Estado..."
+              search-placeholder="Buscar estado..."
+            />
+          </div>
+
+          <div class="w-full sm:w-44">
+            <SearchableSelect
+              v-model="periodFilter"
+              :options="periodOptions"
+              placeholder="Período..."
+              search-placeholder="Buscar período..."
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-1 flex-col justify-between px-5 pb-5 sm:px-6">
+          <div class="overflow-hidden rounded-xl border border-[var(--border-subtle)]">
+            <DataTable
+              :columns="retentionColumns"
+              :items="paginatedList"
+              :loading="loading"
+              empty-title="No hay comprobantes de retención emitidos"
+              empty-description="Haz clic en Nueva Retención en la parte superior para emitir el primero."
+            >
+          <template #mobile-card="{ item: ret }">
+            <div class="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+              <div class="min-w-0 flex-1">
+                <div class="font-mono text-xs font-semibold text-[var(--text-primary)]">
+                  {{ ret.retention_number }}
+                </div>
+                <div class="mt-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                  {{ formatDateShort(ret.issue_date) }} • Período {{ ret.fiscal_period }}
+                </div>
+              </div>
+              <ActionMenu :items="getMenuItems(ret)" />
+            </div>
+
+            <div class="mt-3 space-y-2 text-xs">
+              <div>
+                <div class="font-medium text-[var(--text-primary)]">{{ ret.subject_name }}</div>
+                <div class="font-mono text-[var(--text-secondary)]">{{ ret.subject_id_number }}</div>
+              </div>
+
+              <div class="flex items-center justify-between text-[var(--text-secondary)]">
+                <span>Doc. Sustento</span>
+                <span class="font-mono text-[var(--text-primary)]">{{ ret.support_doc_number }}</span>
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <StatusPill
+                  :status="ret.status === 'CANCELED' ? 'CANCELED' : ret.sri_status"
+                  clickable
+                  @click="openDetailView(ret)"
+                />
+                <span class="font-mono font-semibold text-[var(--text-primary)]">
+                  {{ formatMoney(Number(ret.total_retained || 0)) }}
+                </span>
+              </div>
+            </div>
+          </template>
+
+          <template #cell-retention_number="{ item: ret }">
+            <div class="whitespace-nowrap">
+              <div class="font-mono text-xs font-semibold text-[var(--text-primary)]">
+                {{ ret.retention_number }}
+              </div>
+              <div v-if="ret.access_key" class="font-mono text-[10px] text-[var(--text-secondary)]">
+                {{ ret.access_key.slice(0, 18) }}...
+              </div>
+            </div>
+          </template>
+          <template #cell-issue_date="{ item: ret }">
+            <div class="whitespace-nowrap">
+              <div class="font-mono text-xs text-[var(--text-primary)]">
+                {{ formatDateShort(ret.issue_date) }}
+              </div>
+              <div class="font-mono text-[11px] text-[var(--text-secondary)]">
+                Período: {{ ret.fiscal_period }}
+              </div>
+            </div>
+          </template>
+          <template #cell-subject_name="{ item: ret }">
+            <div>
+              <div class="font-medium text-[var(--text-primary)]">{{ ret.subject_name }}</div>
+              <div class="font-mono text-xs text-[var(--text-secondary)]">
+                {{ ret.subject_id_number }}
+              </div>
+            </div>
+          </template>
+          <template #cell-support_doc_number="{ item: ret }">
+            <span class="whitespace-nowrap font-mono text-xs text-[var(--text-secondary)]">
+              {{ ret.support_doc_number }}
+            </span>
+          </template>
+          <template #cell-total_retained="{ item: ret }">
+            <span class="whitespace-nowrap font-mono text-xs font-semibold text-[var(--text-primary)]">
+              {{ formatMoney(Number(ret.total_retained || 0)) }}
+            </span>
+          </template>
+          <template #cell-sri_status="{ item: ret }">
+            <StatusPill
+              :status="ret.status === 'CANCELED' ? 'CANCELED' : ret.sri_status"
+              clickable
+              @click="openDetailView(ret)"
+            />
+          </template>
+          <template #cell-actions="{ item: ret }">
+            <ActionMenu :items="getMenuItems(ret)" />
+          </template>
+        </DataTable>
+          </div>
+
+          <Pagination
+            v-if="filteredList.length > 0"
+            class="mt-4"
+            :page="currentPage"
+            :page-size="pageSize"
+            :total-items="filteredList.length"
+            @update:page="currentPage = $event"
+          />
+        </div>
+      </Card>
+    </template>
+
+    <RetentionForm
+      v-else-if="currentView === 'form'"
+      :form="form"
+      :is-read-only="isReadOnly"
+      :saving="saving"
+      :selected-purchase-id="selectedPurchaseId"
+      :next-sequential-preview="nextSequentialPreview"
+      :purchases="purchasesList"
+      :branches="branches"
+      :emission-points="branchEmissionPoints"
+      @close="backToList"
+      @submit="submitRetention"
+      @branch-change="onBranchChange"
+      @refresh-sequential="refreshNextSequential"
+      @sync-fiscal-period="syncFiscalPeriod"
+      @select-purchase="onPurchaseSelected"
+    />
+
+    <RetentionDetail
+      v-else-if="currentView === 'detail' && selectedRetention"
+      :retention="selectedRetention"
+      @back="backToList"
+      @print-ride="handlePrintRide"
+    />
+  </div>
+</template>

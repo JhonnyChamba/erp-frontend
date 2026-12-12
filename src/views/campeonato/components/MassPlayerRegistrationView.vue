@@ -1,159 +1,250 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { Plus, Trash2 } from 'lucide-vue-next'
+import FormHeader from '@/components/layout/FormHeader.vue'
+import FormActions from '@/components/layout/FormActions.vue'
+import Badge from '@/components/ui/Badge.vue'
+import Button from '@/components/ui/Button.vue'
+import FormField from '@/components/ui/FormField.vue'
+import Input from '@/components/ui/Input.vue'
+import Select from '@/components/ui/Select.vue'
+import { CampeonatoApi } from '@/services/campeonato.service'
+import { toastService as toast } from '@/lib/services/toast'
+
+interface TeamRegOption {
+  id: number
+  team?: { name?: string }
+  categoryEdition?: { name?: string }
+}
+
+interface PlayerOptionItem {
+  id: number
+  name?: string
+  lastName?: string
+  identification?: string
+}
+
+interface ClassificationOptionItem {
+  id: number
+  description?: string
+}
+
+const props = defineProps<{
+  teamRegistrations: TeamRegOption[]
+  players: PlayerOptionItem[]
+  classifications: ClassificationOptionItem[]
+}>()
+
+const emit = defineEmits<{
+  (e: 'close'): void
+  (e: 'saved'): void
+}>()
+
+const selectedTeamRegId = ref('')
+const rosterData = ref<{ totalRegistered?: number; maxPlayers?: number } | null>(null)
+const loadingRoster = ref(false)
+const saving = ref(false)
+
+const rows = ref<
+  Array<{
+    _uid: string
+    playerId: string
+    playerClassificationId: string
+    jerseyNumber: number | null
+    isCaptain: boolean
+    carnetCode: string
+  }>
+>([])
+
+const teamRegOptions = computed(() => [
+  { value: '', label: 'Seleccionar equipo inscrito...' },
+  ...props.teamRegistrations.map((tr) => ({
+    value: String(tr.id),
+    label: `${tr.team?.name || 'Equipo'} — ${tr.categoryEdition?.name || 'Categoría'}`,
+  })),
+])
+
+const playerOptions = computed(() => [
+  { value: '', label: 'Seleccionar futbolista...' },
+  ...props.players.map((p) => ({
+    value: String(p.id),
+    label: `${p.identification || ''} - ${p.name || ''} ${p.lastName || ''}`.trim(),
+  })),
+])
+
+const classificationOptions = computed(() =>
+  props.classifications.map((c) => ({
+    value: String(c.id),
+    label: c.description || '',
+  })),
+)
+
+async function onTeamSelected() {
+  if (!selectedTeamRegId.value) return
+  try {
+    loadingRoster.value = true
+    const res = await CampeonatoApi.playerRegistrations.getRoster(Number(selectedTeamRegId.value))
+    rosterData.value = res.data as { totalRegistered?: number; maxPlayers?: number }
+    if (rows.value.length === 0) addRow()
+  } catch {
+    toast.error('Error al cargar balance de cupos del equipo.')
+  } finally {
+    loadingRoster.value = false
+  }
+}
+
+function addRow() {
+  rows.value.push({
+    _uid: `row_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    playerId: '',
+    playerClassificationId: props.classifications[0]?.id ? String(props.classifications[0].id) : '',
+    jerseyNumber: rows.value.length + 1,
+    isCaptain: rows.value.length === 0,
+    carnetCode: '',
+  })
+}
+
+function removeRow(idx: number) {
+  rows.value.splice(idx, 1)
+}
+
+async function submitMass() {
+  if (!selectedTeamRegId.value) {
+    toast.warning('Selecciona un equipo para inscribir.')
+    return
+  }
+  if (rows.value.length === 0) {
+    toast.warning('Agrega al menos un futbolista a la nómina.')
+    return
+  }
+  for (let i = 0; i < rows.value.length; i++) {
+    const r = rows.value[i]
+    if (!r || !r.playerId) {
+      toast.warning(`Selecciona el futbolista en la fila #${i + 1}.`)
+      return
+    }
+    if (!r.jerseyNumber || r.jerseyNumber <= 0) {
+      toast.warning(`Ingresa el número de dorsal en la fila #${i + 1}.`)
+      return
+    }
+  }
+  const pIds = rows.value.map((r) => r.playerId)
+  if (pIds.some((id, idx) => pIds.indexOf(id) !== idx)) {
+    toast.error('No puedes incluir al mismo jugador más de una vez.')
+    return
+  }
+  const jerseys = rows.value.map((r) => r.jerseyNumber)
+  if (jerseys.some((num, idx) => jerseys.indexOf(num) !== idx)) {
+    toast.error('No se permiten dorsales duplicados.')
+    return
+  }
+
+  try {
+    saving.value = true
+    const res = await CampeonatoApi.playerRegistrations.massCreate({
+      teamRegistrationId: Number(selectedTeamRegId.value),
+      registrations: rows.value.map((r) => ({
+        playerId: Number(r.playerId),
+        jerseyNumber: Number(r.jerseyNumber),
+        playerClassificationId: r.playerClassificationId
+          ? Number(r.playerClassificationId)
+          : undefined,
+        isCaptain: Boolean(r.isCaptain),
+        carnetCode: r.carnetCode || undefined,
+      })),
+    })
+    toast.success(res.data?.message || 'Nómina inscrita con éxito.')
+    emit('saved')
+  } catch (err: unknown) {
+    const msg =
+      (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+      'Error al procesar inscripción masiva.'
+    toast.error(msg)
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
 <template>
-  <div class="form-page-card border shadow-sm rounded-4 bg-body p-4">
-    <!-- Encabezado de la Vista Masiva -->
-    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3 pb-3 border-bottom">
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1 fs-2">
-            MOD-010 · CAMPEONATO
-          </span>
-          <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace px-2 py-1 fs-2">
-            INSCRIPCIÓN MASIVA
-          </span>
-        </div>
-        <h3 class="crud-title mb-0">Inscripción Masiva de Nómina de Jugadores</h3>
-        <p class="crud-subtitle mb-0">
-          Inscribe a múltiples futbolistas en un solo paso con validación atómica de cupos y clasificaciones.
-        </p>
-      </div>
+  <div class="rounded-xl border border-border-subtle bg-surface p-6 space-y-6">
+    <FormHeader
+      badge="MOD-010 • INSCRIPCIÓN MASIVA"
+      title="Inscripción Masiva de Nómina"
+      subtitle="Registra múltiples futbolistas simultáneamente para un equipo inscrito."
+      back-label="Volver"
+      @back="emit('close')"
+    />
 
-      <button type="button" class="btn btn-outline-secondary px-4 d-flex align-items-center gap-1" @click="$emit('close')">
-        <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-4"></iconify-icon>
-        <span>Volver a Inscripciones</span>
-      </button>
-    </div>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <FormField label="Equipo Inscrito" required>
+        <Select v-model="selectedTeamRegId" :options="teamRegOptions" @change="onTeamSelected" />
+      </FormField>
 
-    <!-- Selección de Equipo Inscrito y Torneo -->
-    <div class="card p-4 border rounded-3 bg-body-tertiary mb-4">
-      <div class="row g-3 align-items-end">
-        <div class="col-md-6">
-          <label class="form-label text-secondary small fw-semibold">
-            Equipo Inscrito en el Campeonato <span class="text-danger">*</span>
-          </label>
-          <select v-model="selectedTeamRegId" class="form-select" @change="onTeamSelected" :disabled="loadingRoster">
-            <option value="" disabled>-- Selecciona un equipo participante --</option>
-            <option v-for="tr in teamRegistrations" :key="tr.id" :value="tr.id">
-              {{ tr.team?.name }} — {{ tr.categoryEdition?.name || 'Torneo' }}
-            </option>
-          </select>
-        </div>
-
-        <div class="col-md-6" v-if="rosterData">
-          <div class="d-flex align-items-center justify-content-between bg-body p-3 rounded-3 border">
-            <div>
-              <span class="text-secondary small d-block">Cupos Generales de la Categoría</span>
-              <strong class="fs-4 text-body-emphasis">
-                {{ rosterData.totalActive }} / {{ rosterData.maxGeneralPlayers }}
-              </strong>
-              <small class="text-muted ms-2">({{ rosterData.availableGeneralSlots }} disponibles)</small>
-            </div>
-            <div class="progress" style="width: 140px; height: 10px;">
-              <div
-                class="progress-bar"
-                :class="rosterData.availableGeneralSlots <= 0 ? 'bg-danger' : (rosterData.availableGeneralSlots <= 3 ? 'bg-warning' : 'bg-success')"
-                :style="{ width: `${Math.min(100, (rosterData.totalActive / rosterData.maxGeneralPlayers) * 100)}%` }"
-              ></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Desglose de cupos por Clasificación -->
-        <div class="col-12" v-if="rosterData?.classificationStats?.length">
-          <div class="d-flex flex-wrap gap-2 pt-2">
-            <span
-              v-for="cs in rosterData.classificationStats"
-              :key="cs.playerClassificationId"
-              class="badge border px-3 py-2 font-monospace"
-              :class="cs.available <= 0 ? 'bg-danger-subtle text-danger border-danger-subtle' : 'bg-info-subtle text-info border-info-subtle'"
-            >
-              🏷️ {{ cs.description }}: {{ cs.currentCount }} / {{ cs.maxAllowed }} (Quedan: {{ cs.available }})
-            </span>
-          </div>
-        </div>
+      <div
+        v-if="rosterData"
+        class="flex items-center justify-between rounded-lg border border-border-subtle bg-app px-4 py-2.5 text-xs"
+      >
+        <span class="text-text-secondary">Cupos actuales del equipo:</span>
+        <Badge variant="info">
+          {{ rosterData.totalRegistered ?? 0 }} / {{ rosterData.maxPlayers ?? '∞' }}
+        </Badge>
       </div>
     </div>
 
-    <!-- Tabla Dinámica de Carga de Futbolistas -->
-    <div v-if="selectedTeamRegId" class="mb-4">
-      <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-        <h5 class="fw-bold mb-0 text-body-emphasis d-flex align-items-center gap-2">
-          <iconify-icon icon="solar:users-group-rounded-bold-duotone" class="text-primary fs-4"></iconify-icon>
-          <span>Nómina a Inscribir ({{ rows.length }} futbolistas)</span>
-        </h5>
-
-        <button type="button" class="btn btn-sm btn-primary px-3 d-flex align-items-center gap-1" @click="addRow">
-          <iconify-icon icon="solar:user-plus-bold" class="fs-5"></iconify-icon>
-          <span>+ Agregar Futbolista a la Fila</span>
-        </button>
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h4 class="text-sm font-semibold text-text-primary">Futbolistas a Inscribir</h4>
+        <Button type="button" variant="outline" size="sm" @click="addRow">
+          <Plus class="h-4 w-4" />
+          <span>Agregar Fila</span>
+        </Button>
       </div>
 
-      <div class="table-responsive border rounded-3 bg-body">
-        <table class="table table-hover align-middle mb-0 app-table">
-          <thead class="table-light">
-            <tr>
-              <th style="width: 45px;">#</th>
-              <th style="min-width: 280px;">Futbolista (Buscar en BD) *</th>
-              <th style="min-width: 220px;">Clasificación de Futbolista *</th>
-              <th style="width: 130px;">Dorsal *</th>
-              <th style="width: 140px;">¿Es Capitán?</th>
-              <th style="width: 150px;">Carnet Opcional</th>
-              <th style="width: 60px;" class="text-end">Acción</th>
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
+              <th class="px-2 py-2">#</th>
+              <th class="px-2 py-2">Futbolista</th>
+              <th class="px-2 py-2">Clasificación</th>
+              <th class="px-2 py-2 w-24">Dorsal</th>
+              <th class="px-2 py-2 w-24 text-center">Capitán</th>
+              <th class="px-2 py-2 w-32">Carnet</th>
+              <th class="px-2 py-2 w-12"></th>
             </tr>
           </thead>
-          <tbody>
-            <tr v-if="rows.length === 0">
-              <td colspan="7" class="text-center py-4 text-muted">
-                No hay futbolistas agregados en la nómina. Haz clic en <strong>+ Agregar Futbolista a la Fila</strong> para comenzar.
+          <tbody class="divide-y divide-border-subtle">
+            <tr v-for="(row, idx) in rows" :key="row._uid">
+              <td class="px-2 py-2 text-xs text-text-secondary">{{ idx + 1 }}</td>
+              <td class="px-2 py-2 min-w-56">
+                <Select v-model="row.playerId" :options="playerOptions" />
+              </td>
+              <td class="px-2 py-2 min-w-44">
+                <Select v-model="row.playerClassificationId" :options="classificationOptions" />
+              </td>
+              <td class="px-2 py-2">
+                <Input v-model.number="row.jerseyNumber" type="number" min="1" />
+              </td>
+              <td class="px-2 py-2 text-center">
+                <input
+                  v-model="row.isCaptain"
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-border-subtle text-primary"
+                />
+              </td>
+              <td class="px-2 py-2">
+                <Input v-model="row.carnetCode" placeholder="Opcional" />
+              </td>
+              <td class="px-2 py-2 text-right">
+                <Button type="button" variant="ghost" size="sm" @click="removeRow(idx)">
+                  <Trash2 class="h-4 w-4 text-danger" />
+                </Button>
               </td>
             </tr>
-
-            <tr v-for="(row, idx) in rows" :key="row._uid">
-              <td class="text-muted font-monospace small">{{ idx + 1 }}</td>
-              <td>
-                <select v-model="row.playerId" class="form-select form-select-sm" required>
-                  <option value="" disabled>-- Seleccione futbolista --</option>
-                  <option v-for="p in availablePlayers" :key="p.id" :value="p.id">
-                    {{ p.name }} {{ p.lastName }} ({{ p.identification || 'Sin DNI' }})
-                  </option>
-                </select>
-              </td>
-              <td>
-                <select v-model="row.playerClassificationId" class="form-select form-select-sm" required>
-                  <option value="" disabled>-- Clasificación --</option>
-                  <option v-for="pc in availableClassifications" :key="pc.id" :value="pc.id">
-                    {{ pc.description }} ({{ pc.code || 'Clasif' }})
-                  </option>
-                </select>
-              </td>
-              <td>
-                <input
-                  type="number"
-                  v-model.number="row.jerseyNumber"
-                  class="form-control form-control-sm font-monospace"
-                  min="1"
-                  max="99"
-                  placeholder="Dorsal"
-                  required
-                />
-              </td>
-              <td>
-                <div class="form-check form-switch mt-1">
-                  <input class="form-check-input" type="checkbox" v-model="row.isCaptain" :id="'capt_' + idx" />
-                  <label class="form-check-label small ms-1" :for="'capt_' + idx">Capitán</label>
-                </div>
-              </td>
-              <td>
-                <input
-                  type="text"
-                  v-model="row.carnetCode"
-                  class="form-control form-control-sm font-monospace"
-                  placeholder="Ej. CRN-01"
-                />
-              </td>
-              <td class="text-end">
-                <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1 rounded-circle" @click="removeRow(idx)" title="Eliminar fila">
-                  <iconify-icon icon="solar:trash-bin-trash-bold" class="fs-5"></iconify-icon>
-                </button>
+            <tr v-if="rows.length === 0">
+              <td colspan="7" class="px-3 py-8 text-center text-sm text-text-secondary">
+                Selecciona un equipo o haz clic en "Agregar Fila" para comenzar.
               </td>
             </tr>
           </tbody>
@@ -161,149 +252,12 @@
       </div>
     </div>
 
-    <!-- Botonera de Guardado -->
-    <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top" v-if="selectedTeamRegId">
-      <button type="button" class="btn btn-outline-secondary px-4" @click="$emit('close')">
-        Cancelar
-      </button>
-      <button
-        type="button"
-        class="btn btn-primary px-4 fw-semibold d-flex align-items-center gap-2"
-        :disabled="saving || rows.length === 0"
-        @click="submitMass"
-      >
-        <iconify-icon icon="solar:diskette-bold" class="fs-5"></iconify-icon>
-        <span>{{ saving ? 'Procesando Transacción...' : `Inscribir Nómina de ${rows.length} Jugador(es)` }}</span>
-      </button>
-    </div>
+    <FormActions
+      :is-read-only="false"
+      :loading="saving"
+      submit-label="Inscribir Nómina"
+      @cancel="emit('close')"
+      @submit="submitMass"
+    />
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed } from 'vue';
-import { CampeonatoApi } from '@/services/campeonato.service';
-import { toast } from '@/utils/toastr';
-
-const props = defineProps<{
-  teamRegistrations: any[];
-  players: any[];
-  classifications: any[];
-}>();
-
-const emit = defineEmits<{
-  (e: 'close'): void;
-  (e: 'saved'): void;
-}>();
-
-const selectedTeamRegId = ref<number | ''>('');
-const rosterData = ref<any>(null);
-const loadingRoster = ref(false);
-const saving = ref(false);
-
-const rows = ref<Array<{
-  _uid: string;
-  playerId: number | '';
-  playerClassificationId: string;
-  jerseyNumber: number | null;
-  isCaptain: boolean;
-  carnetCode: string;
-}>>([]);
-
-const availablePlayers = computed(() => props.players || []);
-const availableClassifications = computed(() => props.classifications || []);
-
-const onTeamSelected = async () => {
-  if (!selectedTeamRegId.value) return;
-  try {
-    loadingRoster.value = true;
-    const res = await CampeonatoApi.playerRegistrations.getRoster(selectedTeamRegId.value);
-    rosterData.value = res.data;
-    if (rows.value.length === 0) {
-      addRow();
-    }
-  } catch (err: any) {
-    console.error(err);
-    toast.error('Error al cargar balance de cupos del equipo');
-  } finally {
-    loadingRoster.value = false;
-  }
-};
-
-const addRow = () => {
-  rows.value.push({
-    _uid: 'row_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-    playerId: '',
-    playerClassificationId: props.classifications[0]?.id || '',
-    jerseyNumber: (rows.value.length + 1),
-    isCaptain: rows.value.length === 0,
-    carnetCode: '',
-  });
-};
-
-const removeRow = (idx: number) => {
-  rows.value.splice(idx, 1);
-};
-
-const submitMass = async () => {
-  if (!selectedTeamRegId.value) {
-    toast.warning('Selecciona un equipo para inscribir');
-    return;
-  }
-  if (rows.value.length === 0) {
-    toast.warning('Agrega al menos un futbolista a la nómina');
-    return;
-  }
-
-  // Validaciones locales
-  for (let i = 0; i < rows.value.length; i++) {
-    const r = rows.value[i];
-    if (!r || !r.playerId) {
-      toast.warning(`Selecciona el futbolista en la fila #${i + 1}`);
-      return;
-    }
-    if (!r.jerseyNumber || r.jerseyNumber <= 0) {
-      toast.warning(`Ingresa el número de dorsal para el futbolista en la fila #${i + 1}`);
-      return;
-    }
-  }
-
-  // Validar jugadores repetidos en la nómina
-  const pIds = rows.value.map((r) => r.playerId);
-  const dupPlayer = pIds.some((id, idx) => pIds.indexOf(id) !== idx);
-  if (dupPlayer) {
-    toast.error('No puedes incluir al mismo jugador más de una vez en la misma nómina.');
-    return;
-  }
-
-  // Validar dorsales repetidos
-  const jerseys = rows.value.map((r) => r.jerseyNumber);
-  const dupJersey = jerseys.some((num, idx) => jerseys.indexOf(num) !== idx);
-  if (dupJersey) {
-    toast.error('No se permiten dorsales duplicados en la misma nómina.');
-    return;
-  }
-
-  try {
-    saving.value = true;
-    const payload = {
-      teamRegistrationId: Number(selectedTeamRegId.value),
-      registrations: rows.value.map((r) => ({
-        playerId: Number(r.playerId),
-        jerseyNumber: Number(r.jerseyNumber),
-        playerClassificationId: r.playerClassificationId ? Number(r.playerClassificationId) : undefined,
-        isCaptain: Boolean(r.isCaptain),
-        carnetCode: r.carnetCode || undefined,
-      })),
-    };
-
-    const res = await CampeonatoApi.playerRegistrations.massCreate(payload);
-    toast.success(res.data?.message || 'Nómina inscrita con éxito');
-    emit('saved');
-  } catch (err: any) {
-    console.error(err);
-    toast.error(err?.response?.data?.message || 'Error al procesar inscripción masiva');
-  } finally {
-    saving.value = false;
-  }
-};
-</script>

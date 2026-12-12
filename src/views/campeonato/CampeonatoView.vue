@@ -1,50 +1,50 @@
 <template>
-  <div class="crud-page invoices-page campeonato-page" :class="{ 'form-open': isFormOpen }">
+  <div class="space-y-4 invoices-page pb-10" :class="{ 'form-open': isFormOpen }">
     <!-- ========================================== -->
     <!-- 1. CABECERA INTEGRADA DEL SUBMÓDULO        -->
     <!-- ========================================== -->
-    <div v-if="!isFormOpen" class="crud-card mb-3 py-3 px-4">
-      <div class="crud-card-header mb-0">
+    <div v-if="!isFormOpen" class="rounded-xl border border-border-subtle bg-surface mb-3 py-3 px-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-0">
         <div>
-          <h5 class="crud-card-title">
-            <iconify-icon icon="solar:cup-star-line-duotone" class="fs-5"></iconify-icon>
+          <h5 class="flex items-center gap-2 text-lg font-bold text-text-primary m-0">
+            <AppIcon icon="solar:cup-star-line-duotone" class="text-base" />
             <span>{{ isConfigSection ? 'Configuraciones del Torneo' : activeTabLabel }}</span>
           </h5>
-          <small class="crud-card-subtitle">
+          <small class="block text-xs text-text-secondary mt-0.5">
             {{ isConfigSection ? 'Parametrización general del torneo: categorías, canchas, árbitros y vocales.' : `Gestión y administración de ${activeTabLabel.toLowerCase()} en el torneo deportivo.` }}
           </small>
         </div>
 
-        <div class="crud-header-actions">
+        <div class="flex flex-wrap items-center gap-2">
           <!-- Generar Fixture si está en partidos -->
           <button
             v-if="activeTab === 'matches'"
-            class="btn btn-outline-info d-flex align-items-center gap-2"
+            class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app flex"
             @click="openFixtureModal"
             title="Generar calendario de partidos automático"
           >
-            <iconify-icon icon="solar:calendar-add-bold" class="fs-5"></iconify-icon>
+            <AppIcon icon="solar:calendar-add-bold" class="text-base" />
             <span>Generar Fixture</span>
           </button>
 
           <!-- Ir a Tabla de Posiciones si está en partidos -->
           <button
             v-if="activeTab === 'matches'"
-            class="btn btn-outline-primary d-flex align-items-center gap-2"
+            class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app flex"
             @click="selectTab('standings')"
             title="Ver tabla de posiciones del torneo"
           >
-            <iconify-icon icon="solar:ranking-bold-duotone" class="fs-5"></iconify-icon>
+            <AppIcon icon="solar:ranking-bold-duotone" class="text-base" />
             <span>Tabla de Posiciones</span>
           </button>
 
           <!-- Se oculta mientras el formulario está abierto; en Inscripción y Carnets no hay botón Nuevo porque se alimenta de Inscripción de Equipos -->
           <button
             v-if="activeTab !== 'standings' && activeTab !== 'playerRegistrations' && !isPaymentOrdersView && !isFormOpen"
-            class="btn crud-btn-new"
+            class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary px-4 text-white hover:opacity-90"
             @click="activeTab === 'schedules' ? openCreateSchedule() : openCreateForm()"
           >
-            <iconify-icon icon="lucide:plus" class="fs-5"></iconify-icon>
+            <AppIcon icon="lucide:plus" class="text-base" />
             <span>{{ (isConfigSection || activeTab === 'teams' || activeTab === 'players' || activeTab === 'categories' || activeTab === 'teamRegistrations') ? 'Nuevo' : ('Nuevo ' + activeTabLabel) }}</span>
           </button>
         </div>
@@ -52,16 +52,16 @@
     </div>
 
     <!-- PESTAÑAS NAV-PILLS DE CONFIGURACIÓN (TIPO GLOBAL SETTINGS) -->
-    <div v-if="isConfigSection && !isFormOpen" class="card p-2 mb-3 border rounded-4 bg-body-tertiary">
-      <ul class="nav nav-pills gap-2 flex-wrap" role="tablist">
-        <li v-for="st in visibleConfigSubTabs" :key="st.id" class="nav-item">
+    <div v-if="isConfigSection && !isFormOpen" class="rounded-xl border border-border-subtle bg-surface p-2 mb-3 bg-app">
+      <ul class="flex flex-wrap items-center gap-1.5 gap-2" role="tablist">
+        <li v-for="st in visibleConfigSubTabs" :key="st.id" class="list-none">
           <button
             type="button"
-            class="nav-link px-3 py-1-5 d-flex align-items-center gap-2 fs-2 text-decoration-none fw-semibold"
-            :class="configSubTab === st.id ? 'active bg-primary text-white shadow-sm' : 'text-body-secondary hover-pill'"
+            class="inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer px-3 py-1.5 flex text-xs no-underline font-semibold"
+            :class="configSubTab === st.id ? 'bg-primary text-white' : 'text-text-secondary hover:bg-app hover:text-text-primary'"
             @click="switchConfigSubTab(st.id)"
           >
-            <iconify-icon :icon="st.icon" class="fs-4"></iconify-icon>
+            <AppIcon :icon="st.icon" class="text-base" />
             <span>{{ st.label }}</span>
           </button>
         </li>
@@ -72,10 +72,10 @@
     <!-- 2. FILTROS Y BÚSQUEDA                      -->
     <!-- ========================================== -->
     <!-- Barra de Filtros y Búsqueda Estandarizada para Equipos -->
-    <div v-if="!isFormOpen && activeTab === 'teams'" class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
+    <div v-if="!isFormOpen && activeTab === 'teams'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
       <select
         v-model="filterTeamStatus"
-        class="form-select bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 160px;"
         @change="searchList"
       >
@@ -87,7 +87,7 @@
       <input
         v-model="searchQuery"
         type="text"
-        class="form-control bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 320px;"
         placeholder="Buscar por nombre, siglas o ciudad..."
         @keyup.enter="searchList"
@@ -95,21 +95,21 @@
 
       <button
         type="button"
-        class="btn btn-outline-primary bg-dark d-flex align-items-center gap-1 px-3 ms-auto"
+        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app flex gap-1 px-3 ml-auto"
         style="height: 40px;"
         :disabled="loading"
         @click="searchList"
       >
-        <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+        <AppIcon icon="solar:magnifer-line-duotone" class="text-base" />
         <span>Buscar</span>
       </button>
     </div>
 
     <!-- Barra de Filtros y Búsqueda Estandarizada para Jugadores -->
-    <div v-else-if="!isFormOpen && activeTab === 'players'" class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
+    <div v-else-if="!isFormOpen && activeTab === 'players'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
       <select
         v-model="filterPlayerStatus"
-        class="form-select bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 160px;"
         @change="searchList"
       >
@@ -121,7 +121,7 @@
       <input
         v-model="searchQuery"
         type="text"
-        class="form-control bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 320px;"
         placeholder="Buscar por cédula, nombre o código..."
         @keyup.enter="searchList"
@@ -129,22 +129,22 @@
 
       <button
         type="button"
-        class="btn btn-outline-primary bg-dark d-flex align-items-center gap-1 px-3 ms-auto"
+        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app flex gap-1 px-3 ml-auto"
         style="height: 40px;"
         :disabled="loading"
         @click="searchList"
       >
-        <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+        <AppIcon icon="solar:magnifer-line-duotone" class="text-base" />
         <span>Buscar</span>
       </button>
     </div>
 
     <!-- Barra de Filtros y Búsqueda Estandarizada para Categorías -->
-    <div v-else-if="!isFormOpen && activeTab === 'categories'" class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
+    <div v-else-if="!isFormOpen && activeTab === 'categories'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
       <input
         v-model="searchQuery"
         type="text"
-        class="form-control bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 320px;"
         placeholder="Buscar por nombre, siglas o código..."
         @keyup.enter="searchList"
@@ -152,21 +152,21 @@
 
       <button
         type="button"
-        class="btn btn-outline-primary bg-dark d-flex align-items-center gap-1 px-3 ms-auto"
+        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app flex gap-1 px-3 ml-auto"
         style="height: 40px;"
         :disabled="loading"
         @click="searchList"
       >
-        <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+        <AppIcon icon="solar:magnifer-line-duotone" class="text-base" />
         <span>Buscar</span>
       </button>
     </div>
 
     <!-- Barra de Filtros y Búsqueda Estandarizada para Ediciones de Torneo -->
-    <div v-else-if="!isFormOpen && activeTab === 'categoryEditions'" class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
+    <div v-else-if="!isFormOpen && activeTab === 'categoryEditions'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
       <select
         v-model="filterEditionStatus"
-        class="form-select bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 175px;"
         @change="searchList"
       >
@@ -179,7 +179,7 @@
       <input
         v-model="searchQuery"
         type="text"
-        class="form-control bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 320px;"
         placeholder="Buscar por nombre de edición o categoría..."
         @keyup.enter="searchList"
@@ -187,21 +187,21 @@
 
       <button
         type="button"
-        class="btn btn-outline-primary bg-dark d-flex align-items-center gap-1 px-3 ms-auto"
+        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app flex gap-1 px-3 ml-auto"
         style="height: 40px;"
         :disabled="loading"
         @click="searchList"
       >
-        <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+        <AppIcon icon="solar:magnifer-line-duotone" class="text-base" />
         <span>Buscar</span>
       </button>
     </div>
 
     <!-- Barra de Filtros y Búsqueda Estandarizada para Inscripción de Equipos -->
-    <div v-else-if="!isFormOpen && activeTab === 'teamRegistrations'" class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
+    <div v-else-if="!isFormOpen && activeTab === 'teamRegistrations'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
       <select
         v-model="filterTeamRegStatus"
-        class="form-select bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 185px;"
         @change="searchList"
       >
@@ -214,7 +214,7 @@
 
       <select
         v-model="filterTeamRegPayment"
-        class="form-select bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 175px;"
         @change="searchList"
       >
@@ -228,7 +228,7 @@
       <input
         v-model="searchQuery"
         type="text"
-        class="form-control bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 290px;"
         placeholder="Buscar por equipo, edición o grupo..."
         @keyup.enter="searchList"
@@ -236,21 +236,21 @@
 
       <button
         type="button"
-        class="btn btn-outline-primary bg-dark d-flex align-items-center gap-1 px-3 ms-auto"
+        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app flex gap-1 px-3 ml-auto"
         style="height: 40px;"
         :disabled="loading"
         @click="searchList"
       >
-        <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+        <AppIcon icon="solar:magnifer-line-duotone" class="text-base" />
         <span>Buscar</span>
       </button>
     </div>
 
     <!-- Barra de Filtros y Búsqueda Estandarizada para Inscripción y Carnets -->
-    <div v-else-if="!isFormOpen && activeTab === 'playerRegistrations'" class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
+    <div v-else-if="!isFormOpen && activeTab === 'playerRegistrations'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
       <select
         v-model="filterPlayerRegEditionId"
-        class="form-select bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 250px;"
         @change="searchList"
       >
@@ -263,7 +263,7 @@
       <input
         v-model="searchQuery"
         type="text"
-        class="form-control bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 320px;"
         placeholder="Buscar por equipo, siglas, edición o categoría..."
         @keyup.enter="searchList"
@@ -271,21 +271,21 @@
 
       <button
         type="button"
-        class="btn btn-outline-primary bg-dark d-flex align-items-center gap-1 px-3 ms-auto"
+        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app flex gap-1 px-3 ml-auto"
         style="height: 40px;"
         :disabled="loading"
         @click="searchList"
       >
-        <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+        <AppIcon icon="solar:magnifer-line-duotone" class="text-base" />
         <span>Buscar</span>
       </button>
     </div>
 
     <!-- Barra de Filtros y Búsqueda Estandarizada para Transferencias de Jugadores -->
-    <div v-else-if="!isFormOpen && activeTab === 'playerTransfers'" class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
+    <div v-else-if="!isFormOpen && activeTab === 'playerTransfers'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
       <select
         v-model="filterTransferEditionId"
-        class="form-select bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 230px;"
         @change="onTransferEditionFilterChange"
       >
@@ -297,7 +297,7 @@
 
       <select
         v-model="filterTransferCategoryId"
-        class="form-select bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 200px;"
         :disabled="transferFilterCategories.length === 0"
         @change="searchList"
@@ -310,7 +310,7 @@
 
       <select
         v-model="filterTransferStatus"
-        class="form-select bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 185px;"
         @change="searchList"
       >
@@ -324,7 +324,7 @@
       <input
         v-model="searchQuery"
         type="text"
-        class="form-control bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 280px;"
         placeholder="Buscar por futbolista o club..."
         @keyup.enter="searchList"
@@ -332,37 +332,37 @@
 
       <button
         type="button"
-        class="btn btn-outline-primary bg-dark d-flex align-items-center gap-1 px-3 ms-auto"
+        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app flex gap-1 px-3 ml-auto"
         style="height: 40px;"
         :disabled="loading"
         @click="searchList"
       >
-        <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+        <AppIcon icon="solar:magnifer-line-duotone" class="text-base" />
         <span>Buscar</span>
       </button>
     </div>
 
     <!-- Barra de Filtros y Búsqueda Estandarizada para Pagos y Finanzas -->
-    <div v-else-if="!isFormOpen && activeTab === 'payments'" class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
-      <div class="btn-group" role="group">
+    <div v-else-if="!isFormOpen && activeTab === 'payments'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
+      <div class="inline-flex items-center gap-1" role="group">
         <button
           type="button"
-          class="btn d-flex align-items-center gap-1 px-3"
-          :class="paymentsView === 'orders' ? 'btn-primary' : 'btn-outline-primary bg-dark'"
+          class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 flex gap-1 px-3"
+          :class="paymentsView === 'orders' ? 'bg-primary text-white' : 'border border-border-subtle bg-surface text-text-primary hover:bg-app'"
           style="height: 40px;"
           @click="setPaymentsView('orders')"
         >
-          <iconify-icon icon="solar:document-text-bold-duotone" class="fs-5"></iconify-icon>
+          <AppIcon icon="solar:document-text-bold-duotone" class="text-base" />
           <span>Órdenes de Pago</span>
         </button>
         <button
           type="button"
-          class="btn d-flex align-items-center gap-1 px-3"
-          :class="paymentsView === 'payments' ? 'btn-primary' : 'btn-outline-primary bg-dark'"
+          class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 flex gap-1 px-3"
+          :class="paymentsView === 'payments' ? 'bg-primary text-white' : 'border border-border-subtle bg-surface text-text-primary hover:bg-app'"
           style="height: 40px;"
           @click="setPaymentsView('payments')"
         >
-          <iconify-icon icon="solar:wallet-money-bold-duotone" class="fs-5"></iconify-icon>
+          <AppIcon icon="solar:wallet-money-bold-duotone" class="text-base" />
           <span>Pagos Registrados</span>
         </button>
       </div>
@@ -370,7 +370,7 @@
       <select
         v-if="paymentsView === 'orders'"
         v-model="filterPaymentOrderStatus"
-        class="form-select bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 185px;"
         @change="searchList"
       >
@@ -383,7 +383,7 @@
       <input
         v-model="searchQuery"
         type="text"
-        class="form-control bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 300px;"
         :placeholder="paymentsView === 'orders' ? 'Buscar por equipo o edición...' : 'Buscar por recibo, notas o equipo...'"
         @keyup.enter="searchList"
@@ -391,21 +391,21 @@
 
       <button
         type="button"
-        class="btn btn-outline-primary bg-dark d-flex align-items-center gap-1 px-3 ms-auto"
+        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app flex gap-1 px-3 ml-auto"
         style="height: 40px;"
         :disabled="loading"
         @click="searchList"
       >
-        <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+        <AppIcon icon="solar:magnifer-line-duotone" class="text-base" />
         <span>Buscar</span>
       </button>
     </div>
 
-    <div v-else-if="!isFormOpen && activeTab !== 'standings'" class="d-flex flex-wrap align-items-center gap-2 mb-4 p-2 rounded-3 bg-dark-subtle border border-secondary-subtle">
+    <div v-else-if="!isFormOpen && activeTab !== 'standings'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
       <input
         v-model="searchQuery"
         type="text"
-        class="form-control bg-dark border-secondary-subtle text-white"
+        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none bg-surface"
         style="height: 40px; width: 320px;"
         :placeholder="'Buscar en ' + activeTabLabel + '...'"
         @keyup.enter="searchList"
@@ -413,12 +413,12 @@
 
       <button
         type="button"
-        class="btn btn-outline-primary bg-dark d-flex align-items-center gap-1 px-3 ms-auto"
+        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app flex gap-1 px-3 ml-auto"
         style="height: 40px;"
         :disabled="loading"
         @click="searchList"
       >
-        <iconify-icon icon="solar:magnifer-line-duotone" class="fs-5"></iconify-icon>
+        <AppIcon icon="solar:magnifer-line-duotone" class="text-base" />
         <span>Buscar</span>
       </button>
     </div>
@@ -426,11 +426,11 @@
     <!-- ============================================================== -->
     <!-- 2.5 LISTADO DE REGLAMENTOS DE DÍAS Y HORARIOS (ESTILO VENTAS)   -->
     <!-- ============================================================== -->
-    <div v-if="!isFormOpen && activeTab === 'schedules'" class="card rounded-4 border-0 shadow-sm p-4 bg-navy-card crud-table-card">
+    <div v-if="!isFormOpen && activeTab === 'schedules'" class="rounded-xl border border-border-subtle bg-surface border-0 shadow-sm p-4 p-6">
       <!-- Vista Desktop: Tabla tradicional -->
-      <div class="table-responsive d-none d-md-block">
-        <table class="table table-hover align-middle mb-0 crud-table app-table">
-          <thead class="table-primary">
+      <div class="overflow-x-auto hidden md:block">
+        <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 mb-0 w-full border-collapse text-left text-sm">
+          <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
             <tr>
               <th scope="col" style="width: 70px;">#</th>
               <th scope="col">Edición del Campeonato</th>
@@ -439,106 +439,72 @@
               <th scope="col">Tiempos Oficiales</th>
               <th scope="col">Capacidad Semanal</th>
               <th scope="col" class="text-center">Estado</th>
-              <th scope="col" class="text-end" style="width: 70px;">Acciones</th>
+              <th scope="col" class="text-right" style="width: 70px;">Acciones</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="schedulesListFiltered.length === 0">
-              <td colspan="8" class="text-center py-5 text-secondary">
-                <iconify-icon icon="solar:clock-circle-bold-duotone" class="fs-8 text-secondary mb-2 d-block"></iconify-icon>
-                <p class="mb-1 fw-semibold text-body-emphasis">No se encontraron reglamentos de días y horarios configurados</p>
-                <p class="mb-0 fs-2 text-muted">Haz clic en <strong>+ Nuevo {{ activeTabLabel }}</strong> para registrar la programación de una edición.</p>
+              <td colspan="8" class="text-center py-10 text-text-secondary">
+                <AppIcon icon="solar:clock-circle-bold-duotone" class="text-3xl text-text-secondary mb-2 block" />
+                <p class="mb-1 font-semibold text-text-primary">No se encontraron reglamentos de días y horarios configurados</p>
+                <p class="mb-0 text-xs text-text-secondary">Haz clic en <strong>+ Nuevo {{ activeTabLabel }}</strong> para registrar la programación de una edición.</p>
               </td>
             </tr>
 
             <tr v-for="(item, idx) in schedulesListFiltered" :key="item.editionId || idx">
-              <td class="text-muted font-monospace cell-index" data-label="#">{{ idx + 1 }}</td>
+              <td class="text-text-secondary font-mono cell-index" data-label="#">{{ idx + 1 }}</td>
               <td data-label="Edición del Campeonato">
-                <div class="d-flex align-items-center gap-2">
-                  <div class="p-2 rounded-3 bg-primary-subtle text-primary">
-                    <iconify-icon icon="solar:cup-first-bold" class="fs-4"></iconify-icon>
+                <div class="flex items-center gap-2">
+                  <div class="p-2 rounded-lg bg-primary/10 text-primary">
+                    <AppIcon icon="solar:cup-first-bold" class="text-base" />
                   </div>
                   <div>
-                    <span class="fw-bold text-body-emphasis d-block">{{ item.editionName }}</span>
-                    <small class="text-muted">{{ item.categoryName }}</small>
+                    <span class="font-bold text-text-primary block">{{ item.editionName }}</span>
+                    <small class="text-text-secondary">{{ item.categoryName }}</small>
                   </div>
                 </div>
               </td>
               <td>
-                <div class="d-flex flex-wrap gap-1">
+                <div class="flex flex-wrap gap-1">
                   <span
                     v-for="cName in item.courtNames"
                     :key="cName"
-                    class="badge bg-secondary-subtle text-secondary small"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary"
                   >
                     📍 {{ cName }}
                   </span>
-                  <span v-if="item.courtNames.length === 0" class="text-muted small">Sin canchas activas</span>
+                  <span v-if="item.courtNames.length === 0" class="text-text-secondary text-xs">Sin canchas activas</span>
                 </div>
               </td>
               <td>
-                <div class="d-flex flex-wrap gap-1">
+                <div class="flex flex-wrap gap-1">
                   <span
                     v-for="d in item.activeDayLabels"
                     :key="d"
-                    class="badge bg-success-subtle text-success small font-monospace"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success font-mono"
                   >
                     {{ d }}
                   </span>
-                  <span v-if="item.activeDayLabels.length === 0" class="text-muted small">Sin días activos</span>
+                  <span v-if="item.activeDayLabels.length === 0" class="text-text-secondary text-xs">Sin días activos</span>
                 </div>
               </td>
               <td>
-                <span class="badge bg-info-subtle text-info font-monospace">
+                <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary font-mono">
                   ⏱️ {{ item.slotMinutes }} min ({{ item.matchDuration }}m + {{ item.intervalMinutes }}m)
                 </span>
               </td>
               <td>
-                <span class="badge bg-primary text-white font-monospace px-2 py-1">
+                <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary text-white text-text-primary font-mono py-1">
                   ⚽ {{ item.totalMatchesWeek }} part. / sem
                 </span>
               </td>
               <td class="text-center">
-                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle py-1">
                   Activo
                 </span>
               </td>
-              <td class="text-end cell-actions" data-label="Acciones">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                    <li>
-                      <button
-                        class="dropdown-item d-flex align-items-center gap-2"
-                        type="button"
-                        @click="openEditSchedule(item)"
-                      >
-                        <iconify-icon icon="solar:pen-bold" class="text-primary fs-5"></iconify-icon>
-                        <span>Editar Horarios</span>
-                      </button>
-                    </li>
-                    <li><hr class="dropdown-divider" /></li>
-                    <li>
-                      <button
-                        class="dropdown-item d-flex align-items-center gap-2 text-danger"
-                        type="button"
-                        @click="deleteSchedule(item)"
-                      >
-                        <iconify-icon icon="solar:trash-bin-trash-bold" class="fs-5"></iconify-icon>
-                        <span>Eliminar Horarios</span>
-                      </button>
-                    </li>
-                  </ul>
-                </div>
+              <td class="text-right cell-actions" data-label="Acciones">
+                <ActionMenu :items="getScheduleRowMenu(item)" />
               </td>
             </tr>
           </tbody>
@@ -546,91 +512,65 @@
       </div>
 
       <!-- Vista Móvil / Tablet: Tarjetas CRUD -->
-      <div class="d-block d-md-none p-2">
-        <div v-if="schedulesListFiltered.length === 0" class="text-center py-4 text-secondary">
-          <iconify-icon icon="solar:clock-circle-bold-duotone" class="fs-1 text-secondary mb-2 d-block"></iconify-icon>
-          <p class="mb-1 fw-semibold text-body-emphasis">No se encontraron reglamentos de días y horarios</p>
-          <p class="mb-0 fs-2 text-muted">Haz clic en <strong>+ Nuevo {{ activeTabLabel }}</strong> para registrar la programación de una edición.</p>
+      <div class="block md:hidden p-2">
+        <div v-if="schedulesListFiltered.length === 0" class="text-center py-4 text-text-secondary">
+          <AppIcon icon="solar:clock-circle-bold-duotone" class="text-xs text-text-secondary mb-2 block" />
+          <p class="mb-1 font-semibold text-text-primary">No se encontraron reglamentos de días y horarios</p>
+          <p class="mb-0 text-xs text-text-secondary">Haz clic en <strong>+ Nuevo {{ activeTabLabel }}</strong> para registrar la programación de una edición.</p>
         </div>
-        <div v-else class="crud-mobile-cards-view">
-          <div v-for="(item, idx) in schedulesListFiltered" :key="'m-sch-' + (item.editionId || idx)" class="crud-mobile-card">
-            <div class="crud-mobile-card-header">
-              <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
-                <div class="rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
-                  <iconify-icon icon="solar:clock-circle-bold-duotone" class="fs-2 text-primary"></iconify-icon>
+        <div v-else class="space-y-3">
+          <div v-for="(item, idx) in schedulesListFiltered" :key="'m-sch-' + (item.editionId || idx)" class="rounded-xl border border-border-subtle bg-app p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <div class="rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0" style="width: 44px; height: 44px;">
+                  <AppIcon icon="solar:clock-circle-bold-duotone" class="text-xs text-primary" />
                 </div>
-                <div class="min-w-0 flex-grow-1">
-                  <div class="d-flex align-items-center gap-1.5 mb-0.5">
-                    <span class="badge bg-secondary-subtle text-body-secondary font-monospace fw-bold" style="font-size: 0.65rem;">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 mb-0.5">
+                    <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono font-bold" style="font-size: 0.65rem;">
                       #{{ idx + 1 }}
                     </span>
-                    <span class="text-uppercase fw-bold text-secondary font-monospace" style="font-size: 0.62rem; letter-spacing: 0.05em;">
+                    <span class="uppercase font-bold text-text-secondary font-mono" style="font-size: 0.62rem; letter-spacing: 0.05em;">
                       Horarios
                     </span>
                   </div>
-                  <div class="fw-bold text-body-emphasis fs-3 text-truncate">{{ item.editionName }}</div>
-                  <div class="text-muted fs-1 text-truncate">{{ item.categoryName }}</div>
+                  <div class="font-bold text-text-primary text-sm truncate">{{ item.editionName }}</div>
+                  <div class="text-text-secondary text-xs truncate">{{ item.categoryName }}</div>
                 </div>
               </div>
-              <div class="d-flex align-items-center gap-1.5">
-                <span class="badge bg-primary text-white font-monospace">
+              <div class="flex items-center gap-1.5">
+                <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary text-white text-text-primary font-mono">
                   ⚽ {{ item.totalMatchesWeek }} p/s
                 </span>
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4 text-body-emphasis"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                    <li>
-                      <button class="dropdown-item d-flex align-items-center gap-2" type="button" @click="openEditSchedule(item)">
-                        <iconify-icon icon="solar:pen-bold" class="text-primary fs-5"></iconify-icon>
-                        <span>Editar Horarios</span>
-                      </button>
-                    </li>
-                    <li><hr class="dropdown-divider" /></li>
-                    <li>
-                      <button class="dropdown-item d-flex align-items-center gap-2 text-danger" type="button" @click="deleteSchedule(item)">
-                        <iconify-icon icon="solar:trash-bin-trash-bold" class="fs-5"></iconify-icon>
-                        <span>Eliminar Horarios</span>
-                      </button>
-                    </li>
-                  </ul>
-                </div>
+                <ActionMenu :items="getScheduleRowMenu(item)" />
               </div>
             </div>
-            <div class="crud-mobile-card-grid">
-              <div class="crud-mobile-field">
-                <span class="crud-mobile-field-label">Canchas</span>
-                <div class="d-flex flex-wrap gap-1">
-                  <span v-for="cName in item.courtNames" :key="cName" class="badge bg-secondary-subtle text-secondary small">
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-border-subtle">
+              <div class="space-y-0.5">
+                <span class="block text-[11px] font-semibold uppercase text-text-secondary">Canchas</span>
+                <div class="flex flex-wrap gap-1">
+                  <span v-for="cName in item.courtNames" :key="cName" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary">
                     📍 {{ cName }}
                   </span>
-                  <span v-if="item.courtNames.length === 0" class="text-muted small">Sin canchas</span>
+                  <span v-if="item.courtNames.length === 0" class="text-text-secondary text-xs">Sin canchas</span>
                 </div>
               </div>
-              <div class="crud-mobile-field">
-                <span class="crud-mobile-field-label">Días Habilitados</span>
-                <div class="d-flex flex-wrap gap-1">
-                  <span v-for="d in item.activeDayLabels" :key="d" class="badge bg-success-subtle text-success small font-monospace">
+              <div class="space-y-0.5">
+                <span class="block text-[11px] font-semibold uppercase text-text-secondary">Días Habilitados</span>
+                <div class="flex flex-wrap gap-1">
+                  <span v-for="d in item.activeDayLabels" :key="d" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success font-mono">
                     {{ d }}
                   </span>
-                  <span v-if="item.activeDayLabels.length === 0" class="text-muted small">Sin días</span>
+                  <span v-if="item.activeDayLabels.length === 0" class="text-text-secondary text-xs">Sin días</span>
                 </div>
               </div>
-              <div class="crud-mobile-field">
-                <span class="crud-mobile-field-label">Tiempos</span>
-                <span class="crud-mobile-field-value font-monospace text-info small">{{ item.slotMinutes }}m ({{ item.matchDuration }}m + {{ item.intervalMinutes }}m)</span>
+              <div class="space-y-0.5">
+                <span class="block text-[11px] font-semibold uppercase text-text-secondary">Tiempos</span>
+                <span class="crud-mobile-field-value font-mono text-primary text-xs">{{ item.slotMinutes }}m ({{ item.matchDuration }}m + {{ item.intervalMinutes }}m)</span>
               </div>
-              <div class="crud-mobile-field">
-                <span class="crud-mobile-field-label">Estado</span>
-                <span class="crud-mobile-field-value"><span class="badge bg-success-subtle text-success">Activo</span></span>
+              <div class="space-y-0.5">
+                <span class="block text-[11px] font-semibold uppercase text-text-secondary">Estado</span>
+                <span class="crud-mobile-field-value"><span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success">Activo</span></span>
               </div>
             </div>
           </div>
@@ -641,287 +581,54 @@
     <!-- ========================================== -->
     <!-- 3. TABLA DE POSICIONES Y GOLEADORES        -->
     <!-- ========================================== -->
-    <div v-else-if="!isFormOpen && activeTab === 'standings'" class="row g-3">
-      <!-- 4 TARJETAS KPI DE RESUMEN (Inspiradas en soccerAdminEC) -->
-      <div class="col-12">
-        <div class="row g-3">
-          <!-- 1. Líder / Puntero -->
-          <div class="col-6 col-lg-3">
-            <div class="stat-kpi-card">
-              <div class="p-2 rounded-3 bg-warning-subtle text-warning d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
-                <iconify-icon icon="solar:cup-star-bold" class="fs-3 text-warning"></iconify-icon>
-              </div>
-              <div class="min-w-0 flex-grow-1">
-                <span class="text-uppercase fw-semibold text-muted d-block text-truncate" style="font-size: 0.72rem; letter-spacing: 0.5px;">Puntero / Líder</span>
-                <span class="fw-bold text-body-emphasis d-block text-truncate fs-5">{{ standingsLeader ? standingsLeader.teamName : 'Sin disputar' }}</span>
-                <small class="text-warning fw-semibold font-monospace" style="font-size: 0.75rem;">
-                  {{ standingsLeader ? `${standingsLeader.pts} pts (GD: ${standingsLeader.gd > 0 ? '+' + standingsLeader.gd : standingsLeader.gd})` : '0 pts' }}
-                </small>
-              </div>
-            </div>
-          </div>
-
-          <!-- 2. Partidos Jugados -->
-          <div class="col-6 col-lg-3">
-            <div class="stat-kpi-card">
-              <div class="p-2 rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
-                <iconify-icon icon="solar:football-bold" class="fs-3 text-primary"></iconify-icon>
-              </div>
-              <div class="min-w-0 flex-grow-1">
-                <span class="text-uppercase fw-semibold text-muted d-block text-truncate" style="font-size: 0.72rem; letter-spacing: 0.5px;">Partidos Jugados</span>
-                <span class="fw-bold text-body-emphasis d-block fs-4 font-monospace">{{ totalStandingsMatches }}</span>
-                <small class="text-muted" style="font-size: 0.75rem;">{{ standingsList.length }} clubes activos</small>
-              </div>
-            </div>
-          </div>
-
-          <!-- 3. Goles Totales -->
-          <div class="col-6 col-lg-3">
-            <div class="stat-kpi-card">
-              <div class="p-2 rounded-3 bg-success-subtle text-success d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
-                <iconify-icon icon="solar:target-bold-duotone" class="fs-3 text-success"></iconify-icon>
-              </div>
-              <div class="min-w-0 flex-grow-1">
-                <span class="text-uppercase fw-semibold text-muted d-block text-truncate" style="font-size: 0.72rem; letter-spacing: 0.5px;">Goles Totales</span>
-                <span class="fw-bold text-success d-block fs-4 font-monospace">{{ totalStandingsGoals }}</span>
-                <small class="text-muted" style="font-size: 0.75rem;">En esta etapa</small>
-              </div>
-            </div>
-          </div>
-
-          <!-- 4. Promedio de Gol -->
-          <div class="col-6 col-lg-3">
-            <div class="stat-kpi-card">
-              <div class="p-2 rounded-3 bg-info-subtle text-info d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
-                <iconify-icon icon="solar:chart-2-bold-duotone" class="fs-3 text-info"></iconify-icon>
-              </div>
-              <div class="min-w-0 flex-grow-1">
-                <span class="text-uppercase fw-semibold text-muted d-block text-truncate" style="font-size: 0.72rem; letter-spacing: 0.5px;">Promedio de Gol</span>
-                <span class="fw-bold text-info d-block fs-4 font-monospace">{{ standingsGoalsAverage }}</span>
-                <small class="text-muted" style="font-size: 0.75rem;">Goles por encuentro</small>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tabla de Clasificación -->
-      <div class="col-lg-8">
-        <div class="crud-table-card p-3">
-          <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-            <div class="d-flex align-items-center gap-2">
-              <iconify-icon icon="solar:ranking-bold-duotone" class="fs-4 text-warning"></iconify-icon>
-              <h5 class="mb-0 fw-bold text-body-emphasis">Tabla General de Clasificación</h5>
-            </div>
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-              <!-- Tabs de Local / Visitante estilo soccerAdminEC -->
-              <div class="btn-group btn-group-sm p-1 bg-body-tertiary border" role="group">
-                <button
-                  type="button"
-                  class="btn btn-sm px-2.5 py-0.5 fw-semibold"
-                  :class="standingsViewScope === 'general' ? 'btn-primary' : 'btn-link text-body text-decoration-none'"
-                  @click="standingsViewScope = 'general'"
-                >
-                  General
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-sm px-2.5 py-0.5 fw-semibold"
-                  :class="standingsViewScope === 'home' ? 'btn-primary' : 'btn-link text-body text-decoration-none'"
-                  @click="standingsViewScope = 'home'"
-                >
-                  Local
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-sm px-2.5 py-0.5 fw-semibold"
-                  :class="standingsViewScope === 'away' ? 'btn-primary' : 'btn-link text-body text-decoration-none'"
-                  @click="standingsViewScope = 'away'"
-                >
-                  Visita
-                </button>
-              </div>
-
-              <div class="d-flex align-items-center gap-1">
-                <label class="small text-muted fw-semibold">Etapa:</label>
-                <select v-model="selectedStageId" class="form-select form-select-sm w-auto" @change="loadStandings">
-                  <option value="">Todas las etapas</option>
-                  <option v-for="s in stagesList" :key="s.id" :value="s.id">{{ s.name }}</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div class="table-responsive">
-            <table class="crud-table app-table">
-              <thead>
-                <tr>
-                  <th style="width: 50px;">POS</th>
-                  <th>CLUB / EQUIPO</th>
-                  <th class="text-center" title="Partidos Jugados">PJ</th>
-                  <th class="text-center text-success" title="Partidos Ganados">PG</th>
-                  <th class="text-center text-secondary" title="Partidos Empatados">PE</th>
-                  <th class="text-center text-danger" title="Partidos Perdidos">PP</th>
-                  <th class="text-center" title="Goles a Favor">GF</th>
-                  <th class="text-center" title="Goles en Contra">GC</th>
-                  <th class="text-center" title="Diferencia de Gol">GD</th>
-                  <th class="text-center fw-bold text-primary" title="Puntos">PTS</th>
-                  <th class="text-center" style="width: 80px;" title="Forma reciente">FORMA</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-if="loadingStandings">
-                  <td colspan="11" class="text-center py-4 text-secondary">
-                    <span class="spinner-border spinner-border-sm me-2"></span> Calculando posiciones del campeonato...
-                  </td>
-                </tr>
-                <tr v-else-if="standingsList.length === 0">
-                  <td colspan="11" class="text-center py-4 text-secondary">
-                    No hay partidos finalizados para calcular la tabla de posiciones de esta etapa.
-                  </td>
-                </tr>
-                <tr
-                  v-for="(row, idx) in standingsList"
-                  :key="row.teamId"
-                  :class="[
-                    idx < 4 ? 'border-start border-4 border-success' : (idx >= standingsList.length - 2 && standingsList.length > 4 ? 'border-start border-4 border-danger' : '')
-                  ]"
-                >
-                  <td class="fw-bold font-monospace">
-                    <span v-if="idx === 0" class="badge bg-warning text-dark">1° 🏆</span>
-                    <span v-else-if="idx === 1" class="badge bg-secondary text-white">2° 🥈</span>
-                    <span v-else-if="idx === 2" class="badge bg-warning-subtle text-warning border">3° 🥉</span>
-                    <span v-else-if="idx < 4" class="badge bg-info-subtle text-info border">{{ idx + 1 }}°</span>
-                    <span v-else class="text-muted">{{ idx + 1 }}°</span>
-                  </td>
-                  <td>
-                    <div class="d-flex align-items-center gap-2">
-                      <img v-if="row.logoUrl" :src="row.logoUrl" class="rounded-circle shadow-xs" style="width: 26px; height: 26px; object-fit: cover;" />
-                      <iconify-icon v-else icon="solar:shield-bold-duotone" class="fs-4 text-secondary"></iconify-icon>
-                      <span class="fw-semibold text-body-emphasis">{{ row.teamName }}</span>
-                    </div>
-                  </td>
-                  <td class="text-center">{{ row.pj }}</td>
-                  <td class="text-center text-success fw-semibold">{{ row.pg }}</td>
-                  <td class="text-center text-secondary">{{ row.pe }}</td>
-                  <td class="text-center text-danger">{{ row.pp }}</td>
-                  <td class="text-center">{{ row.gf }}</td>
-                  <td class="text-center">{{ row.gc }}</td>
-                  <td class="text-center font-monospace" :class="row.gd > 0 ? 'text-success' : row.gd < 0 ? 'text-danger' : 'text-secondary'">
-                    {{ row.gd > 0 ? '+' + row.gd : row.gd }}
-                  </td>
-                  <td class="text-center fw-bold fs-3 text-primary font-monospace">{{ row.pts }}</td>
-                  <td class="text-center">
-                    <div class="d-flex align-items-center justify-content-center gap-1">
-                      <span
-                        v-if="row.pg > 0"
-                        class="form-badge-w"
-                        title="Victoria reciente"
-                      >G</span>
-                      <span
-                        v-if="row.pe > 0"
-                        class="form-badge-d"
-                        title="Empate reciente"
-                      >E</span>
-                      <span
-                        v-if="row.pp > 0"
-                        class="form-badge-l"
-                        title="Derrota reciente"
-                      >P</span>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Leyenda de Zonas estilo soccerAdminEC -->
-          <div class="d-flex align-items-center gap-3 pt-2 mt-2 border-top small text-muted flex-wrap">
-            <span class="d-flex align-items-center gap-1">
-              <span class="border-start border-4 border-success d-inline-block ps-1" style="height: 12px;"></span>
-              <span>Puestos 1-4: Clasificación / Playoffs</span>
-            </span>
-            <span class="d-flex align-items-center gap-1">
-              <span class="border-start border-4 border-danger d-inline-block ps-1" style="height: 12px;"></span>
-              <span>Últimos puestos: Zona de Descenso</span>
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tabla de Goleadores -->
-      <div class="col-lg-4">
-        <div class="crud-table-card p-3">
-          <div class="d-flex align-items-center gap-2 mb-3">
-            <iconify-icon icon="solar:medal-star-bold-duotone" class="fs-4 text-warning"></iconify-icon>
-            <h5 class="mb-0 fw-bold text-body-emphasis">Máximos Goleadores</h5>
-          </div>
-
-          <div class="table-responsive">
-            <table class="crud-table app-table">
-              <thead>
-                <tr>
-                  <th style="width: 40px;">#</th>
-                  <th>JUGADOR</th>
-                  <th class="text-end">GOLES</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-if="topScorersList.length === 0">
-                  <td colspan="3" class="text-center py-4 text-secondary small">
-                    Aún no hay goles registrados en los partidos jugados.
-                  </td>
-                </tr>
-                <tr v-for="(sc, sIdx) in topScorersList" :key="sc.playerId">
-                  <td class="font-monospace fw-bold text-muted">{{ sIdx + 1 }}</td>
-                  <td>
-                    <div class="fw-semibold text-body-emphasis fs-2">{{ sc.playerName }}</div>
-                    <small class="text-muted fs-1">{{ sc.teamName }}</small>
-                  </td>
-                  <td class="text-end">
-                    <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace fs-3 px-2 py-1">
-                      ⚽ {{ sc.goals }}
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
+    <CampeonatoStandingsPanel
+      v-else-if="!isFormOpen && activeTab === 'standings'"
+      :standings-list="standingsList"
+      :top-scorers-list="topScorersList"
+      :stages-list="stagesList"
+      :selected-stage-id="selectedStageId"
+      :standings-view-scope="standingsViewScope"
+      :loading-standings="loadingStandings"
+      :standings-leader="standingsLeader"
+      :total-standings-matches="totalStandingsMatches"
+      :total-standings-goals="totalStandingsGoals"
+      :standings-goals-average="standingsGoalsAverage"
+      @update:selected-stage-id="selectedStageId = $event"
+      @update:standings-view-scope="standingsViewScope = $event"
+      @change-stage="loadStandings"
+    />
 
     <!-- ========================================== -->
     <!-- 4. TABLA PRINCIPAL DE DATOS (ESTILO VENTAS)-->
     <!-- ========================================== -->
-    <div v-else-if="!isFormOpen" class="card rounded-4 border-0 shadow-sm p-4 bg-navy-card crud-table-card">
+    <div v-else-if="!isFormOpen" class="rounded-xl border border-border-subtle bg-surface border-0 shadow-sm p-4 p-6">
       <!-- 4.A VISTA ESCRITORIO Y TABLET: TABLA DE DATOS (PANTALLAS >= 768px) -->
-      <div class="table-responsive d-none d-md-block">
-        <table class="table table-hover align-middle mb-0 crud-table app-table">
-          <thead class="table-primary">
+      <div class="overflow-x-auto hidden md:block">
+        <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 mb-0 w-full border-collapse text-left text-sm">
+          <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
             <tr>
               <th scope="col" style="width: 70px;">#</th>
               <th v-for="col in columns" :key="col.key" scope="col">{{ col.label }}</th>
-              <th scope="col" class="text-end" style="width: 70px;">Acciones</th>
+              <th scope="col" class="text-right" style="width: 70px;">Acciones</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="loading">
-              <td :colspan="columns.length + 2" class="text-center py-5">
-                <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
-                  <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
-                  <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
+              <td :colspan="columns.length + 2" class="text-center py-10">
+                <div class="flex items-center justify-center gap-2 mb-2">
+                  <div class="inline-block h-3 w-3 animate-pulse rounded-full bg-current text-primary" role="status"><span class="sr-only">Cargando...</span></div>
+                  <div class="inline-block h-3 w-3 animate-pulse rounded-full bg-current text-primary" role="status"><span class="sr-only">Cargando...</span></div>
+                  <div class="inline-block h-3 w-3 animate-pulse rounded-full bg-current text-text-secondary" role="status"><span class="sr-only">Cargando...</span></div>
                 </div>
-                <span class="text-secondary small">Cargando registros de {{ activeTabLabel }}...</span>
+                <span class="text-text-secondary text-xs">Cargando registros de {{ activeTabLabel }}...</span>
               </td>
             </tr>
 
             <tr v-else-if="displayedItems.length === 0">
-              <td :colspan="columns.length + 2" class="text-center py-5 text-secondary">
-                <iconify-icon icon="solar:box-minimalistic-line-duotone" class="fs-8 text-secondary mb-2 d-block"></iconify-icon>
-                <p class="mb-1 fw-semibold text-body-emphasis">No se encontraron registros en {{ activeTabLabel }}</p>
-                <p class="mb-0 fs-2 text-muted">
+              <td :colspan="columns.length + 2" class="text-center py-10 text-text-secondary">
+                <AppIcon icon="solar:box-minimalistic-line-duotone" class="text-3xl text-text-secondary mb-2 block" />
+                <p class="mb-1 font-semibold text-text-primary">No se encontraron registros en {{ activeTabLabel }}</p>
+                <p class="mb-0 text-xs text-text-secondary">
             <template v-if="isPaymentOrdersView">Las órdenes de pago se generan al inscribir equipos en una edición.</template>
             <template v-else>Haz clic en <strong>+ Nuevo {{ activeTabLabel }}</strong> para registrar el primero.</template>
           </p>
@@ -929,39 +636,39 @@
             </tr>
 
             <tr v-for="(item, idx) in displayedItems" :key="item.id || idx">
-              <td class="text-muted font-monospace cell-index" data-label="#">{{ (page - 1) * limit + idx + 1 }}</td>
+              <td class="text-text-secondary font-mono cell-index" data-label="#">{{ (page - 1) * limit + idx + 1 }}</td>
               <td v-for="col in columns" :key="col.key" :data-label="col.label" :class="'col-' + col.key">
                 <!-- Nombre de Equipo con Escudo / Logo -->
-                <div v-if="activeTab === 'teams' && col.key === 'name'" class="d-flex align-items-center gap-2">
+                <div v-if="activeTab === 'teams' && col.key === 'name'" class="flex items-center gap-2">
                   <img
                     v-if="item.logo"
                     :src="item.logo"
-                    class="rounded-circle shadow-sm border border-secondary-subtle"
+                    class="rounded-full shadow-sm border border-border-subtle"
                     style="width: 28px; height: 28px; object-fit: cover;"
                   />
                   <div
                     v-else
-                    class="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center"
+                    class="rounded-full bg-app text-text-secondary flex items-center justify-center"
                     style="width: 28px; height: 28px;"
                   >
-                    <iconify-icon icon="solar:shield-bold-duotone" class="fs-5 text-secondary"></iconify-icon>
+                    <AppIcon icon="solar:shield-bold-duotone" class="text-base text-text-secondary" />
                   </div>
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="text-body-emphasis fw-bold">{{ item.name }}</span>
-                    <div v-if="item.color1 || item.color2 || item.colorAlternate" class="d-inline-flex align-items-center gap-1" title="Colores del club">
+                  <div class="flex items-center gap-2">
+                    <span class="text-text-primary font-bold">{{ item.name }}</span>
+                    <div v-if="item.color1 || item.color2 || item.colorAlternate" class="inline-flex items-center gap-1" title="Colores del club">
                       <span
                         v-if="item.color1"
-                        class="rounded-circle border shadow-xs"
+                        class="rounded-full border border-border-subtle shadow-xs"
                         :style="{ backgroundColor: item.color1, width: '12px', height: '12px', display: 'inline-block' }"
                       ></span>
                       <span
                         v-if="item.color2"
-                        class="rounded-circle border shadow-xs"
+                        class="rounded-full border border-border-subtle shadow-xs"
                         :style="{ backgroundColor: item.color2, width: '12px', height: '12px', display: 'inline-block' }"
                       ></span>
                       <span
                         v-if="item.colorAlternate"
-                        class="rounded-circle border shadow-xs"
+                        class="rounded-full border border-border-subtle shadow-xs"
                         :style="{ backgroundColor: item.colorAlternate, width: '12px', height: '12px', display: 'inline-block' }"
                       ></span>
                     </div>
@@ -969,59 +676,59 @@
                 </div>
 
                 <!-- Partidos: Equipo Local con Escudo -->
-                <div v-else-if="activeTab === 'matches' && col.key === 'localTeam.name'" class="d-flex align-items-center gap-2">
+                <div v-else-if="activeTab === 'matches' && col.key === 'localTeam.name'" class="flex items-center gap-2">
                   <img
                     v-if="item.localTeam?.logo"
                     :src="item.localTeam.logo"
-                    class="rounded-circle shadow-xs border"
+                    class="rounded-full shadow-xs border border-border-subtle"
                     style="width: 26px; height: 26px; object-fit: cover;"
                   />
-                  <iconify-icon v-else icon="solar:shield-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                  <span class="text-body-emphasis fw-bold">{{ item.localTeam?.name || item.localTeam?.shortName || '-' }}</span>
+                  <AppIcon v-else icon="solar:shield-bold-duotone" class="text-base text-primary" />
+                  <span class="text-text-primary font-bold">{{ item.localTeam?.name || item.localTeam?.shortName || '-' }}</span>
                 </div>
 
                 <!-- Partidos: Marcador Goles Local vs Visita -->
                 <span v-else-if="activeTab === 'matches' && (col.key === 'homeGoals' || col.key === 'awayGoals')">
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1 fs-3">
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono py-1 text-sm">
                     {{ item[col.key] !== null && item[col.key] !== undefined ? item[col.key] : '-' }}
                   </span>
                 </span>
 
                 <!-- Partidos: Equipo Visita con Escudo -->
-                <div v-else-if="activeTab === 'matches' && col.key === 'awayTeam.name'" class="d-flex align-items-center gap-2">
+                <div v-else-if="activeTab === 'matches' && col.key === 'awayTeam.name'" class="flex items-center gap-2">
                   <img
                     v-if="item.awayTeam?.logo"
                     :src="item.awayTeam.logo"
-                    class="rounded-circle shadow-xs border"
+                    class="rounded-full shadow-xs border border-border-subtle"
                     style="width: 26px; height: 26px; object-fit: cover;"
                   />
-                  <iconify-icon v-else icon="solar:shield-bold-duotone" class="fs-5 text-info"></iconify-icon>
-                  <span class="text-body-emphasis fw-bold">{{ item.awayTeam?.name || item.awayTeam?.shortName || '-' }}</span>
+                  <AppIcon v-else icon="solar:shield-bold-duotone" class="text-base text-primary" />
+                  <span class="text-text-primary font-bold">{{ item.awayTeam?.name || item.awayTeam?.shortName || '-' }}</span>
                 </div>
 
                 <!-- Partidos: Estado del Encuentro -->
                 <span v-else-if="activeTab === 'matches' && col.key === 'status'">
                   <span
                     v-if="item.status === 'PLAYED' || item.status === 'FINISHED'"
-                    class="badge bg-success-subtle text-success border border-success-subtle font-monospace px-2 py-1"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle font-mono py-1"
                   >
                     🟢 Finalizado
                   </span>
                   <span
                     v-else-if="item.status === 'IN_PROGRESS'"
-                    class="badge bg-warning-subtle text-warning border border-warning-subtle font-monospace px-2 py-1 animate-pulse"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-warning/15 text-warning border border-border-subtle border-warning-subtle font-mono py-1 animate-pulse"
                   >
                     ⚽ En Juego
                   </span>
                   <span
                     v-else-if="item.status === 'POSTPONED'"
-                    class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace px-2 py-1"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-danger/10 text-danger border border-border-subtle border-danger-subtle font-mono py-1"
                   >
                     ⏸️ Pospuesto
                   </span>
                   <span
                     v-else
-                    class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono py-1"
                   >
                     ⏳ Programado
                   </span>
@@ -1029,147 +736,147 @@
 
                 <!-- Código Secuencial de Jugador o Categoría -->
                 <span v-else-if="(activeTab === 'players' || activeTab === 'categories') && col.key === 'code'">
-                  <span class="badge bg-secondary-subtle text-body-emphasis font-monospace border px-2 py-1">
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-primary font-mono border border-border-subtle py-1">
                     🏷️ {{ item.code || '-' }}
                   </span>
                 </span>
 
                 <!-- Siglas en Categorías -->
                 <span v-else-if="activeTab === 'categories' && col.key === 'acronyms'">
-                  <span v-if="item.acronyms" class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+                  <span v-if="item.acronyms" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono py-1">
                     {{ item.acronyms }}
                   </span>
-                  <span v-else class="text-muted small">-</span>
+                  <span v-else class="text-text-secondary text-xs">-</span>
                 </span>
 
                 <!-- Edad de Jugador (Años y Meses) -->
                 <span v-else-if="activeTab === 'players' && col.key === 'ageDisplay'">
                   <span
                     v-if="item.ageYears !== undefined && item.ageYears !== null"
-                    class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono py-1"
                     :title="'Edad calculada: ' + item.ageYears + ' años (' + item.ageMonths + ' meses)'"
                   >
                     🎂 {{ item.ageYears }} años <span class="opacity-75">({{ item.ageMonths }}m)</span>
                   </span>
                   <span
                     v-else-if="item.birthDate && calculatePlayerAgeDirect(item.birthDate)"
-                    class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono py-1"
                   >
                     🎂 {{ calculatePlayerAgeDirect(item.birthDate)?.years }} años <span class="opacity-75">({{ calculatePlayerAgeDirect(item.birthDate)?.months }}m)</span>
                   </span>
-                  <span v-else class="text-muted small">-</span>
+                  <span v-else class="text-text-secondary text-xs">-</span>
                 </span>
 
                 <!-- Nombre de Jugador con Foto Oficial -->
-                <div v-else-if="activeTab === 'players' && col.key === 'name'" class="d-flex align-items-center gap-2">
+                <div v-else-if="activeTab === 'players' && col.key === 'name'" class="flex items-center gap-2">
                   <img
                     v-if="item.photo"
                     :src="item.photo"
-                    class="rounded-circle shadow-sm border border-info-subtle"
+                    class="rounded-full shadow-sm border border-border-subtle border-info-subtle"
                     style="width: 28px; height: 28px; object-fit: cover;"
                   />
                   <div
                     v-else
-                    class="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center"
+                    class="rounded-full bg-app text-text-secondary flex items-center justify-center"
                     style="width: 28px; height: 28px;"
                   >
-                    <iconify-icon icon="solar:user-bold-duotone" class="fs-5 text-info"></iconify-icon>
+                    <AppIcon icon="solar:user-bold-duotone" class="text-base text-primary" />
                   </div>
-                  <span class="text-body-emphasis fw-medium">{{ item.name }}</span>
+                  <span class="text-text-primary font-medium">{{ item.name }}</span>
                 </div>
 
                 <!-- Inscripción de Equipos: botón que abre el modal de categorías / equipos de la edición -->
                 <button
                   v-else-if="activeTab === 'teamRegistrations' && (col.key === 'categoriesCount' || col.key === 'teamsCount')"
                   type="button"
-                  class="btn btn-sm px-3 py-1 d-inline-flex align-items-center gap-1 border"
-                  :class="col.key === 'categoriesCount' ? 'bg-info-subtle text-info border-info-subtle' : 'bg-primary-subtle text-primary border-primary-subtle'"
+                  class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs px-3 py-1 gap-1 border border-border-subtle"
+                  :class="col.key === 'categoriesCount' ? 'bg-primary/10 text-primary border-primary/30' : 'bg-primary/10 text-primary border-primary/30'"
                   @click="openTeamRegModal(col.key === 'categoriesCount' ? 'categories' : 'teams', item)"
                 >
-                  <iconify-icon :icon="col.key === 'categoriesCount' ? 'solar:medal-star-bold-duotone' : 'solar:shield-bold-duotone'" class="fs-6"></iconify-icon>
-                  <span class="small fw-semibold">{{ item[col.key] }} {{ col.key === 'categoriesCount' ? 'Categoría(s)' : 'Equipo(s)' }}</span>
-                  <iconify-icon icon="solar:eye-bold-duotone" class="fs-6"></iconify-icon>
+                  <AppIcon :icon="col.key === 'categoriesCount' ? 'solar:medal-star-bold-duotone' : 'solar:shield-bold-duotone'" class="text-lg" />
+                  <span class="text-xs font-semibold">{{ item[col.key] }} {{ col.key === 'categoriesCount' ? 'Categoría(s)' : 'Equipo(s)' }}</span>
+                  <AppIcon icon="solar:eye-bold-duotone" class="text-lg" />
                 </button>
 
                 <!-- Inscripción de Equipos: Edición del Torneo -->
                 <span v-else-if="activeTab === 'teamRegistrations' && col.key === 'categoryEdition.name'">
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono py-1">
                     🏆 {{ item.categoryEdition?.name || '-' }}
                   </span>
                 </span>
 
                 <!-- Inscripción de Equipos: Categoría -->
                 <span v-else-if="activeTab === 'teamRegistrations' && col.key === 'category.name'">
-                  <span v-if="item.category?.name || getCategoryNameForTeamRegItem(item)" class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1">
+                  <span v-if="item.category?.name || getCategoryNameForTeamRegItem(item)" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono py-1">
                     ⚽ {{ item.category?.name || getCategoryNameForTeamRegItem(item) }}
                   </span>
-                  <span v-else class="text-muted small">-</span>
+                  <span v-else class="text-text-secondary text-xs">-</span>
                 </span>
 
                 <!-- Inscripción de Equipos: Grupo / Serie -->
                 <span v-else-if="activeTab === 'teamRegistrations' && col.key === 'groupName'">
-                  <span v-if="item.groupName" class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+                  <span v-if="item.groupName" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono py-1">
                     {{ item.groupName }}
                   </span>
-                  <span v-else class="text-muted small">-</span>
+                  <span v-else class="text-text-secondary text-xs">-</span>
                 </span>
 
                 <!-- Inscripción de Equipos: Estado de Inscripción -->
                 <span v-else-if="activeTab === 'teamRegistrations' && col.key === 'status'">
-                  <span v-if="item.status === 'APPROVED'" class="badge bg-success-subtle text-success border border-success-subtle font-monospace px-2 py-1">
+                  <span v-if="item.status === 'APPROVED'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle font-mono py-1">
                     🟢 Aprobado / Habilitado
                   </span>
-                  <span v-else-if="item.status === 'PENDING'" class="badge bg-warning-subtle text-warning border border-warning-subtle font-monospace px-2 py-1">
+                  <span v-else-if="item.status === 'PENDING'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-warning/15 text-warning border border-border-subtle border-warning-subtle font-mono py-1">
                     ⏳ Pendiente
                   </span>
-                  <span v-else-if="item.status === 'REJECTED'" class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace px-2 py-1">
+                  <span v-else-if="item.status === 'REJECTED'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-danger/10 text-danger border border-border-subtle border-danger-subtle font-mono py-1">
                     🔴 Rechazado
                   </span>
-                  <span v-else-if="item.status === 'DISQUALIFIED' || item.status === 'WITHDRAWN'" class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace px-2 py-1">
+                  <span v-else-if="item.status === 'DISQUALIFIED' || item.status === 'WITHDRAWN'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary border border-border-subtle font-mono py-1">
                     ⛔ Descalificado
                   </span>
-                  <span v-else class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+                  <span v-else class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono py-1">
                     {{ item.status || '-' }}
                   </span>
                 </span>
 
                 <!-- Inscripción de Equipos: Estado de Pago -->
                 <span v-else-if="activeTab === 'teamRegistrations' && col.key === 'paymentStatus'">
-                  <span v-if="item.paymentStatus === 'PAID'" class="badge bg-success-subtle text-success border border-success-subtle font-monospace px-2 py-1">
+                  <span v-if="item.paymentStatus === 'PAID'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle font-mono py-1">
                     💳 Pagado Completo
                   </span>
-                  <span v-else-if="item.paymentStatus === 'PARTIAL'" class="badge bg-warning-subtle text-warning border border-warning-subtle font-monospace px-2 py-1">
+                  <span v-else-if="item.paymentStatus === 'PARTIAL'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-warning/15 text-warning border border-border-subtle border-warning-subtle font-mono py-1">
                     💵 Pago Parcial
                   </span>
-                  <span v-else-if="item.paymentStatus === 'UNPAID' || item.paymentStatus === 'PENDING'" class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace px-2 py-1">
+                  <span v-else-if="item.paymentStatus === 'UNPAID' || item.paymentStatus === 'PENDING'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-danger/10 text-danger border border-border-subtle border-danger-subtle font-mono py-1">
                     ⏳ Pendiente de Pago
                   </span>
-                  <span v-else-if="item.paymentStatus === 'REFUNDED' || item.paymentStatus === 'EXEMPT'" class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1">
+                  <span v-else-if="item.paymentStatus === 'REFUNDED' || item.paymentStatus === 'EXEMPT'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono py-1">
                     ↩️ Reembolsado
                   </span>
-                  <span v-else class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+                  <span v-else class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono py-1">
                     {{ item.paymentStatus || '-' }}
                   </span>
                 </span>
 
                 <!-- Inscripción y Carnets: Cabecera del Equipo -->
-                <div v-else-if="activeTab === 'playerRegistrations' && col.key === 'team.name'" class="d-flex align-items-center gap-2">
+                <div v-else-if="activeTab === 'playerRegistrations' && col.key === 'team.name'" class="flex items-center gap-2">
                   <img
                     v-if="item.team?.logo"
                     :src="item.team.logo"
-                    class="rounded-circle shadow-sm border border-secondary-subtle flex-shrink-0"
+                    class="rounded-full shadow-sm border border-border-subtle shrink-0"
                     style="width: 30px; height: 30px; object-fit: cover;"
                   />
                   <div
                     v-else
-                    class="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center flex-shrink-0"
+                    class="rounded-full bg-app text-text-secondary flex items-center justify-center shrink-0"
                     style="width: 30px; height: 30px;"
                   >
-                    <iconify-icon icon="solar:shield-bold-duotone" class="fs-5 text-primary"></iconify-icon>
+                    <AppIcon icon="solar:shield-bold-duotone" class="text-base text-primary" />
                   </div>
                   <div>
-                    <span class="text-body-emphasis fw-bold d-block">{{ item.team?.name || '-' }}</span>
-                    <span v-if="item.team?.acronyms" class="badge bg-secondary-subtle text-secondary font-monospace px-1.5 py-0 fs-1">
+                    <span class="text-text-primary font-bold block">{{ item.team?.name || '-' }}</span>
+                    <span v-if="item.team?.acronyms" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono px-1.5 py-0">
                       {{ item.team.acronyms }}
                     </span>
                   </div>
@@ -1177,17 +884,17 @@
 
                 <!-- Inscripción y Carnets: Edición del Torneo -->
                 <span v-else-if="activeTab === 'playerRegistrations' && col.key === 'categoryEdition.name'">
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono py-1">
                     🏆 {{ item.categoryEdition?.name || '-' }}
                   </span>
                 </span>
 
                 <!-- Inscripción y Carnets: Categorías Permitidas del Equipo -->
-                <div v-else-if="activeTab === 'playerRegistrations' && col.key === 'categoriesSummary'" class="d-flex flex-wrap align-items-center gap-1.5">
+                <div v-else-if="activeTab === 'playerRegistrations' && col.key === 'categoriesSummary'" class="flex flex-wrap items-center gap-1.5">
                   <span
                     v-for="cat in (item.categories || [])"
                     :key="cat.teamRegistrationId || cat.categoryId"
-                    class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono py-1"
                   >
                     ⚽ {{ cat.categoryName }}
                     <span class="opacity-75">({{ cat.gender === 'FEMALE' ? 'Mujeres' : cat.gender === 'MIXED' ? 'Mixto' : 'Varones' }} · {{ cat.playersCount || 0 }}/{{ cat.maxPlayers || 25 }})</span>
@@ -1197,174 +904,174 @@
                 <!-- Inscripción y Carnets: Total Jugadores Inscritos -->
                 <span v-else-if="activeTab === 'playerRegistrations' && col.key === 'playersCount'">
                   <span
-                    class="badge rounded-pill font-monospace px-3 py-1 border"
-                    :class="(item.playersCount || 0) > 0 ? 'bg-success-subtle text-success border-success-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium rounded-full font-mono px-3 py-1 border border-border-subtle"
+                    :class="(item.playersCount || 0) > 0 ? 'bg-success/10 text-success border-success/30' : 'bg-app text-secondary border-secondary-subtle'"
                   >
                     👥 {{ item.playersCount || 0 }} Jugador(es)
                   </span>
                 </span>
 
                 <!-- Transferencias de Jugadores: Futbolista con Foto -->
-                <div v-else-if="activeTab === 'playerTransfers' && col.key === 'player.name'" class="d-flex align-items-center gap-2">
+                <div v-else-if="activeTab === 'playerTransfers' && col.key === 'player.name'" class="flex items-center gap-2">
                   <img
                     v-if="item.player?.photo"
                     :src="item.player.photo"
-                    class="rounded-circle shadow-sm border border-warning-subtle"
+                    class="rounded-full shadow-sm border border-border-subtle border-warning-subtle"
                     style="width: 28px; height: 28px; object-fit: cover;"
                   />
                   <div
                     v-else
-                    class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center"
+                    class="rounded-full bg-warning/15 text-warning flex items-center justify-center"
                     style="width: 28px; height: 28px;"
                   >
-                    <iconify-icon icon="solar:user-bold-duotone" class="fs-5 text-warning"></iconify-icon>
+                    <AppIcon icon="solar:user-bold-duotone" class="text-base text-warning" />
                   </div>
                   <div>
-                    <span class="text-body-emphasis fw-semibold d-block">{{ item.player?.first_name || item.player?.name }} {{ item.player?.last_name || item.player?.lastName }}</span>
-                    <small class="text-muted font-monospace fs-1">{{ item.player?.id_card || item.player?.identification || item.player?.code }}</small>
+                    <span class="text-text-primary font-semibold block">{{ item.player?.first_name || item.player?.name }} {{ item.player?.last_name || item.player?.lastName }}</span>
+                    <small class="text-text-secondary font-mono text-xs">{{ item.player?.id_card || item.player?.identification || item.player?.code }}</small>
                   </div>
                 </div>
 
                 <!-- Pagos y Finanzas: N° de orden de pago -->
                 <span v-else-if="isPaymentOrdersView && col.key === 'orderNumber'">
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono py-1">
                     ORD-{{ String(item.id).padStart(6, '0') }}
                   </span>
                 </span>
 
                 <!-- Pagos y Finanzas: Equipo -->
-                <span v-else-if="isPaymentOrdersView && col.key === 'teamName'" class="d-inline-flex align-items-center gap-2">
-                  <iconify-icon icon="solar:shield-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                  <span class="text-body-emphasis fw-semibold">{{ item.teamName || '-' }}</span>
+                <span v-else-if="isPaymentOrdersView && col.key === 'teamName'" class="inline-flex items-center gap-2">
+                  <AppIcon icon="solar:shield-bold-duotone" class="text-base text-primary" />
+                  <span class="text-text-primary font-semibold">{{ item.teamName || '-' }}</span>
                 </span>
 
                 <!-- Pagos y Finanzas: Edición -->
                 <span v-else-if="isPaymentOrdersView && col.key === 'editionName'">
-                  <span class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">🏆 {{ item.editionName || '-' }}</span>
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono py-1">🏆 {{ item.editionName || '-' }}</span>
                 </span>
 
                 <!-- Pagos y Finanzas: Categorías con su subtotal -->
-                <div v-else-if="isPaymentOrdersView && col.key === 'categoriesSummary'" class="d-flex flex-wrap gap-1">
+                <div v-else-if="isPaymentOrdersView && col.key === 'categoriesSummary'" class="flex flex-wrap gap-1">
                   <span
                     v-for="d in (item.details || [])"
                     :key="d.id"
-                    class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono py-1"
                   >
                     ⚽ {{ d.categoryName }} · ${{ Number(d.subtotal || 0).toFixed(2) }}
                   </span>
-                  <span v-if="!item.details || item.details.length === 0" class="text-muted small">-</span>
+                  <span v-if="!item.details || item.details.length === 0" class="text-text-secondary text-xs">-</span>
                 </div>
 
                 <!-- Pagos y Finanzas: Valor total -->
-                <span v-else-if="isPaymentOrdersView && col.key === 'totalAmount'" class="fw-bold font-monospace text-body-emphasis">
+                <span v-else-if="isPaymentOrdersView && col.key === 'totalAmount'" class="font-bold font-mono text-text-primary">
                   ${{ Number(item.totalAmount || 0).toFixed(2) }}
                 </span>
 
                 <!-- Pagos y Finanzas: Estado de la orden -->
                 <span v-else-if="isPaymentOrdersView && col.key === 'status'">
-                  <span v-if="item.status === 'PAID'" class="badge bg-success-subtle text-success border border-success-subtle font-monospace px-2 py-1">🟢 Pagada</span>
-                  <span v-else-if="item.status === 'CANCELLED'" class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace px-2 py-1">⛔ Anulada</span>
-                  <span v-else class="badge bg-warning-subtle text-warning border border-warning-subtle font-monospace px-2 py-1">⏳ Pendiente de Pago</span>
+                  <span v-if="item.status === 'PAID'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle font-mono py-1">🟢 Pagada</span>
+                  <span v-else-if="item.status === 'CANCELLED'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary border border-border-subtle font-mono py-1">⛔ Anulada</span>
+                  <span v-else class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-warning/15 text-warning border border-border-subtle border-warning-subtle font-mono py-1">⏳ Pendiente de Pago</span>
                 </span>
 
                 <!-- Transferencias: N° de Orden -->
                 <span v-else-if="activeTab === 'playerTransfers' && col.key === 'orderNumber'">
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono py-1">
                     TRF-{{ String(item.id).padStart(6, '0') }}
                   </span>
                 </span>
 
                 <!-- Transferencias: Categoría -->
                 <span v-else-if="activeTab === 'playerTransfers' && col.key === 'category.name'">
-                  <span v-if="item.category?.name" class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1">
+                  <span v-if="item.category?.name" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono py-1">
                     ⚽ {{ item.category.name }}
                   </span>
-                  <span v-else class="text-muted small">-</span>
+                  <span v-else class="text-text-secondary text-xs">-</span>
                 </span>
 
                 <!-- Transferencias: Club Origen -->
-                <div v-else-if="activeTab === 'playerTransfers' && col.key === 'originTeam.name'" class="d-flex align-items-center gap-2">
-                  <iconify-icon icon="solar:shield-bold-duotone" class="fs-5 text-secondary"></iconify-icon>
-                  <span class="text-body-emphasis fw-medium">{{ item.originTeam?.name || item.origin_team?.name || item.originTeam?.shortName || 'Pase Propio / Libre' }}</span>
+                <div v-else-if="activeTab === 'playerTransfers' && col.key === 'originTeam.name'" class="flex items-center gap-2">
+                  <AppIcon icon="solar:shield-bold-duotone" class="text-base text-text-secondary" />
+                  <span class="text-text-primary font-medium">{{ item.originTeam?.name || item.origin_team?.name || item.originTeam?.shortName || 'Pase Propio / Libre' }}</span>
                 </div>
 
                 <!-- Transferencias: Club Destino -->
-                <div v-else-if="activeTab === 'playerTransfers' && col.key === 'destinationTeam.name'" class="d-flex align-items-center gap-2">
-                  <iconify-icon icon="solar:shield-bold-duotone" class="fs-5 text-success"></iconify-icon>
-                  <span class="text-success fw-bold">{{ item.destinationTeam?.name || item.destination_team?.name || item.destinationTeam?.shortName || '-' }}</span>
+                <div v-else-if="activeTab === 'playerTransfers' && col.key === 'destinationTeam.name'" class="flex items-center gap-2">
+                  <AppIcon icon="solar:shield-bold-duotone" class="text-base text-success" />
+                  <span class="text-success font-bold">{{ item.destinationTeam?.name || item.destination_team?.name || item.destinationTeam?.shortName || '-' }}</span>
                 </div>
 
                 <!-- Transferencias: Edición -->
                 <span v-else-if="activeTab === 'playerTransfers' && col.key === 'edition.name'">
-                  <span class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono py-1">
                     🏆 {{ item.edition?.name || '-' }}
                   </span>
                 </span>
 
                 <!-- Transferencias: Estado -->
                 <span v-else-if="activeTab === 'playerTransfers' && col.key === 'status'">
-                  <span v-if="item.status === 'PENDING_APPROVAL'" class="badge bg-warning-subtle text-warning border border-warning-subtle font-monospace px-2 py-1">
+                  <span v-if="item.status === 'PENDING_APPROVAL'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-warning/15 text-warning border border-border-subtle border-warning-subtle font-mono py-1">
                     ⏳ Pendiente Firmas
                   </span>
-                  <span v-else-if="item.status === 'APPROVED'" class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1">
+                  <span v-else-if="item.status === 'APPROVED'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono py-1">
                     ✅ Aprobada (Lista)
                   </span>
-                  <span v-else-if="item.status === 'EXECUTED'" class="badge bg-success-subtle text-success border border-success-subtle font-monospace px-2 py-1">
+                  <span v-else-if="item.status === 'EXECUTED'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle font-mono py-1">
                     🟢 Pase Ejecutado
                   </span>
-                  <span v-else-if="item.status === 'REJECTED'" class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace px-2 py-1">
+                  <span v-else-if="item.status === 'REJECTED'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-danger/10 text-danger border border-border-subtle border-danger-subtle font-mono py-1">
                     ❌ Rechazada
                   </span>
-                  <span v-else class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+                  <span v-else class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono py-1">
                     {{ item.status }}
                   </span>
                 </span>
 
                 <!-- Transferencias: Resumen de Aprobaciones -->
-                <div v-else-if="activeTab === 'playerTransfers' && col.key === 'approvalsSummary'" class="d-flex flex-wrap gap-1">
+                <div v-else-if="activeTab === 'playerTransfers' && col.key === 'approvalsSummary'" class="flex flex-wrap gap-1">
                   <span 
                     v-for="app in (item.approvals || [])" 
                     :key="app.id || app.role"
-                    class="badge px-2 py-1"
-                    :class="app.status === 'APPROVED' ? 'bg-success-subtle text-success border border-success-subtle' : (app.status === 'REJECTED' ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle')"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium py-1"
+                    :class="app.status === 'APPROVED' ? 'bg-success/10 text-success border border-success/30' : (app.status === 'REJECTED' ? 'bg-danger/10 text-danger border border-danger/30' : 'bg-warning/15 text-warning border border-warning/30')"
                     :title="`${app.role}: ${app.status} ${app.notes ? '(' + app.notes + ')' : ''}`"
                   >
                     {{ app.role === 'ORIGIN_TEAM' ? 'Origen' : (app.role === 'DESTINATION_TEAM' ? 'Destino' : 'Liga') }}: 
                     {{ app.status === 'APPROVED' ? '✓' : (app.status === 'REJECTED' ? '✗' : '...') }}
                   </span>
-                  <span v-if="!item.approvals || item.approvals.length === 0" class="text-muted small">
+                  <span v-if="!item.approvals || item.approvals.length === 0" class="text-text-secondary text-xs">
                     Sin firmas requeridas
                   </span>
                 </div>
 
                 <!-- Categoría Actual en Equipos -->
                 <span v-else-if="activeTab === 'teams' && col.key === 'currentCategory.name'">
-                  <span v-if="item.currentCategory?.name" class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+                  <span v-if="item.currentCategory?.name" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono py-1">
                     🏆 {{ item.currentCategory.name }}
                   </span>
-                  <span v-else class="text-muted small">Sin asignar</span>
+                  <span v-else class="text-text-secondary text-xs">Sin asignar</span>
                 </span>
 
                 <!-- Temporada / Año en Equipos -->
                 <span v-else-if="activeTab === 'teams' && col.key === 'currentSeasonYear'">
-                  <span v-if="item.currentSeasonYear" class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+                  <span v-if="item.currentSeasonYear" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono py-1">
                     📅 {{ item.currentSeasonYear }}
                   </span>
-                  <span v-else class="text-muted small">-</span>
+                  <span v-else class="text-text-secondary text-xs">-</span>
                 </span>
 
                 <!-- Dueño del Pase en Jugadores -->
                 <span v-else-if="activeTab === 'players' && col.key === 'passOwnerType'">
                   <span
                     v-if="item.passOwnerType === 'TEAM' && item.passOwnerTeam"
-                    class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 font-monospace"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle py-1 font-mono"
                     :title="'Dueño del Pase: ' + item.passOwnerTeam.name"
                   >
                     🛡️ Club: {{ item.passOwnerTeam.shortName || item.passOwnerTeam.name }}
                   </span>
                   <span
                     v-else
-                    class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 font-monospace"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle py-1 font-mono"
                     title="El jugador es dueño de su propio pase (Pase Libre)"
                   >
                     👤 Pase Propio (Libre)
@@ -1373,103 +1080,103 @@
 
                 <!-- Club Actual en Jugadores -->
                 <span v-else-if="activeTab === 'players' && col.key === 'currentTeam.name'">
-                  <span v-if="item.currentTeam?.name" class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+                  <span v-if="item.currentTeam?.name" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono py-1">
                     ⚽ {{ item.currentTeam.name }}
                   </span>
-                  <span v-else class="text-muted small">Sin club</span>
+                  <span v-else class="text-text-secondary text-xs">Sin club</span>
                 </span>
 
                 <!-- Ficha Médica en Jugadores -->
                 <span v-else-if="activeTab === 'players' && col.key === 'medicalClearanceExpiry'">
                   <span
                     v-if="item.medicalClearanceExpiry"
-                    class="badge font-monospace px-2 py-1"
-                    :class="new Date(item.medicalClearanceExpiry) < new Date() ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-success-subtle text-success border border-success-subtle'"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium font-mono py-1"
+                    :class="new Date(item.medicalClearanceExpiry) < new Date() ? 'bg-danger/10 text-danger border border-danger/30' : 'bg-success/10 text-success border border-success/30'"
                   >
                     {{ new Date(item.medicalClearanceExpiry) < new Date() ? '⚠️ Vencida: ' : '🩺 Vigente: ' }}
                     {{ new Date(item.medicalClearanceExpiry).toLocaleDateString() }}
                   </span>
-                  <span v-else class="text-muted small">Sin chequeo</span>
+                  <span v-else class="text-text-secondary text-xs">Sin chequeo</span>
                 </span>
 
                 <!-- Límite Máximo en Demarcaciones -->
                 <span v-else-if="activeTab === 'demarcations' && col.key === 'maxPlayers'">
                   <span
                     v-if="item.maxPlayers && Number(item.maxPlayers) > 0"
-                    class="badge bg-warning-subtle text-warning border border-warning-subtle fw-semibold font-monospace px-2 py-1"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-warning/15 text-warning border border-border-subtle border-warning-subtle font-semibold font-mono py-1"
                   >
                     Máx. {{ item.maxPlayers }} por equipo
                   </span>
-                  <span v-else class="badge bg-secondary-subtle text-secondary font-monospace">
+                  <span v-else class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono">
                     Sin límite
                   </span>
                 </span>
 
                 <!-- Detalle de Categorías en Ediciones de Torneo -->
                 <span v-else-if="activeTab === 'categoryEditions' && col.key === 'categoriesDetail'">
-                  <div v-if="item.categoriesDetail && item.categoriesDetail.length" class="d-flex flex-wrap gap-1">
+                  <div v-if="item.categoriesDetail && item.categoriesDetail.length" class="flex flex-wrap gap-1">
                     <span
                       v-for="det in item.categoriesDetail"
                       :key="det.id || det.categoryId"
-                      class="badge border px-2 py-1"
-                      :class="det.startedAt ? 'bg-success-subtle text-success border-success-subtle' : 'bg-primary-subtle text-primary border-primary-subtle'"
+                      class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium border border-border-subtle py-1"
+                      :class="det.startedAt ? 'bg-success/10 text-success border-success/30' : 'bg-primary/10 text-primary border-primary/30'"
                       :title="(det.startedAt ? 'Campeonato iniciado' : 'Pendiente de inicio') + ' | Inicio: ' + (det.startDate ? new Date(det.startDate).toLocaleDateString() : 'N/A') + ' | Fin: ' + (det.endDate ? new Date(det.endDate).toLocaleDateString() : 'N/A')"
                     >
                       {{ det.startedAt ? '🟢' : '⚽' }} {{ det.categoryDescription || det.category?.name || 'Categoría' }}
-                      <span v-if="det.registrationFee" class="text-success ms-1 fw-bold">(${{ Number(det.registrationFee).toFixed(2) }})</span>
+                      <span v-if="det.registrationFee" class="text-success ml-1 font-bold">(${{ Number(det.registrationFee).toFixed(2) }})</span>
                     </span>
                   </div>
-                  <span v-else-if="item.category?.name" class="badge bg-secondary-subtle text-secondary px-2 py-1">
+                  <span v-else-if="item.category?.name" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary py-1">
                     {{ item.category.name }}
                   </span>
-                  <span v-else class="text-muted small">Sin categorías en detalle</span>
+                  <span v-else class="text-text-secondary text-xs">Sin categorías en detalle</span>
                 </span>
 
                 <!-- Modalidad de Identificación en Ediciones de Torneo -->
                 <span v-else-if="activeTab === 'categoryEditions' && col.key === 'identifyByPlayerCode'">
                   <span
                     v-if="item.identifyByPlayerCode"
-                    class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1 d-inline-flex align-items-center gap-1"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono py-1"
                   >
-                    <iconify-icon icon="solar:user-id-bold-duotone" class="fs-6"></iconify-icon>
+                    <AppIcon icon="solar:user-id-bold-duotone" class="text-lg" />
                     <span>Por Código (JUG-XXXXX)</span>
                   </span>
                   <span
                     v-else
-                    class="badge bg-secondary-subtle text-body-secondary font-monospace border px-2 py-1 d-inline-flex align-items-center gap-1"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono border border-border-subtle py-1"
                   >
-                    <iconify-icon icon="solar:t-shirt-bold-duotone" class="fs-6"></iconify-icon>
+                    <AppIcon icon="solar:t-shirt-bold-duotone" class="text-lg" />
                     <span>Por Dorsal (Camiseta)</span>
                   </span>
                 </span>
 
                 <!-- Total de Etapas en Plantillas de Etapas y Fases -->
                 <span v-else-if="activeTab === 'stages' && col.key === 'detailsCount'">
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono py-1">
                     {{ (item.details || []).length }} Etapa(s)
                   </span>
                 </span>
 
                 <!-- Resumen de Etapas y Fases Configuradas -->
                 <span v-else-if="activeTab === 'stages' && col.key === 'stagesSummary'">
-                  <div v-if="item.details && item.details.length" class="d-flex flex-wrap gap-1">
+                  <div v-if="item.details && item.details.length" class="flex flex-wrap gap-1">
                     <span
                       v-for="det in item.details"
                       :key="det.id || det.stageOrder"
-                      class="badge bg-secondary-subtle text-body border px-2 py-1"
+                      class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-primary border border-border-subtle py-1"
                       :title="'Tipo: ' + (det.competitionType?.description || getCompetitionTypeDescById(det.competitionTypeId) || 'N/A') + ' | Vueltas: ' + (det.competitionLap?.description || getCompetitionLapDescById(det.competitionLapId) || 'N/A')"
                     >
-                      <span class="text-primary fw-bold">#{{ det.stageOrder }}</span> {{ det.name }}
+                      <span class="text-primary font-bold">#{{ det.stageOrder }}</span> {{ det.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted small">Sin etapas configuradas</span>
+                  <span v-else class="text-text-secondary text-xs">Sin etapas configuradas</span>
                 </span>
 
                 <!-- Estado Activo/Inactivo en Plantillas de Etapas -->
                 <span v-else-if="activeTab === 'stages' && col.key === 'isActive'">
                   <span
-                    class="badge font-monospace px-2 py-1"
-                    :class="item.isActive !== false ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium font-mono py-1"
+                    :class="item.isActive !== false ? 'bg-success/10 text-success border border-success/30' : 'bg-danger/10 text-danger border border-danger/30'"
                   >
                     {{ item.isActive !== false ? '🟢 Activo' : '🔴 Inactivo' }}
                   </span>
@@ -1477,34 +1184,34 @@
 
                 <!-- Gremio / Núcleo en Árbitros -->
                 <span v-else-if="activeTab === 'referees' && col.key === 'guild.description'">
-                  <span v-if="item.guild?.description" class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                  <span v-if="item.guild?.description" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 py-1">
                     🏛️ {{ item.guild.description }} <span v-if="item.guild.acronyms">({{ item.guild.acronyms }})</span>
                   </span>
-                  <span v-else class="text-muted small">Independiente</span>
+                  <span v-else class="text-text-secondary text-xs">Independiente</span>
                 </span>
 
                 <!-- Estado en Ediciones de Torneo -->
                 <span v-else-if="activeTab === 'categoryEditions' && col.key === 'status'">
-                  <span v-if="item.status === 'COMPLETED'" class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace px-2 py-1">🏁 Finalizado</span>
-                  <span v-else-if="item.status === 'CANCELLED'" class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace px-2 py-1">❌ Cancelado</span>
-                  <span v-else-if="item.startedAt" class="badge bg-success-subtle text-success border border-success-subtle font-monospace px-2 py-1">🟢 En Curso</span>
-                  <span v-else class="badge bg-warning-subtle text-warning border border-warning-subtle font-monospace px-2 py-1">⏳ Pendiente de Inicio</span>
+                  <span v-if="item.status === 'COMPLETED'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary border border-border-subtle font-mono py-1">🏁 Finalizado</span>
+                  <span v-else-if="item.status === 'CANCELLED'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-danger/10 text-danger border border-border-subtle border-danger-subtle font-mono py-1">❌ Cancelado</span>
+                  <span v-else-if="item.startedAt" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle font-mono py-1">🟢 En Curso</span>
+                  <span v-else class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-warning/15 text-warning border border-border-subtle border-warning-subtle font-mono py-1">⏳ Pendiente de Inicio</span>
                 </span>
 
                 <!-- Clasificación de Futbolistas -->
                 <span v-else-if="col.key === 'playerClassification.description'">
                   <span
                     v-if="item.playerClassification?.description"
-                    class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono py-1"
                   >
                     🏷️ {{ item.playerClassification.description }}
                   </span>
-                  <span v-else class="text-muted small">Sin clasificar</span>
+                  <span v-else class="text-text-secondary text-xs">Sin clasificar</span>
                 </span>
 
                 <!-- Badge para Código de Carnet (toma código de la ficha del jugador o carnetCode) -->
                 <span v-else-if="col.key === 'carnetCode'">
-                  <span class="badge bg-secondary-subtle text-body-emphasis font-monospace border px-2 py-1">
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-primary font-mono border border-border-subtle py-1">
                     🪪 {{ item.carnetCode || item.player?.code || '-' }}
                   </span>
                 </span>
@@ -1512,8 +1219,8 @@
                 <!-- Badge para Estado Booleano -->
                 <span v-else-if="col.type === 'boolean'">
                   <span
-                    class="badge font-monospace"
-                    :class="item[col.key] ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium font-mono"
+                    :class="item[col.key] ? 'bg-success/10 text-success border border-success/30' : 'bg-danger/10 text-danger border border-danger/30'"
                   >
                     {{ item[col.key] ? 'Activo' : 'Inactivo' }}
                   </span>
@@ -1521,163 +1228,18 @@
 
                 <!-- Badge para Fechas -->
                 <span v-else-if="col.type === 'date'">
-                  <span class="badge bg-secondary-subtle text-secondary font-monospace">
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono">
                     {{ item[col.key] ? new Date(item[col.key]).toLocaleDateString() : '-' }}
                   </span>
                 </span>
 
                 <!-- Valor Genérico Anidado -->
-                <span v-else class="text-body-emphasis fw-medium">
+                <span v-else class="text-text-primary font-medium">
                   {{ getNestedValue(item, col.key) || '-' }}
                 </span>
               </td>
-              <td class="text-end cell-actions" data-label="Acciones">
-                <div class="dropdown">
-                  <button
-                    class="btn btn-action-kebab"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    data-bs-display="static"
-                    aria-expanded="false"
-                    title="Acciones"
-                  >
-                    <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4"></iconify-icon>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                    <!-- Pagos y Finanzas: detalle de la orden de pago -->
-                    <li v-if="isPaymentOrdersView">
-                      <a class="dropdown-item py-2 text-primary d-flex align-items-center gap-2" href="javascript:void(0)" @click="openPaymentOrderDetail(item)">
-                        <iconify-icon icon="solar:document-text-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                        <span>Ver Detalle de la Orden</span>
-                      </a>
-                    </li>
-
-                    <!-- Acciones para Transferencias de Jugadores -->
-                    <li v-if="activeTab === 'playerTransfers'">
-                      <a class="dropdown-item py-2 text-warning d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTransferDetail(item)">
-                        <iconify-icon icon="solar:document-text-bold-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Ver Expediente / Firmas</span>
-                      </a>
-                    </li>
-                    <li v-if="activeTab === 'playerTransfers'">
-                      <a class="dropdown-item py-2 text-primary d-flex align-items-center gap-2" href="javascript:void(0)" @click="openSportsHistory(item.playerId || item.player?.id)">
-                        <iconify-icon icon="solar:history-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                        <span>Historial Deportivo</span>
-                      </a>
-                    </li>
-                    <li v-if="activeTab === 'playerTransfers'"><hr class="dropdown-divider"></li>
-
-                    <!-- Inscripción y Carnets: Agregar / Configurar Plantilla por Categoría -->
-                    <li v-if="activeTab === 'playerRegistrations'">
-                      <a class="dropdown-item py-2 text-primary fw-semibold d-flex align-items-center gap-2" href="javascript:void(0)" @click="openEditForm(item)">
-                        <iconify-icon icon="solar:users-group-two-rounded-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                        <span>Agregar / Configurar Plantilla</span>
-                      </a>
-                    </li>
-                    <li v-if="activeTab === 'playerRegistrations' && item.categories?.[0]?.teamRegistrationId">
-                      <a class="dropdown-item py-2 text-info d-flex align-items-center gap-2" href="javascript:void(0)" @click="openRosterForTeamReg(item.categories[0].teamRegistrationId)">
-                        <iconify-icon icon="solar:clipboard-list-bold-duotone" class="fs-5 text-info"></iconify-icon>
-                        <span>Ver Plantilla del Club</span>
-                      </a>
-                    </li>
-
-                    <!-- Inscripción de equipos: ver categorías / equipos de la edición -->
-                    <li v-if="activeTab === 'teamRegistrations'">
-                      <a class="dropdown-item py-2 text-info d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTeamRegModal('categories', item)">
-                        <iconify-icon icon="solar:medal-star-bold-duotone" class="fs-5 text-info"></iconify-icon>
-                        <span>Ver Categorías</span>
-                      </a>
-                    </li>
-                    <li v-if="activeTab === 'teamRegistrations'">
-                      <a class="dropdown-item py-2 text-primary d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTeamRegModal('teams', item)">
-                        <iconify-icon icon="solar:shield-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                        <span>Ver Equipos</span>
-                      </a>
-                    </li>
-                    <li v-if="activeTab === 'teamRegistrations'"><hr class="dropdown-divider"></li>
-
-                    <!-- Reglas de Pases en Ediciones de Torneo -->
-                    <li v-if="activeTab === 'categoryEditions'">
-                      <a class="dropdown-item py-2 text-warning d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTransferConfig(item)">
-                        <iconify-icon icon="solar:settings-bold-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Reglas de Inscripción y Pases</span>
-                      </a>
-                    </li>
-                    <li v-if="activeTab === 'categoryEditions'"><hr class="dropdown-divider"></li>
-
-                    <!-- Acciones directas desde la fila de Equipos -->
-                    <li v-if="activeTab === 'teams'">
-                      <a class="dropdown-item py-2 text-warning d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTeamManagementModal(item)">
-                        <iconify-icon icon="solar:users-group-rounded-bold-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Directorio del Club</span>
-                      </a>
-                    </li>
-                    <li v-if="activeTab === 'teams'">
-                      <a class="dropdown-item py-2 text-primary d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTeamCategoryHistory(item)">
-                        <iconify-icon icon="solar:history-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                        <span>Historial de Categorías</span>
-                      </a>
-                    </li>
-                    <li v-if="activeTab === 'teams'">
-                      <a class="dropdown-item py-2 text-primary d-flex align-items-center gap-2" href="javascript:void(0)" @click="inscribeTeamToTorneo(item)">
-                        <iconify-icon icon="solar:diploma-verified-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                        <span>Inscribir en Torneo</span>
-                      </a>
-                    </li>
-                    <li v-if="activeTab === 'teams'">
-                      <a class="dropdown-item py-2 text-info d-flex align-items-center gap-2" href="javascript:void(0)" @click="viewTeamPlayers(item)">
-                        <iconify-icon icon="solar:users-group-two-rounded-bold-duotone" class="fs-5 text-info"></iconify-icon>
-                        <span>Ver Nómina y Carnets</span>
-                      </a>
-                    </li>
-                    <li v-if="activeTab === 'teams'"><hr class="dropdown-divider"></li>
-
-                    <!-- Acciones directas desde la fila de Jugadores -->
-                    <li v-if="activeTab === 'players'">
-                      <a class="dropdown-item py-2 text-info d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTransferModal(item)">
-                        <iconify-icon icon="solar:transfer-horizontal-bold-duotone" class="fs-5 text-info"></iconify-icon>
-                        <span>Transferir Jugador</span>
-                      </a>
-                    </li>
-                    <li v-if="activeTab === 'players'">
-                      <a class="dropdown-item py-2 text-primary d-flex align-items-center gap-2" href="javascript:void(0)" @click="openPlayerTransfersModal(item)">
-                        <iconify-icon icon="solar:history-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                        <span>Historial de Pases</span>
-                      </a>
-                    </li>
-                    <li v-if="activeTab === 'players'"><hr class="dropdown-divider"></li>
-
-                    <!-- Ediciones de Torneo: iniciar el campeonato por categoría (una sola vez cada una) -->
-                    <template v-if="activeTab === 'categoryEditions' && pendingStartCategories(item).length">
-                      <li v-for="det in pendingStartCategories(item)" :key="'start-' + (det.id || det.categoryId)">
-                        <a class="dropdown-item py-2 text-success fw-semibold d-flex align-items-center gap-2" href="javascript:void(0)" @click="startEditionChampionship(item, det)">
-                          <iconify-icon icon="solar:play-circle-bold-duotone" class="fs-5 text-success"></iconify-icon>
-                          <span>Iniciar Campeonato: {{ det.categoryDescription || det.category?.name || 'Categoría' }}</span>
-                        </a>
-                      </li>
-                      <li><hr class="dropdown-divider"></li>
-                    </template>
-
-                    <!-- Editar (En playerRegistrations ya está Agregar / Configurar Plantilla arriba) -->
-                    <li v-if="activeTab !== 'playerRegistrations' && activeTab !== 'playerTransfers' && !isPaymentOrdersView">
-                      <a class="dropdown-item py-2 text-warning d-flex align-items-center gap-2" href="javascript:void(0)" @click="openEditForm(item)">
-                        <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                        <span>Editar</span>
-                      </a>
-                    </li>
-
-                    <!-- Separador (las filas de teamRegistrations y playerRegistrations son cabeceras agrupadas) -->
-                    <li v-if="activeTab !== 'teamRegistrations' && activeTab !== 'playerRegistrations' && activeTab !== 'playerTransfers' && !isPaymentOrdersView"><hr class="dropdown-divider"></li>
-
-                    <!-- Eliminar -->
-                    <li v-if="activeTab !== 'teamRegistrations' && activeTab !== 'playerRegistrations' && !isPaymentOrdersView">
-                      <a class="dropdown-item py-2 text-danger d-flex align-items-center gap-2" href="javascript:void(0)" @click="confirmDelete(item.id)">
-                        <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                        <span>Eliminar</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+              <td class="text-right cell-actions" data-label="Acciones">
+                <ActionMenu :items="getMainRowMenu(item)" />
               </td>
             </tr>
           </tbody>
@@ -1685,55 +1247,55 @@
       </div>
 
       <!-- 4.B VISTA MÓVIL EN TARJETAS (ESTILO SOCCERADMINEC - PANTALLAS < 768px) -->
-      <div class="d-block d-md-none p-2">
-        <div v-if="loading" class="text-center py-5">
-          <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
-            <div class="spinner-grow text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
-            <div class="spinner-grow text-info" role="status"><span class="visually-hidden">Cargando...</span></div>
-            <div class="spinner-grow text-secondary" role="status"><span class="visually-hidden">Cargando...</span></div>
+      <div class="block md:hidden p-2">
+        <div v-if="loading" class="text-center py-10">
+          <div class="flex items-center justify-center gap-2 mb-2">
+            <div class="inline-block h-3 w-3 animate-pulse rounded-full bg-current text-primary" role="status"><span class="sr-only">Cargando...</span></div>
+            <div class="inline-block h-3 w-3 animate-pulse rounded-full bg-current text-primary" role="status"><span class="sr-only">Cargando...</span></div>
+            <div class="inline-block h-3 w-3 animate-pulse rounded-full bg-current text-text-secondary" role="status"><span class="sr-only">Cargando...</span></div>
           </div>
-          <span class="text-secondary small">Cargando registros de {{ activeTabLabel }}...</span>
+          <span class="text-text-secondary text-xs">Cargando registros de {{ activeTabLabel }}...</span>
         </div>
 
-        <div v-else-if="displayedItems.length === 0" class="text-center py-5 text-secondary card border rounded-4 p-4 bg-body-tertiary">
-          <iconify-icon icon="solar:box-minimalistic-line-duotone" class="fs-8 text-secondary mb-2 d-block"></iconify-icon>
-          <p class="mb-1 fw-semibold text-body-emphasis">No se encontraron registros en {{ activeTabLabel }}</p>
-          <p class="mb-0 fs-2 text-muted">
+        <div v-else-if="displayedItems.length === 0" class="text-center py-10 text-text-secondary rounded-xl border border-border-subtle bg-surface p-4 bg-app">
+          <AppIcon icon="solar:box-minimalistic-line-duotone" class="text-3xl text-text-secondary mb-2 block" />
+          <p class="mb-1 font-semibold text-text-primary">No se encontraron registros en {{ activeTabLabel }}</p>
+          <p class="mb-0 text-xs text-text-secondary">
             <template v-if="isPaymentOrdersView">Las órdenes de pago se generan al inscribir equipos en una edición.</template>
             <template v-else>Haz clic en <strong>+ Nuevo {{ activeTabLabel }}</strong> para registrar el primero.</template>
           </p>
         </div>
 
-        <div v-else class="crud-mobile-cards-view">
+        <div v-else class="space-y-3">
           <div
             v-for="(item, idx) in displayedItems"
             :key="item.id || idx"
-            class="crud-mobile-card"
+            class="rounded-xl border border-border-subtle bg-app p-4 space-y-3"
           >
             <!-- Cabecera de la tarjeta: Identificador + Entidad principal + Menú Acciones -->
-            <div class="crud-mobile-card-header">
-              <div class="d-flex align-items-center gap-2.5 min-w-0 flex-grow-1">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <!-- Escudo de equipo o foto de jugador -->
                 <img
                   v-if="activeTab === 'teams' && item.logo"
                   :src="item.logo"
                   alt="Escudo"
-                  class="rounded-3 shadow-sm border border-secondary-subtle flex-shrink-0"
+                  class="rounded-lg shadow-sm border border-border-subtle shrink-0"
                   style="width: 44px; height: 44px; object-fit: cover;"
                 />
                 <img
                   v-else-if="activeTab === 'players' && item.photo"
                   :src="item.photo"
                   alt="Foto"
-                  class="rounded-circle shadow-sm border border-primary flex-shrink-0"
+                  class="rounded-full shadow-sm border border-border-subtle border-primary shrink-0"
                   style="width: 44px; height: 44px; object-fit: cover;"
                 />
                 <div
                   v-else
-                  class="rounded-3 bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center flex-shrink-0"
+                  class="rounded-lg bg-app text-text-secondary flex items-center justify-center shrink-0"
                   style="width: 44px; height: 44px;"
                 >
-                  <iconify-icon
+                  <AppIcon
                     :icon="
                       activeTab === 'teams' ? 'solar:shield-bold-duotone' :
                       activeTab === 'players' ? 'solar:user-bold-duotone' :
@@ -1746,237 +1308,92 @@
                       activeTab === 'matches' ? 'solar:football-bold' :
                       (currentTabConfig.icon || 'solar:widget-4-bold-duotone')
                     "
-                    class="fs-2 text-primary"
-                  ></iconify-icon>
+                    class="text-xs text-primary"
+                   />
                 </div>
 
-                <div class="min-w-0 flex-grow-1">
-                  <div class="d-flex align-items-center gap-1.5 mb-0.5">
-                    <span class="badge bg-secondary-subtle text-body-secondary font-monospace fw-bold" style="font-size: 0.65rem;">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 mb-0.5">
+                    <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono font-bold" style="font-size: 0.65rem;">
                       #{{ (page - 1) * limit + idx + 1 }}
                     </span>
-                    <span class="text-uppercase fw-bold text-secondary font-monospace" style="font-size: 0.62rem; letter-spacing: 0.05em;">
+                    <span class="uppercase font-bold text-text-secondary font-mono" style="font-size: 0.62rem; letter-spacing: 0.05em;">
                       {{ activeTabLabel }}
                     </span>
                   </div>
 
                   <!-- Título principal -->
-                  <div class="fw-bold text-body-emphasis fs-3 text-truncate">
+                  <div class="font-bold text-text-primary text-sm truncate">
                     {{ item.name || item.fullName || (item.player ? item.player.name : '') || getNestedValue(item, columns[0]?.key || '') || '-' }}
                   </div>
 
                   <!-- Subtítulo complementario -->
-                  <div v-if="activeTab === 'teams' && item.shortName" class="text-muted fs-1 text-truncate">
+                  <div v-if="activeTab === 'teams' && item.shortName" class="text-text-secondary text-xs truncate">
                     {{ item.shortName }}
                   </div>
-                  <div v-else-if="activeTab === 'players' && (item.identification || item.documentNumber || item.idCard)" class="text-muted fs-1 font-monospace">
+                  <div v-else-if="activeTab === 'players' && (item.identification || item.documentNumber || item.idCard)" class="text-text-secondary text-xs font-mono">
                     CI: {{ item.identification || item.documentNumber || item.idCard }}
                   </div>
-                  <div v-else-if="activeTab === 'categories' && item.acronyms" class="text-muted fs-1 font-monospace">
+                  <div v-else-if="activeTab === 'categories' && item.acronyms" class="text-text-secondary text-xs font-mono">
                     Siglas: {{ item.acronyms }}
                   </div>
-                  <div v-else-if="activeTab === 'categoryEditions' && item.category?.name" class="text-muted fs-1 text-truncate">
+                  <div v-else-if="activeTab === 'categoryEditions' && item.category?.name" class="text-text-secondary text-xs truncate">
                     {{ item.category.name }}
                   </div>
-                  <div v-else-if="activeTab === 'scenaries' && item.address" class="text-muted fs-1 text-truncate">
+                  <div v-else-if="activeTab === 'scenaries' && item.address" class="text-text-secondary text-xs truncate">
                     📍 {{ item.address }}
                   </div>
-                  <div v-else-if="(activeTab === 'referees' || activeTab === 'vocals') && item.identification" class="text-muted fs-1 font-monospace">
+                  <div v-else-if="(activeTab === 'referees' || activeTab === 'vocals') && item.identification" class="text-text-secondary text-xs font-mono">
                     Doc: {{ item.identification }}
                   </div>
                 </div>
               </div>
 
-              <!-- Menú de Acciones ⋮ estilo SoccerAdmin -->
-              <div class="dropdown flex-shrink-0">
-                <button
-                  class="btn btn-action-kebab"
-                  type="button"
-                  data-bs-toggle="dropdown"
-                  data-bs-display="static"
-                  aria-expanded="false"
-                  title="Acciones"
-                >
-                  <iconify-icon icon="solar:menu-dots-vertical-bold" class="fs-4 text-body-emphasis"></iconify-icon>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-lg py-1">
-                  <!-- Pagos y Finanzas: detalle de la orden de pago -->
-                  <li v-if="isPaymentOrdersView">
-                    <a class="dropdown-item py-2 text-primary d-flex align-items-center gap-2" href="javascript:void(0)" @click="openPaymentOrderDetail(item)">
-                      <iconify-icon icon="solar:document-text-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                      <span>Ver Detalle de la Orden</span>
-                    </a>
-                  </li>
-
-                  <!-- Acciones para Transferencias de Jugadores -->
-                  <li v-if="activeTab === 'playerTransfers'">
-                    <a class="dropdown-item py-2 text-warning d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTransferDetail(item)">
-                      <iconify-icon icon="solar:document-text-bold-duotone" class="fs-5 text-warning"></iconify-icon>
-                      <span>Ver Expediente / Firmas</span>
-                    </a>
-                  </li>
-                  <li v-if="activeTab === 'playerTransfers'">
-                    <a class="dropdown-item py-2 text-primary d-flex align-items-center gap-2" href="javascript:void(0)" @click="openSportsHistory(item.playerId || item.player?.id)">
-                      <iconify-icon icon="solar:history-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                      <span>Historial Deportivo</span>
-                    </a>
-                  </li>
-                  <li v-if="activeTab === 'playerTransfers'"><hr class="dropdown-divider"></li>
-
-                  <!-- Inscripción y Carnets en vista móvil -->
-                  <li v-if="activeTab === 'playerRegistrations'">
-                    <a class="dropdown-item py-2 text-primary fw-semibold d-flex align-items-center gap-2" href="javascript:void(0)" @click="openEditForm(item)">
-                      <iconify-icon icon="solar:users-group-two-rounded-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                      <span>Agregar / Configurar Plantilla</span>
-                    </a>
-                  </li>
-                  <li v-if="activeTab === 'playerRegistrations' && item.categories?.[0]?.teamRegistrationId">
-                    <a class="dropdown-item py-2 text-info d-flex align-items-center gap-2" href="javascript:void(0)" @click="openRosterForTeamReg(item.categories[0].teamRegistrationId)">
-                      <iconify-icon icon="solar:clipboard-list-bold-duotone" class="fs-5 text-info"></iconify-icon>
-                      <span>Ver Plantilla del Club</span>
-                    </a>
-                  </li>
-
-                  <!-- Reglas de Pases en Ediciones de Torneo -->
-                  <li v-if="activeTab === 'categoryEditions'">
-                    <a class="dropdown-item py-2 text-warning d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTransferConfig(item)">
-                      <iconify-icon icon="solar:settings-bold-duotone" class="fs-5 text-warning"></iconify-icon>
-                      <span>Reglas de Inscripción y Pases</span>
-                    </a>
-                  </li>
-                  <li v-if="activeTab === 'categoryEditions'"><hr class="dropdown-divider"></li>
-
-                  <!-- Acciones directas desde la fila de Equipos -->
-                  <li v-if="activeTab === 'teams'">
-                    <a class="dropdown-item py-2 text-warning d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTeamManagementModal(item)">
-                      <iconify-icon icon="solar:users-group-rounded-bold-duotone" class="fs-5 text-warning"></iconify-icon>
-                      <span>Directorio del Club</span>
-                    </a>
-                  </li>
-                  <li v-if="activeTab === 'teams'">
-                    <a class="dropdown-item py-2 text-primary d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTeamCategoryHistory(item)">
-                      <iconify-icon icon="solar:history-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                      <span>Historial de Categorías</span>
-                    </a>
-                  </li>
-                  <li v-if="activeTab === 'teams'">
-                    <a class="dropdown-item py-2 text-primary d-flex align-items-center gap-2" href="javascript:void(0)" @click="inscribeTeamToTorneo(item)">
-                      <iconify-icon icon="solar:diploma-verified-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                      <span>Inscribir en Torneo</span>
-                    </a>
-                  </li>
-                  <li v-if="activeTab === 'teams'">
-                    <a class="dropdown-item py-2 text-info d-flex align-items-center gap-2" href="javascript:void(0)" @click="viewTeamPlayers(item)">
-                      <iconify-icon icon="solar:users-group-two-rounded-bold-duotone" class="fs-5 text-info"></iconify-icon>
-                      <span>Ver Nómina y Carnets</span>
-                    </a>
-                  </li>
-                  <li v-if="activeTab === 'teams'"><hr class="dropdown-divider"></li>
-
-                  <!-- Acciones directas desde la fila de Jugadores -->
-                  <li v-if="activeTab === 'players'">
-                    <a class="dropdown-item py-2 text-info d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTransferModal(item)">
-                      <iconify-icon icon="solar:transfer-horizontal-bold-duotone" class="fs-5 text-info"></iconify-icon>
-                      <span>Transferir Jugador</span>
-                    </a>
-                  </li>
-                  <li v-if="activeTab === 'players'">
-                    <a class="dropdown-item py-2 text-primary d-flex align-items-center gap-2" href="javascript:void(0)" @click="openPlayerTransfersModal(item)">
-                      <iconify-icon icon="solar:history-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                      <span>Historial de Pases</span>
-                    </a>
-                  </li>
-                  <li v-if="activeTab === 'players'"><hr class="dropdown-divider"></li>
-
-                  <li v-if="activeTab === 'teamRegistrations'">
-                    <a class="dropdown-item py-2 text-info d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTeamRegModal('categories', item)">
-                      <iconify-icon icon="solar:medal-star-bold-duotone" class="fs-5 text-info"></iconify-icon>
-                      <span>Ver Categorías</span>
-                    </a>
-                  </li>
-                  <li v-if="activeTab === 'teamRegistrations'">
-                    <a class="dropdown-item py-2 text-primary d-flex align-items-center gap-2" href="javascript:void(0)" @click="openTeamRegModal('teams', item)">
-                      <iconify-icon icon="solar:shield-bold-duotone" class="fs-5 text-primary"></iconify-icon>
-                      <span>Ver Equipos</span>
-                    </a>
-                  </li>
-                  <li v-if="activeTab === 'teamRegistrations'"><hr class="dropdown-divider"></li>
-
-                  <!-- Ediciones de Torneo: iniciar el campeonato por categoría (una sola vez cada una) -->
-                  <template v-if="activeTab === 'categoryEditions' && pendingStartCategories(item).length">
-                    <li v-for="det in pendingStartCategories(item)" :key="'start-' + (det.id || det.categoryId)">
-                      <a class="dropdown-item py-2 text-success fw-semibold d-flex align-items-center gap-2" href="javascript:void(0)" @click="startEditionChampionship(item, det)">
-                        <iconify-icon icon="solar:play-circle-bold-duotone" class="fs-5 text-success"></iconify-icon>
-                        <span>Iniciar Campeonato: {{ det.categoryDescription || det.category?.name || 'Categoría' }}</span>
-                      </a>
-                    </li>
-                    <li><hr class="dropdown-divider"></li>
-                  </template>
-
-                  <!-- Editar -->
-                  <li v-if="activeTab !== 'playerRegistrations' && activeTab !== 'playerTransfers' && !isPaymentOrdersView">
-                    <a class="dropdown-item py-2 text-warning d-flex align-items-center gap-2" href="javascript:void(0)" @click="openEditForm(item)">
-                      <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5 text-warning"></iconify-icon>
-                      <span>Editar</span>
-                    </a>
-                  </li>
-
-                  <!-- Separador -->
-                  <li v-if="activeTab !== 'teamRegistrations' && activeTab !== 'playerRegistrations' && activeTab !== 'playerTransfers' && !isPaymentOrdersView"><hr class="dropdown-divider"></li>
-
-                  <!-- Eliminar -->
-                  <li v-if="activeTab !== 'teamRegistrations' && activeTab !== 'playerRegistrations' && !isPaymentOrdersView">
-                    <a class="dropdown-item py-2 text-danger d-flex align-items-center gap-2" href="javascript:void(0)" @click="confirmDelete(item.id)">
-                      <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5 text-danger"></iconify-icon>
-                      <span>Eliminar</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
+              <ActionMenu :items="getMainRowMenu(item)" />
             </div>
 
             <!-- Rejilla de atributos clave (2 columnas responsivas estilo SoccerAdmin) -->
-            <div class="crud-mobile-card-grid">
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-border-subtle">
               <template v-for="col in columns" :key="col.key">
-                <div v-if="col.key !== 'name' && col.key !== 'fullName'" class="crud-mobile-field">
-                  <span class="crud-mobile-field-label">{{ col.label }}</span>
+                <div v-if="col.key !== 'name' && col.key !== 'fullName'" class="space-y-0.5">
+                  <span class="block text-[11px] font-semibold uppercase text-text-secondary">{{ col.label }}</span>
                   <div class="crud-mobile-field-value">
                     <!-- Estado Booleano -->
-                    <span v-if="col.type === 'boolean'" class="badge" :class="item[col.key] !== false ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">
+                    <span v-if="col.type === 'boolean'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium" :class="item[col.key] !== false ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'">
                       {{ item[col.key] !== false ? 'Activo' : 'Inactivo' }}
                     </span>
                     <!-- Siglas con badge -->
-                    <span v-else-if="col.key === 'siglas' || col.key === 'acronym'" class="badge bg-secondary-subtle text-body-secondary font-monospace">
+                    <span v-else-if="col.key === 'siglas' || col.key === 'acronym'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono">
                       {{ item[col.key] || '-' }}
                     </span>
                     <!-- Temporada / Año con badge -->
-                    <span v-else-if="col.key === 'season' || col.key === 'year'" class="badge bg-primary-subtle text-primary font-monospace">
+                    <span v-else-if="col.key === 'season' || col.key === 'year'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary font-mono">
                       📅 {{ item[col.key] || '-' }}
                     </span>
                     <!-- Colores de club si aplica en nombre corto -->
-                    <div v-else-if="activeTab === 'teams' && col.key === 'shortName'" class="d-flex align-items-center gap-1.5">
+                    <div v-else-if="activeTab === 'teams' && col.key === 'shortName'" class="flex items-center gap-1.5">
                       <span>{{ item.shortName || '-' }}</span>
-                      <div v-if="item.color1 || item.color2 || item.colorAlternate" class="d-inline-flex align-items-center gap-1" title="Colores">
-                        <span v-if="item.color1" class="rounded-circle border" :style="{ backgroundColor: item.color1, width: '10px', height: '10px' }"></span>
-                        <span v-if="item.color2" class="rounded-circle border" :style="{ backgroundColor: item.color2, width: '10px', height: '10px' }"></span>
-                        <span v-if="item.colorAlternate" class="rounded-circle border" :style="{ backgroundColor: item.colorAlternate, width: '10px', height: '10px' }"></span>
+                      <div v-if="item.color1 || item.color2 || item.colorAlternate" class="inline-flex items-center gap-1" title="Colores">
+                        <span v-if="item.color1" class="rounded-full border border-border-subtle" :style="{ backgroundColor: item.color1, width: '10px', height: '10px' }"></span>
+                        <span v-if="item.color2" class="rounded-full border border-border-subtle" :style="{ backgroundColor: item.color2, width: '10px', height: '10px' }"></span>
+                        <span v-if="item.colorAlternate" class="rounded-full border border-border-subtle" :style="{ backgroundColor: item.colorAlternate, width: '10px', height: '10px' }"></span>
                       </div>
                     </div>
                     <!-- Pagos y Finanzas: orden de pago -->
-                    <span v-else-if="isPaymentOrdersView && col.key === 'orderNumber'" class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
+                    <span v-else-if="isPaymentOrdersView && col.key === 'orderNumber'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono">
                       ORD-{{ String(item.id).padStart(6, '0') }}
                     </span>
                     <span v-else-if="isPaymentOrdersView && col.key === 'categoriesSummary'">
                       {{ (item.details || []).map((d: any) => d.categoryName).join(', ') || '-' }}
                     </span>
-                    <span v-else-if="isPaymentOrdersView && col.key === 'totalAmount'" class="fw-bold font-monospace">
+                    <span v-else-if="isPaymentOrdersView && col.key === 'totalAmount'" class="font-bold font-mono">
                       ${{ Number(item.totalAmount || 0).toFixed(2) }}
                     </span>
                     <span v-else-if="isPaymentOrdersView && col.key === 'status'">
                       {{ item.status === 'PAID' ? '🟢 Pagada' : item.status === 'CANCELLED' ? '⛔ Anulada' : '⏳ Pendiente de Pago' }}
                     </span>
                     <!-- Transferencias: N° de Orden -->
-                    <span v-else-if="activeTab === 'playerTransfers' && col.key === 'orderNumber'" class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
+                    <span v-else-if="activeTab === 'playerTransfers' && col.key === 'orderNumber'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono">
                       TRF-{{ String(item.id).padStart(6, '0') }}
                     </span>
                     <!-- Fechas -->
@@ -1996,13 +1413,13 @@
       </div>
 
       <!-- PAGINACIÓN -->
-      <div v-if="totalPages > 1" class="d-flex justify-content-between align-items-center p-3 border-top border-dark-subtle">
-        <span class="text-muted small">Total: {{ total }} registros (Pág. {{ page }} de {{ totalPages }})</span>
-        <div class="btn-group">
-          <button class="btn btn-sm btn-outline-secondary rounded-start-pill px-3" :disabled="page <= 1" @click="changePage(page - 1)">
+      <div v-if="totalPages > 1" class="flex justify-between items-center p-3 border-t border-border-subtle">
+        <span class="text-text-secondary text-xs">Total: {{ total }} registros (Pág. {{ page }} de {{ totalPages }})</span>
+        <div class="inline-flex items-center gap-1">
+          <button class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app rounded-start-pill px-3" :disabled="page <= 1" @click="changePage(page - 1)">
             Anterior
           </button>
-          <button class="btn btn-sm btn-outline-secondary rounded-end-pill px-3" :disabled="page >= totalPages" @click="changePage(page + 1)">
+          <button class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app rounded-end-pill px-3" :disabled="page >= totalPages" @click="changePage(page + 1)">
             Siguiente
           </button>
         </div>
@@ -2012,24 +1429,24 @@
     <!-- ============================================================== -->
     <!-- 4. FORMULARIO NORMAL EN PÁGINA (100% ANCHO, ESTILO FACTURACIÓN)-->
     <!-- ============================================================== -->
-    <div v-if="isFormOpen" id="form-page" class="form-page">
-      <div class="form-page-card card bg-navy-card border border-secondary-subtle rounded-4 p-4 shadow-sm">
+    <div v-if="isFormOpen" id="form-page" class="space-y-6">
+      <div class="rounded-xl border border-border-subtle bg-surface p-6 p-4 shadow-sm">
         <!-- CABECERA DEL FORMULARIO ESTANDARIZADA -->
-        <div class="d-flex justify-content-between align-items-center pb-3 border-bottom border-dark-subtle mb-4">
-          <div class="d-flex align-items-center gap-3">
-            <span class="p-2 bg-primary-subtle text-primary rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-              <iconify-icon :icon="isEditing ? 'solar:pen-new-square-line-duotone' : 'solar:add-circle-line-duotone'" class="fs-3"></iconify-icon>
+        <div class="flex justify-between items-center pb-3 border-b border-border-subtle mb-4">
+          <div class="flex items-center gap-3">
+            <span class="p-2 bg-primary/10 text-primary rounded-lg flex items-center justify-center" style="width: 44px; height: 44px;">
+              <AppIcon :icon="isEditing ? 'solar:pen-new-square-line-duotone' : 'solar:add-circle-line-duotone'" class="text-sm" />
             </span>
             <div>
-              <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5 fs-1 font-monospace">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono">
                   MOD-010 · CAMPEONATO
                 </span>
-                <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-0.5 fs-1 font-monospace">
+                <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono">
                   {{ isEditing ? 'MODIFICACIÓN' : 'REGISTRO' }}
                 </span>
               </div>
-              <h5 class="fw-bold mb-0 text-white">
+              <h5 class="font-bold mb-0 text-text-primary">
                 {{
                   activeTab === 'players'
                     ? (isEditing ? 'Modificar Jugador' : 'Nuevo Jugador')
@@ -2048,7 +1465,7 @@
                     : (isEditing ? `Modificar ${activeTabLabel}` : `Nuevo ${activeTabLabel}`)
                 }}
               </h5>
-              <small class="text-secondary">
+              <small class="text-text-secondary">
                 Completa los campos requeridos para {{ isEditing ? 'actualizar' : 'crear' }} el registro en el sistema.
               </small>
             </div>
@@ -2056,11 +1473,11 @@
 
           <button
             type="button"
-            class="btn btn-outline-secondary btn-sm px-3 d-flex align-items-center gap-1"
+            class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app h-8 px-2.5 text-xs px-3 flex gap-1"
             style="height: 38px;"
             @click="closeForm"
           >
-            <iconify-icon icon="solar:alt-arrow-left-line-duotone" class="fs-5"></iconify-icon>
+            <AppIcon icon="solar:alt-arrow-left-line-duotone" class="text-base" />
             <span>Volver al Listado</span>
           </button>
         </div>
@@ -2083,23 +1500,23 @@
             
 
             <!-- TARJETA DE ACCESO RÁPIDO AL DIRECTORIO DEL CLUB -->
-            <div v-if="activeTab === 'teams' && isEditing && formData.id" class="card p-3 mb-4 rounded-4 border border-secondary-subtle bg-dark-subtle">
-              <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-3">
-                  <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
-                    <iconify-icon icon="solar:users-group-rounded-bold-duotone" class="fs-2"></iconify-icon>
+            <div v-if="activeTab === 'teams' && isEditing && formData.id" class="rounded-xl border border-border-subtle bg-surface p-3 mb-4 bg-app">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div class="flex items-center gap-3">
+                  <div class="rounded-full bg-warning/15 text-warning flex items-center justify-center" style="width: 48px; height: 48px;">
+                    <AppIcon icon="solar:users-group-rounded-bold-duotone" class="text-xs" />
                   </div>
                   <div>
-                    <h6 class="fw-bold mb-1 text-body-emphasis">Directorio y Representantes del Club</h6>
-                    <p class="text-muted small mb-0">Administra a los directivos registrados para {{ formData.name }}: Presidente, Vicepresidente, Vocales, etc.</p>
+                    <h6 class="font-bold mb-1 text-text-primary">Directorio y Representantes del Club</h6>
+                    <p class="text-text-secondary text-xs mb-0">Administra a los directivos registrados para {{ formData.name }}: Presidente, Vicepresidente, Vocales, etc.</p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  class="btn btn-warning text-dark px-4 fw-semibold d-inline-flex align-items-center gap-2 shadow-sm"
+                  class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg bg-warning px-4 text-sm font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
                   @click="openTeamManagementModal(formData)"
                 >
-                  <iconify-icon icon="solar:users-group-two-rounded-bold" class="fs-5"></iconify-icon>
+                  <AppIcon icon="solar:users-group-two-rounded-bold" class="text-base" />
                   <span>Directorio del Club</span>
                 </button>
               </div>
@@ -2109,8 +1526,8 @@
 
             <!-- SECCIÓN ESPECIAL: CARGA DE FOTO PARA JUGADORES ESTILO SOCCERADMIN -->
             <div v-if="activeTab === 'players' && (isEditing || globalPlayerSearched)" class="mb-4">
-              <div v-if="globalPlayerFound" class="alert alert-secondary d-flex align-items-center gap-2 mb-2 py-2">
-                <iconify-icon icon="solar:lock-keyhole-bold" class="fs-5 text-secondary"></iconify-icon>
+              <div v-if="globalPlayerFound" class="rounded-lg border px-4 py-3 text-xs alert-secondary flex items-center gap-2 mb-2 py-2">
+                <AppIcon icon="solar:lock-keyhole-bold" class="text-base text-text-secondary" />
                 <span>Foto oficial vinculada al padrón global de futbolistas.</span>
               </div>
               <ImageUpload
@@ -2126,29 +1543,29 @@
             
 
             <!-- SECCIÓN: IDENTIFICACIÓN Y CONSULTA DE FUTBOLISTAS -->
-            <div v-if="activeTab === 'players'" class="card p-3 mb-4 rounded-4 border border-secondary-subtle bg-dark-subtle">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <iconify-icon icon="solar:user-id-bold-duotone" class="fs-4 text-primary"></iconify-icon>
-                <h6 class="fw-bold mb-0 text-body-emphasis">Identificación del Futbolista</h6>
+            <div v-if="activeTab === 'players'" class="rounded-xl border border-border-subtle bg-surface p-3 mb-4 bg-app">
+              <div class="flex items-center gap-2 mb-2">
+                <AppIcon icon="solar:user-id-bold-duotone" class="text-base text-primary" />
+                <h6 class="font-bold mb-0 text-text-primary">Identificación del Futbolista</h6>
               </div>
-              <div class="row g-2 align-items-center">
-                <div class="col-md-3">
-                  <AppSelect2
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-2 items-center">
+                <div class="md:col-span-3">
+                  <SearchableSelect
                     v-model="formData.documentType"
                     :options="playerDocumentTypeOptions"
                     placeholder="Tipo de Documento..."
                     search-placeholder="Buscar tipo..."
                   />
                 </div>
-                <div class="col-md-5">
-                  <div class="input-group">
+                <div class="md:col-span-5">
+                  <div class="flex items-center gap-2">
                     <span class="input-group-text bg-body-secondary">
-                      <iconify-icon icon="solar:card-2-bold-duotone" class="text-secondary"></iconify-icon>
+                      <AppIcon icon="solar:card-2-bold-duotone" class="text-text-secondary" />
                     </span>
                     <input
                       type="text"
                       v-model="formData.identification"
-                      class="form-control font-monospace"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono"
                       :placeholder="identificationPlaceholder"
                       @keyup.enter="searchGlobalPlayer"
                       @keypress="formData.documentType === '05' ? (!/[0-9]/.test($event.key) && $event.preventDefault()) : null"
@@ -2157,22 +1574,22 @@
                     />
                     <button
                       type="button"
-                      class="btn btn-primary d-inline-flex align-items-center gap-1 px-3"
+                      class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 gap-1 px-3"
                       @click="searchGlobalPlayer"
                       :disabled="searchingGlobalPlayer || !formData.identification"
                     >
-                      <span v-if="searchingGlobalPlayer" class="spinner-border spinner-border-sm me-1" role="status"></span>
-                      <iconify-icon v-else icon="solar:magnifer-bold" class="fs-5"></iconify-icon>
+                      <span v-if="searchingGlobalPlayer" class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent h-3.5 w-3.5 mr-1" role="status"></span>
+                      <AppIcon v-else icon="solar:magnifer-bold" class="text-base" />
                       <span>Consultar</span>
                     </button>
                   </div>
                 </div>
 
-                <div class="col-md-4" v-if="globalPlayerFound">
+                <div class="md:col-span-4" v-if="globalPlayerFound">
                   <!-- Indicador positivo discreto si fue localizado en el padrón -->
-                  <div class="alert alert-success py-2 px-3 mb-0 rounded-3 border-0 bg-success-subtle text-success-emphasis d-flex align-items-center gap-2">
-                    <iconify-icon icon="solar:check-circle-bold" class="fs-4 text-success"></iconify-icon>
-                    <span class="small">
+                  <div class="rounded-lg border px-4 py-3 text-xs border-success/30 bg-success/10 text-success py-2 px-3 mb-0 border-0 bg-success/10 text-success flex items-center gap-2">
+                    <AppIcon icon="solar:check-circle-bold" class="text-base text-success" />
+                    <span class="text-xs">
                       <strong>✓ Localizado:</strong> {{ formData.name }} {{ formData.lastName }}
                     </span>
                   </div>
@@ -2183,64 +1600,64 @@
             
 
             <!-- SECCIÓN: CONSULTA EN PADRÓN GLOBAL DE ÁRBITROS -->
-            <div v-if="activeTab === 'referees'" class="card p-3 mb-4 rounded-4 border border-secondary-subtle bg-dark-subtle">
-              <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                <div class="d-flex align-items-center gap-2">
-                  <iconify-icon icon="solar:whistle-bold-duotone" class="fs-4 text-primary"></iconify-icon>
-                  <h6 class="fw-bold mb-0 text-body-emphasis">Consulta y Vinculación de Árbitros</h6>
+            <div v-if="activeTab === 'referees'" class="rounded-xl border border-border-subtle bg-surface p-3 mb-4 bg-app">
+              <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                  <AppIcon icon="solar:whistle-bold-duotone" class="text-base text-primary" />
+                  <h6 class="font-bold mb-0 text-text-primary">Consulta y Vinculación de Árbitros</h6>
                 </div>
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+                <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono py-1">
                   PADRÓN GLOBAL
                 </span>
               </div>
-              <p class="text-muted small mb-3">
+              <p class="text-text-secondary text-xs mb-3">
                 Ingresa el número de documento del árbitro. Si ya existe en la base general, sus datos se cargarán automáticamente para asociarlo a tu liga.
               </p>
-              <div class="row g-2 align-items-center">
-                <div class="col-md-5">
-                  <div class="input-group">
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-2 items-center">
+                <div class="md:col-span-5">
+                  <div class="flex items-center gap-2">
                     <span class="input-group-text bg-body-secondary">
-                      <iconify-icon icon="solar:card-2-bold-duotone" class="text-secondary"></iconify-icon>
+                      <AppIcon icon="solar:card-2-bold-duotone" class="text-text-secondary" />
                     </span>
                     <input
                       type="text"
                       v-model="formData.identification"
-                      class="form-control font-monospace"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono"
                       placeholder="Cédula / Documento del árbitro..."
                       @keyup.enter="searchGlobalReferee"
                     />
                     <button
                       type="button"
-                      class="btn btn-primary d-inline-flex align-items-center gap-1 px-3"
+                      class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 gap-1 px-3"
                       @click="searchGlobalReferee"
                       :disabled="searchingGlobalReferee || !formData.identification"
                     >
-                      <span v-if="searchingGlobalReferee" class="spinner-border spinner-border-sm me-1" role="status"></span>
-                      <iconify-icon v-else icon="solar:magnifer-bold" class="fs-5"></iconify-icon>
+                      <span v-if="searchingGlobalReferee" class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent h-3.5 w-3.5 mr-1" role="status"></span>
+                      <AppIcon v-else icon="solar:magnifer-bold" class="text-base" />
                       <span>Consultar</span>
                     </button>
                   </div>
                 </div>
 
-                <div class="col-md-7">
+                <div class="md:col-span-7">
                   <!-- Banner cuando fue localizado en el padrón global -->
-                  <div v-if="globalRefereeFound" class="alert alert-success py-2 px-3 mb-0 rounded-3 border-0 bg-success-subtle text-success-emphasis d-flex align-items-center gap-2">
-                    <iconify-icon icon="solar:check-circle-bold" class="fs-4 text-success"></iconify-icon>
-                    <span class="small">
+                  <div v-if="globalRefereeFound" class="rounded-lg border px-4 py-3 text-xs border-success/30 bg-success/10 text-success py-2 px-3 mb-0 border-0 bg-success/10 text-success flex items-center gap-2">
+                    <AppIcon icon="solar:check-circle-bold" class="text-base text-success" />
+                    <span class="text-xs">
                       <strong>✓ Árbitro localizado:</strong> {{ formData.name }} {{ formData.lastName }}. Al guardar se vinculará a tu liga.
                     </span>
                   </div>
 
                   <!-- Banner cuando no existe (nuevo árbitro) -->
-                  <div v-else-if="globalRefereeSearched && !globalRefereeFound" class="alert alert-info py-2 px-3 mb-0 rounded-3 border-0 bg-info-subtle text-info-emphasis d-flex align-items-center gap-2">
-                    <iconify-icon icon="solar:info-circle-bold" class="fs-4 text-info"></iconify-icon>
-                    <span class="small">
+                  <div v-else-if="globalRefereeSearched && !globalRefereeFound" class="rounded-lg border px-4 py-3 text-xs border-primary/30 bg-primary/10 text-text-primary py-2 px-3 mb-0 border-0 text-info-emphasis flex items-center gap-2">
+                    <AppIcon icon="solar:info-circle-bold" class="text-base text-primary" />
+                    <span class="text-xs">
                       <strong>Nuevo árbitro:</strong> No figura en el padrón global. Completa sus datos; se registrará globalmente y se vinculará a tu liga.
                     </span>
                   </div>
 
                   <!-- Mensaje inicial -->
-                  <div v-else class="text-muted small">
+                  <div v-else class="text-text-secondary text-xs">
                     Digita el número de documento y presiona <strong>Consultar</strong> o Enter para verificar coincidencias.
                   </div>
                 </div>
@@ -2252,23 +1669,23 @@
             <!-- ======================================================== -->
             <!-- FORMULARIO DE DÍAS Y HORARIOS DE JUEGO (PANTALLA COMPLETA)-->
             <!-- ======================================================== -->
-            <div v-if="activeTab === 'schedules'" class="row g-3">
+            <div v-if="activeTab === 'schedules'" class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3">
               <!-- Formulario de Configuración de Horarios (Columna 7) -->
-              <div class="col-lg-7">
-                <div class="card p-4 rounded-4 border border-secondary-subtle bg-dark-subtle">
-                  <div class="d-flex align-items-center gap-2 mb-3">
-                    <iconify-icon icon="solar:clock-circle-bold-duotone" class="fs-3 text-primary"></iconify-icon>
+              <div class="lg:col-span-7">
+                <div class="rounded-xl border border-border-subtle bg-surface p-4 bg-app">
+                  <div class="flex items-center gap-2 mb-3">
+                    <AppIcon icon="solar:clock-circle-bold-duotone" class="text-sm text-primary" />
                     <div>
-                      <h5 class="fw-bold mb-0 text-body-emphasis">Reglamento de Días y Horarios de Juego</h5>
-                      <p class="text-muted small mb-0">Define los días de la semana y los horarios habilitados para la disputa de partidos por cancha.</p>
+                      <h5 class="font-bold mb-0 text-text-primary">Reglamento de Días y Horarios de Juego</h5>
+                      <p class="text-text-secondary text-xs mb-0">Define los días de la semana y los horarios habilitados para la disputa de partidos por cancha.</p>
                     </div>
                   </div>
 
-                  <div class="row g-3">
+                  <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3">
                     <!-- Selección de Edición -->
-                    <div class="col-12">
-                      <label class="form-label fw-semibold small text-secondary">Edición del Campeonato *</label>
-                      <select v-model="scheduleConfig.editionId" class="form-select" @change="syncEditionTimes" required>
+                    <div class="col-span-12">
+                      <label class="block text-xs font-semibold text-text-secondary mb-1.5">Edición del Campeonato *</label>
+                      <select v-model="scheduleConfig.editionId" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none" @change="syncEditionTimes" required>
                         <option value="" disabled>Seleccione una edición...</option>
                         <option v-for="ed in categoryEditionsList" :key="ed.id" :value="ed.id">
                           {{ ed.name }} ({{ ed.category?.name || 'Categoría' }})
@@ -2277,48 +1694,48 @@
                     </div>
 
                     <!-- Tiempos Oficiales Automáticos de la Edición -->
-                    <div class="col-12" v-if="scheduleConfig.editionId">
-                      <div class="alert alert-info py-2 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2 mb-0 border-0 bg-info-subtle text-info-emphasis rounded-3">
-                        <div class="d-flex align-items-center gap-2">
-                          <iconify-icon icon="solar:stopwatch-play-bold-duotone" class="fs-4 text-primary"></iconify-icon>
-                          <span class="small">
+                    <div class="col-span-12" v-if="scheduleConfig.editionId">
+                      <div class="rounded-lg border px-4 py-3 text-xs border-primary/30 bg-primary/10 text-text-primary py-2 px-3 flex items-center justify-between flex-wrap gap-2 mb-0 border-0 text-info-emphasis">
+                        <div class="flex items-center gap-2">
+                          <AppIcon icon="solar:stopwatch-play-bold-duotone" class="text-base text-primary" />
+                          <span class="text-xs">
                             Tiempos oficiales de la edición: <strong>{{ scheduleConfig.matchDurationMinutes }} min</strong> de juego + <strong>{{ scheduleConfig.intervalMinutes }} min</strong> de descanso/espera
                           </span>
                         </div>
-                        <span class="badge bg-primary text-white font-monospace">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary text-white text-text-primary font-mono">
                           Franja: {{ scheduleConfig.matchDurationMinutes + scheduleConfig.intervalMinutes }} min / partido
                         </span>
                       </div>
                     </div>
 
                     <!-- Selector de Canchas para Configurar por Cancha -->
-                    <div class="col-12">
-                      <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
-                        <label class="form-label fw-bold small text-body-emphasis mb-0 d-flex align-items-center gap-1">
-                          <iconify-icon icon="solar:map-point-wave-bold-duotone" class="text-primary fs-5"></iconify-icon>
+                    <div class="col-span-12">
+                      <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+                        <label class="block text-xs font-semibold text-text-secondary mb-1.5 font-bold text-text-primary mb-0 flex items-center gap-1">
+                          <AppIcon icon="solar:map-point-wave-bold-duotone" class="text-primary text-base" />
                           <span>Canchas Habilitadas (Selecciona para configurar sus días)</span>
                         </label>
-                        <span class="text-muted small">Cada cancha tiene su propia programación independiente</span>
+                        <span class="text-text-secondary text-xs">Cada cancha tiene su propia programación independiente</span>
                       </div>
 
-                      <div v-if="availableScenariesForEdition.length === 0" class="alert alert-warning small p-2 mb-0">
+                      <div v-if="availableScenariesForEdition.length === 0" class="rounded-lg border px-4 py-3 text-xs border-warning/30 bg-warning/10 text-warning p-2 mb-0">
                         No hay canchas registradas o asignadas a esta edición. Puedes agregarlas en la pestaña de <strong>Canchas (Escenarios)</strong>.
                       </div>
 
-                      <div v-else class="d-flex align-items-center gap-2 flex-wrap p-2 border rounded-3 bg-body">
+                      <div v-else class="flex items-center gap-2 flex-wrap p-2 border border-border-subtle rounded-lg bg-surface">
                         <button
                           v-for="sc in availableScenariesForEdition"
                           :key="sc.id"
                           type="button"
-                          class="btn btn-sm d-flex align-items-center gap-2 transition-all"
-                          :class="selectedCourtId === sc.id ? 'btn-primary shadow-sm text-white' : 'btn-outline-secondary'"
+                          class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs flex transition-all"
+                          :class="selectedCourtId === sc.id ? 'bg-primary text-white shadow-sm text-white' : 'border border-border-subtle bg-surface text-text-primary hover:bg-app'"
                           @click="selectCourtToConfigure(sc.id)"
                         >
-                          <iconify-icon icon="solar:shield-check-bold-duotone" class="fs-5"></iconify-icon>
-                          <span class="fw-semibold">{{ sc.name }}</span>
+                          <AppIcon icon="solar:shield-check-bold-duotone" class="text-base" />
+                          <span class="font-semibold">{{ sc.name }}</span>
                           <span
-                            class="badge rounded-pill font-monospace"
-                            :class="selectedCourtId === sc.id ? 'bg-white text-primary' : (getCourtActiveDaysCount(sc.id) > 0 ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary')"
+                            class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium rounded-full font-mono"
+                            :class="selectedCourtId === sc.id ? 'bg-white text-primary' : (getCourtActiveDaysCount(sc.id) > 0 ? 'bg-success/10 text-success' : 'bg-app text-secondary')"
                           >
                             {{ getCourtActiveDaysCount(sc.id) }} día(s) activo(s)
                           </span>
@@ -2327,89 +1744,89 @@
                     </div>
 
                     <!-- Días de Juego y Horarios por Día para la Cancha Seleccionada -->
-                    <div class="col-12" v-if="selectedCourtId">
-                      <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                    <div class="col-span-12" v-if="selectedCourtId">
+                      <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
                         <div>
-                          <label class="form-label fw-bold small text-body-emphasis mb-0">
+                          <label class="block text-xs font-semibold text-text-secondary mb-1.5 font-bold text-text-primary mb-0">
                             Días y Horarios para: <span class="text-primary">{{ currentCourtName }}</span>
                           </label>
-                          <p class="text-muted small mb-0">Define la hora del primer y último partido para esta cancha específica.</p>
+                          <p class="text-text-secondary text-xs mb-0">Define la hora del primer y último partido para esta cancha específica.</p>
                         </div>
-                        <div class="btn-group btn-group-sm">
-                          <button type="button" class="btn btn-outline-secondary" @click="setQuickDays('sunday_only')">Solo Domingo</button>
-                          <button type="button" class="btn btn-outline-secondary" @click="setQuickDays('weekend_std')">Sáb y Dom</button>
-                          <button type="button" class="btn btn-outline-secondary" @click="setQuickDays('weekend_fri')">Vie, Sáb y Dom</button>
-                          <button type="button" class="btn btn-outline-secondary" @click="setQuickDays('weekdays')">Entre Semana</button>
-                          <button type="button" class="btn btn-outline-secondary" @click="setQuickDays('all')">Todos</button>
-                          <button type="button" class="btn btn-outline-secondary text-danger" @click="setQuickDays('none')">Desactivar</button>
+                        <div class="inline-flex items-center gap-1 inline-flex items-center gap-1">
+                          <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app" @click="setQuickDays('sunday_only')">Solo Domingo</button>
+                          <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app" @click="setQuickDays('weekend_std')">Sáb y Dom</button>
+                          <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app" @click="setQuickDays('weekend_fri')">Vie, Sáb y Dom</button>
+                          <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app" @click="setQuickDays('weekdays')">Entre Semana</button>
+                          <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app" @click="setQuickDays('all')">Todos</button>
+                          <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app text-danger" @click="setQuickDays('none')">Desactivar</button>
                         </div>
                       </div>
 
                       <!-- Lista de Días con Horario Individual -->
-                      <div class="d-flex flex-column gap-2 mb-3">
+                      <div class="flex flex-col gap-2 mb-3">
                         <div
                           v-for="day in weekDaysList"
                           :key="day.key"
-                          class="card p-3 border rounded-3 transition-all"
-                          :class="activeCourtDailySchedules[day.key]?.enabled ? 'bg-body border-primary-subtle shadow-sm' : 'bg-body-tertiary opacity-75'"
+                          class="rounded-xl border border-border-subtle bg-surface p-3 rounded-lg transition-all"
+                          :class="activeCourtDailySchedules[day.key]?.enabled ? 'bg-body border-primary/30 shadow-sm' : 'bg-body-tertiary opacity-75'"
                         >
-                          <div v-if="activeCourtDailySchedules[day.key]" class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                          <div v-if="activeCourtDailySchedules[day.key]" class="flex items-center justify-between flex-wrap gap-3">
                             <!-- Switch y Nombre del Día -->
-                            <div class="d-flex align-items-center gap-2" style="min-width: 170px;">
-                              <div class="form-check form-switch mb-0">
+                            <div class="flex items-center gap-2" style="min-width: 170px;">
+                              <div class="flex items-center gap-2 form-switch mb-0">
                                 <input
-                                  class="form-check-input cursor-pointer"
+                                  class="h-4 w-4 rounded border-border-subtle text-primary cursor-pointer"
                                   type="checkbox"
                                   :id="'switch_day_form_' + day.key"
                                   v-model="activeCourtDailySchedules[day.key]!.enabled"
                                 />
                               </div>
-                              <label :for="'switch_day_form_' + day.key" class="form-check-label fw-bold mb-0 cursor-pointer text-body-emphasis">
+                              <label :for="'switch_day_form_' + day.key" class="text-sm text-text-primary cursor-pointer font-bold mb-0">
                                 {{ day.label }}
                               </label>
                               <span
-                                class="badge ms-1 font-monospace"
-                                :class="activeCourtDailySchedules[day.key]!.enabled ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
+                                class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ml-1 font-mono"
+                                :class="activeCourtDailySchedules[day.key]!.enabled ? 'bg-success/10 text-success' : 'bg-app text-secondary'"
                               >
                                 {{ activeCourtDailySchedules[day.key]!.enabled ? 'Activo' : 'Inactivo' }}
                               </span>
                             </div>
 
                             <!-- Inputs de Horas (Solo si el día está habilitado) -->
-                            <div v-if="activeCourtDailySchedules[day.key]!.enabled" class="d-flex align-items-center gap-3 flex-wrap flex-grow-1 justify-content-md-end">
-                              <div class="d-flex align-items-center gap-1">
-                                <span class="small text-muted fw-semibold" style="white-space: nowrap;">1er Partido:</span>
-                                <div class="input-group input-group-sm" style="width: 135px;">
-                                  <span class="input-group-text"><iconify-icon icon="solar:sunrise-bold-duotone"></iconify-icon></span>
+                            <div v-if="activeCourtDailySchedules[day.key]!.enabled" class="flex items-center gap-3 flex-wrap flex-1 md:justify-end">
+                              <div class="flex items-center gap-1">
+                                <span class="text-xs text-text-secondary font-semibold" style="white-space: nowrap;">1er Partido:</span>
+                                <div class="flex items-center gap-2 input-group-sm" style="width: 135px;">
+                                  <span class="input-group-text"><AppIcon icon="solar:sunrise-bold-duotone" /></span>
                                   <input
                                     type="time"
                                     v-model="activeCourtDailySchedules[day.key]!.startTime"
-                                    class="form-control"
+                                    class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                                     required
                                   />
                                 </div>
                               </div>
 
-                              <div class="d-flex align-items-center gap-1">
-                                <span class="small text-muted fw-semibold" style="white-space: nowrap;">Último Partido:</span>
-                                <div class="input-group input-group-sm" style="width: 135px;">
-                                  <span class="input-group-text"><iconify-icon icon="solar:sunset-bold-duotone"></iconify-icon></span>
+                              <div class="flex items-center gap-1">
+                                <span class="text-xs text-text-secondary font-semibold" style="white-space: nowrap;">Último Partido:</span>
+                                <div class="flex items-center gap-2 input-group-sm" style="width: 135px;">
+                                  <span class="input-group-text"><AppIcon icon="solar:sunset-bold-duotone" /></span>
                                   <input
                                     type="time"
                                     v-model="activeCourtDailySchedules[day.key]!.endTime"
-                                    class="form-control"
+                                    class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                                     required
                                   />
                                 </div>
                               </div>
 
-                              <div class="badge bg-primary-subtle text-primary border border-primary-subtle py-1-5 px-2 font-monospace">
+                              <div class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 py-1.5 font-mono">
                                 {{ getDayCalculation(day.key).hours }}h disp. · {{ getDayCalculation(day.key).matchesPerCourt }} partidos / cancha
                               </div>
                             </div>
 
                             <!-- Mensaje de Día Desactivado -->
-                            <div v-else class="text-muted small fst-italic">
+                            <div v-else class="text-text-secondary text-xs italic">
                               Sin partidos programados para esta cancha el día {{ day.label }}.
                             </div>
                           </div>
@@ -2421,78 +1838,78 @@
               </div>
 
               <!-- Tarjeta Resumen y Capacidad Deportiva (Columna 5) -->
-              <div class="col-lg-5">
-                <div class="card p-4 rounded-4 border border-secondary-subtle bg-dark-subtle h-100 d-flex flex-column justify-content-between">
+              <div class="lg:col-span-5">
+                <div class="rounded-xl border border-border-subtle bg-surface p-4 bg-app h-full flex flex-col justify-between">
                   <div>
-                    <div class="d-flex align-items-center gap-2 mb-3">
-                      <iconify-icon icon="solar:calculator-minimalistic-bold-duotone" class="fs-3 text-info"></iconify-icon>
-                      <h5 class="fw-bold mb-0 text-body-emphasis">Capacidad y Simulación Semanal</h5>
+                    <div class="flex items-center gap-2 mb-3">
+                      <AppIcon icon="solar:calculator-minimalistic-bold-duotone" class="text-sm text-primary" />
+                      <h5 class="font-bold mb-0 text-text-primary">Capacidad y Simulación Semanal</h5>
                     </div>
 
-                    <div class="card p-3 mb-3 border-0 bg-primary-subtle text-primary rounded-3">
-                      <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="small fw-semibold">Horas Disponibles Semanales</span>
-                        <span class="fw-bold font-monospace">{{ scheduleCalculation.totalHoursWeek }} horas / sem</span>
+                    <div class="rounded-xl border border-border-subtle bg-surface p-3 mb-3 border-0 bg-primary/10 text-primary rounded-lg">
+                      <div class="flex justify-between items-center mb-1">
+                        <span class="text-xs font-semibold">Horas Disponibles Semanales</span>
+                        <span class="font-bold font-mono">{{ scheduleCalculation.totalHoursWeek }} horas / sem</span>
                       </div>
-                      <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="small fw-semibold">Franja x Partido (Reglamento)</span>
-                        <span class="fw-bold font-monospace">{{ scheduleCalculation.slotMinutes }} min ({{ scheduleConfig.matchDurationMinutes }}m + {{ scheduleConfig.intervalMinutes }}m)</span>
+                      <div class="flex justify-between items-center mb-1">
+                        <span class="text-xs font-semibold">Franja x Partido (Reglamento)</span>
+                        <span class="font-bold font-mono">{{ scheduleCalculation.slotMinutes }} min ({{ scheduleConfig.matchDurationMinutes }}m + {{ scheduleConfig.intervalMinutes }}m)</span>
                       </div>
-                      <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="small fw-semibold">Días con Jornada Activa</span>
-                        <span class="badge bg-primary text-white font-monospace">{{ scheduleCalculation.activeDaysCount }} de 7 días</span>
+                      <div class="flex justify-between items-center mb-1">
+                        <span class="text-xs font-semibold">Días con Jornada Activa</span>
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary text-white text-text-primary font-mono">{{ scheduleCalculation.activeDaysCount }} de 7 días</span>
                       </div>
-                      <div class="d-flex justify-content-between align-items-center">
-                        <span class="small fw-semibold">Canchas Programadas</span>
-                        <span class="badge bg-info text-white font-monospace">{{ scheduleCalculation.courtsCount }} cancha(s)</span>
+                      <div class="flex justify-between items-center">
+                        <span class="text-xs font-semibold">Canchas Programadas</span>
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-info text-text-primary font-mono">{{ scheduleCalculation.courtsCount }} cancha(s)</span>
                       </div>
                     </div>
 
-                    <div class="row g-2 text-center mb-3">
-                      <div class="col-12">
-                        <div class="p-3 border rounded-3 bg-body">
-                          <span class="text-muted small d-block mb-1">Capacidad Total de Partidos x Semana</span>
-                          <h2 class="fw-bold text-primary mb-0 font-monospace">{{ scheduleCalculation.totalMatchesPerWeek }} <small class="fs-6 text-muted fw-normal">partidos / sem</small></h2>
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-2 text-center mb-3">
+                      <div class="col-span-12">
+                        <div class="p-3 border border-border-subtle rounded-lg bg-surface">
+                          <span class="text-text-secondary text-xs block mb-1">Capacidad Total de Partidos x Semana</span>
+                          <h2 class="font-bold text-primary mb-0 font-mono">{{ scheduleCalculation.totalMatchesPerWeek }} <small class="text-lg text-text-secondary font-normal">partidos / sem</small></h2>
                         </div>
                       </div>
                     </div>
 
                     <!-- Desglose por Cancha y Días Habilitados -->
                     <div class="mb-3">
-                      <label class="form-label small fw-bold text-body-emphasis mb-2">Desglose por Cancha y Días Habilitados:</label>
-                      <div v-if="scheduleCalculation.courtBreakdowns.length === 0" class="text-muted small p-2 border rounded bg-body">
+                      <label class="block text-xs font-semibold text-text-secondary mb-1.5 font-bold text-text-primary mb-2">Desglose por Cancha y Días Habilitados:</label>
+                      <div v-if="scheduleCalculation.courtBreakdowns.length === 0" class="text-text-secondary text-xs p-2 border border-border-subtle rounded bg-surface">
                         No hay canchas con días activos aún. Selecciona una cancha a la izquierda y habilita sus días de juego.
                       </div>
-                      <div v-else class="d-flex flex-column gap-2" style="max-height: 380px; overflow-y: auto;">
+                      <div v-else class="flex flex-col gap-2" style="max-height: 380px; overflow-y: auto;">
                         <div
                           v-for="cb in scheduleCalculation.courtBreakdowns"
                           :key="cb.courtId"
-                          class="card p-2 border rounded bg-body shadow-none"
+                          class="rounded-xl border border-border-subtle bg-surface p-2 rounded shadow-none"
                         >
-                          <div class="d-flex align-items-center justify-content-between border-bottom pb-1 mb-1">
-                            <span class="fw-bold text-primary small d-flex align-items-center gap-1">
-                              <iconify-icon icon="solar:map-point-wave-bold-duotone"></iconify-icon>
+                          <div class="flex items-center justify-between border-b border-border-subtle pb-1 mb-1">
+                            <span class="font-bold text-primary text-xs flex items-center gap-1">
+                              <AppIcon icon="solar:map-point-wave-bold-duotone" />
                               {{ cb.courtName }}
                             </span>
-                            <span class="badge bg-success-subtle text-success font-monospace small">
+                            <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success font-mono">
                               {{ cb.totalMatches }} part. / sem
                             </span>
                           </div>
-                          <div class="d-flex flex-column gap-1">
+                          <div class="flex flex-col gap-1">
                             <div
                               v-for="d in cb.days"
                               :key="d.key"
-                              class="d-flex align-items-center justify-content-between small text-muted px-1"
+                              class="flex items-center justify-between text-xs text-text-secondary px-1"
                             >
                               <span><strong>{{ d.label }}</strong> ({{ d.startTime }} - {{ d.endTime }})</span>
-                              <span class="font-monospace text-body-emphasis">{{ d.matches }} part.</span>
+                              <span class="font-mono text-text-primary">{{ d.matches }} part.</span>
                             </div>
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    <p class="text-muted small mb-0">
+                    <p class="text-text-secondary text-xs mb-0">
                       💡 <strong>Regla deportiva:</strong> Cada día tiene su propio horario independiente. La asignación de árbitros y vocales respetará estos rangos exactos por cada día de la semana.
                     </p>
                   </div>
@@ -2505,23 +1922,23 @@
             <!-- ========================================================================= -->
             <!-- FORMULARIO: ORDEN DE TRANSFERENCIA DE JUGADOR (se genera en estado pendiente) -->
             <!-- ========================================================================= -->
-            <div v-if="activeTab === 'playerTransfers'" class="card p-3 mb-4 rounded-4 border border-secondary-subtle bg-dark-subtle shadow-sm">
-              <div class="d-flex align-items-center gap-2 mb-3">
-                <iconify-icon icon="solar:transfer-horizontal-bold-duotone" class="fs-3 text-primary"></iconify-icon>
+            <div v-if="activeTab === 'playerTransfers'" class="rounded-xl border border-border-subtle bg-surface p-3 mb-4 bg-app shadow-sm">
+              <div class="flex items-center gap-2 mb-3">
+                <AppIcon icon="solar:transfer-horizontal-bold-duotone" class="text-sm text-primary" />
                 <div>
-                  <h6 class="fw-bold mb-0 text-body-emphasis">Orden de Transferencia</h6>
-                  <small class="text-secondary">
+                  <h6 class="font-bold mb-0 text-text-primary">Orden de Transferencia</h6>
+                  <small class="text-text-secondary">
                     Se genera en estado <strong>pendiente</strong> y queda a la espera de las firmas que exija el campeonato.
                   </small>
                 </div>
               </div>
 
-              <div class="row g-3">
-                <div class="col-md-6">
-                  <label class="form-label text-secondary small fw-semibold mb-1">
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3">
+                <div class="md:col-span-6">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5 mb-1">
                     Edición del Campeonato <span class="text-danger">*</span>
                   </label>
-                  <AppSelect2
+                  <SearchableSelect
                     v-model="formData.edition_id"
                     :options="transferEditionOptions"
                     placeholder="Seleccionar la edición..."
@@ -2529,11 +1946,11 @@
                   />
                 </div>
 
-                <div class="col-md-6">
-                  <label class="form-label text-secondary small fw-semibold mb-1">
+                <div class="md:col-span-6">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5 mb-1">
                     Categoría <span class="text-danger">*</span>
                   </label>
-                  <AppSelect2
+                  <SearchableSelect
                     v-model="formData.category_id"
                     :options="transferCategoryOptions"
                     :disabled="!formData.edition_id"
@@ -2542,11 +1959,11 @@
                   />
                 </div>
 
-                <div class="col-md-6">
-                  <label class="form-label text-secondary small fw-semibold mb-1">
+                <div class="md:col-span-6">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5 mb-1">
                     Futbolista a Transferir <span class="text-danger">*</span>
                   </label>
-                  <AppSelect2
+                  <SearchableSelect
                     v-model="formData.player_id"
                     :options="transferPlayerOptions"
                     placeholder="Seleccionar el futbolista..."
@@ -2555,18 +1972,18 @@
                 </div>
 
                 <!-- Solo aparece si el jugador ya está inscrito en un equipo de esa categoría -->
-                <div v-if="transferOriginTeamName" class="col-md-6">
-                  <label class="form-label text-secondary small fw-semibold mb-1">
+                <div v-if="transferOriginTeamName" class="md:col-span-6">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5 mb-1">
                     Club de Origen (inscrito actualmente)
                   </label>
-                  <input type="text" class="form-control bg-body-secondary text-secondary" :value="transferOriginTeamName" readonly disabled />
+                  <input type="text" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none bg-body-secondary text-text-secondary" :value="transferOriginTeamName" readonly disabled />
                 </div>
 
-                <div class="col-md-6">
-                  <label class="form-label text-secondary small fw-semibold mb-1">
+                <div class="md:col-span-6">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5 mb-1">
                     Club de Destino <span class="text-danger">*</span>
                   </label>
-                  <AppSelect2
+                  <SearchableSelect
                     v-model="formData.destination_team_id"
                     :options="transferDestinationOptions"
                     :disabled="!formData.category_id"
@@ -2575,11 +1992,11 @@
                   />
                 </div>
 
-                <div class="col-12">
-                  <label class="form-label text-secondary small fw-semibold mb-1">Motivo / Justificación de la Transferencia</label>
+                <div class="col-span-12">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5 mb-1">Motivo / Justificación de la Transferencia</label>
                   <textarea
                     v-model="formData.reason"
-                    class="form-control"
+                    class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                     rows="3"
                     placeholder="Ingrese el motivo del traspaso de derechos o cambio de club..."
                   ></textarea>
@@ -2593,83 +2010,83 @@
             <!-- FORMULARIO MAESTRO-DETALLE: INSCRIPCIÓN DE EQUIPOS POR EDICIÓN Y CATEGORÍA -->
             <!-- ========================================================================= -->
             <div v-if="activeTab === 'teamRegistrations'">
-              <!-- PASO 1: SELECCIONAR EDICIÓN DEL TORNEO EN SELECT2 -->
-              <div class="card p-3 mb-4 rounded-4 border border-secondary-subtle bg-dark-subtle shadow-sm">
-                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-                  <div class="d-flex align-items-center gap-2">
-                    <iconify-icon icon="solar:cup-star-bold-duotone" class="fs-3 text-primary"></iconify-icon>
+              <!-- PASO 1: SELECCIONAR EDICIÓN DEL TORNEO EN searchable-select -->
+              <div class="rounded-xl border border-border-subtle bg-surface p-3 mb-4 bg-app shadow-sm">
+                <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+                  <div class="flex items-center gap-2">
+                    <AppIcon icon="solar:cup-star-bold-duotone" class="text-sm text-primary" />
                     <div>
-                      <h6 class="fw-bold mb-0 text-body-emphasis">1. Selección de Edición del Torneo</h6>
-                      <small class="text-secondary">
+                      <h6 class="font-bold mb-0 text-text-primary">1. Selección de Edición del Torneo</h6>
+                      <small class="text-text-secondary">
                         Elige la edición del torneo para cargar automáticamente todas sus categorías y gestionar los equipos inscritos en cada una.
                       </small>
                     </div>
                   </div>
                   <span
                     v-if="selectedEditionForTeamReg"
-                    class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 fw-semibold rounded-pill"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 px-3 py-2 font-semibold rounded-full"
                   >
                     {{ teamRegCategoriesArray.length }} Categoría(s) · {{ totalTeamsInTeamRegEdition }} Equipo(s) Inscrito(s)
                   </span>
                 </div>
 
-                <div class="row g-3 align-items-center">
-                  <div class="col-md-8 col-lg-7">
-                    <label class="form-label text-secondary small fw-semibold mb-1">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3 items-center">
+                  <div class="md:col-span-8 lg:col-span-7">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5 mb-1">
                       Edición del Campeonato <span class="text-danger">*</span>
                     </label>
-                    <AppSelect2
+                    <SearchableSelect
                       v-model="selectedEditionForTeamReg"
                       :options="editionOptionsForTeamReg"
                       placeholder="Buscar y seleccionar la Edición del Torneo..."
                       search-placeholder="Escribe el nombre de la edición..."
                     />
                   </div>
-                  <div v-if="loadingTeamRegEdition" class="col-md-4 col-lg-5 d-flex align-items-center gap-2 pt-3">
-                    <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
-                    <span class="small text-secondary">Cargando categorías y equipos de la edición...</span>
+                  <div v-if="loadingTeamRegEdition" class="md:col-span-4 lg:col-span-5 flex items-center gap-2 pt-3">
+                    <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent h-3.5 w-3.5 text-primary" role="status"></span>
+                    <span class="text-xs text-text-secondary">Cargando categorías y equipos de la edición...</span>
                   </div>
                 </div>
               </div>
 
               <!-- PASO 2: ARRAY DE CATEGORÍAS DEL TORNEO Y SUB-ARRAY DE EQUIPOS POR CATEGORÍA -->
-              <div v-if="selectedEditionForTeamReg" class="card p-3 rounded-4 border border-secondary-subtle bg-dark-subtle shadow-sm">
-                <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                  <div class="d-flex align-items-center gap-2">
-                    <iconify-icon icon="solar:medal-star-bold-duotone" class="fs-3 text-primary"></iconify-icon>
+              <div v-if="selectedEditionForTeamReg" class="rounded-xl border border-border-subtle bg-surface p-3 bg-app shadow-sm">
+                <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                  <div class="flex items-center gap-2">
+                    <AppIcon icon="solar:medal-star-bold-duotone" class="text-sm text-primary" />
                     <div>
-                      <h5 class="fw-bold mb-0 text-body-emphasis">
-                        2. Categorías del Torneo <span class="fs-6 fw-normal text-secondary">(Inscripción de Equipos por Categoría)</span>
+                      <h5 class="font-bold mb-0 text-text-primary">
+                        2. Categorías del Torneo <span class="text-lg font-normal text-text-secondary">(Inscripción de Equipos por Categoría)</span>
                       </h5>
-                      <small class="text-secondary">
+                      <small class="text-text-secondary">
                         Expande cada categoría para agregar o administrar el listado de equipos participantes en ella.
                       </small>
                     </div>
                   </div>
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-info-subtle text-info border border-info-subtle px-3 py-2 fw-semibold rounded-pill">
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle px-3 py-2 font-semibold rounded-full">
                       {{ teamRegCategoriesArray.length }} Categoría(s) del Torneo
                     </span>
                   </div>
                 </div>
 
-                <div v-if="teamRegCategoriesArray.length === 0 && !loadingTeamRegEdition" class="alert alert-warning mb-0 d-flex align-items-center gap-2">
-                  <iconify-icon icon="solar:danger-triangle-bold" class="fs-4 text-warning"></iconify-icon>
+                <div v-if="teamRegCategoriesArray.length === 0 && !loadingTeamRegEdition" class="rounded-lg border px-4 py-3 text-xs border-warning/30 bg-warning/10 text-warning mb-0 flex items-center gap-2">
+                  <AppIcon icon="solar:danger-triangle-bold" class="text-base text-warning" />
                   <span>
                     Esta edición de torneo aún no tiene categorías configuradas. Ve a <strong>Configuraciones del Torneo → Ediciones de Torneo</strong> para asignarle sus categorías.
                   </span>
                 </div>
 
-                <div v-else class="table-responsive">
-                  <table class="table table-hover table-sm align-middle mb-0 app-table app-table-framed">
-                    <thead class="table-primary fs-2">
+                <div v-else class="overflow-x-auto">
+                  <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 text-xs mb-0 w-full border-collapse text-left text-sm app-table-framed">
+                    <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                       <tr>
-                        <th style="width: 70px;" class="text-center fw-semibold">#</th>
-                        <th style="min-width: 240px;" class="fw-semibold">Categoría del Torneo</th>
-                        <th style="min-width: 150px;" class="fw-semibold">Vigencia (Inicio - Fin)</th>
-                        <th style="min-width: 120px;" class="text-end fw-semibold">Costo Inscripción</th>
-                        <th style="min-width: 120px;" class="text-center fw-semibold">Cupo Máx. Jug.</th>
-                        <th style="min-width: 160px;" class="text-center fw-semibold">Equipos Inscritos</th>
+                        <th style="width: 70px;" class="text-center font-semibold">#</th>
+                        <th style="min-width: 240px;" class="font-semibold">Categoría del Torneo</th>
+                        <th style="min-width: 150px;" class="font-semibold">Vigencia (Inicio - Fin)</th>
+                        <th style="min-width: 120px;" class="text-right font-semibold">Costo Inscripción</th>
+                        <th style="min-width: 120px;" class="text-center font-semibold">Cupo Máx. Jug.</th>
+                        <th style="min-width: 160px;" class="text-center font-semibold">Equipos Inscritos</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2677,34 +2094,34 @@
                         <!-- Fila Maestra: Categoría de la Edición -->
                         <tr>
                           <td class="text-center">
-                            <div class="d-flex align-items-center justify-content-center gap-2">
-                              <span class="fw-bold font-monospace text-secondary fs-3">{{ catIdx + 1 }}</span>
+                            <div class="flex items-center justify-center gap-2">
+                              <span class="font-bold font-mono text-text-secondary text-sm">{{ catIdx + 1 }}</span>
                               <button
                                 type="button"
-                                class="btn btn-sm btn-link p-0 text-decoration-none d-inline-flex align-items-center justify-content-center text-body-emphasis"
+                                class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs text-primary hover:underline bg-transparent px-2 p-0 no-underline text-text-primary"
                                 @click="toggleTeamRegCategoryRow(catIdx)"
                                 :title="isTeamRegCategoryExpanded(catIdx) ? 'Colapsar equipos de la categoría' : 'Expandir equipos de la categoría'"
                               >
-                                <iconify-icon
+                                <AppIcon
                                   :icon="isTeamRegCategoryExpanded(catIdx) ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'"
-                                  class="fs-5 fw-bold"
-                                ></iconify-icon>
+                                  class="text-base font-bold"
+                                 />
                               </button>
                             </div>
                           </td>
 
                           <td>
-                            <div class="d-flex align-items-center gap-2">
-                              <div class="p-2 rounded-2 bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px;">
-                                <iconify-icon icon="solar:cup-bold" class="fs-4"></iconify-icon>
+                            <div class="flex items-center gap-2">
+                              <div class="p-2 rounded-2 bg-primary/10 text-primary flex items-center justify-center shrink-0" style="width: 36px; height: 36px;">
+                                <AppIcon icon="solar:cup-bold" class="text-base" />
                               </div>
                               <div>
-                                <span class="fw-bold text-body-emphasis d-block">{{ cat.categoryName }}</span>
-                                <div class="d-flex align-items-center gap-1 mt-0.5">
-                                  <span v-if="cat.categoryAcronyms" class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-1.5 py-0 fs-1">
+                                <span class="font-bold text-text-primary block">{{ cat.categoryName }}</span>
+                                <div class="flex items-center gap-1 mt-0.5">
+                                  <span v-if="cat.categoryAcronyms" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono px-1.5 py-0">
                                     {{ cat.categoryAcronyms }}
                                   </span>
-                                  <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-1.5 py-0 fs-1">
+                                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary border border-border-subtle px-1.5 py-0">
                                     {{ cat.gender }}
                                   </span>
                                 </div>
@@ -2713,20 +2130,20 @@
                           </td>
 
                           <td>
-                            <span v-if="cat.startDate || cat.endDate" class="font-monospace small text-secondary">
+                            <span v-if="cat.startDate || cat.endDate" class="font-mono text-xs text-text-secondary">
                               📅 {{ cat.startDate || 'N/A' }} → {{ cat.endDate || 'N/A' }}
                             </span>
-                            <span v-else class="text-muted small">Según edición general</span>
+                            <span v-else class="text-text-secondary text-xs">Según edición general</span>
                           </td>
 
-                          <td class="text-end">
-                            <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace px-2 py-1">
+                          <td class="text-right">
+                            <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle font-mono py-1">
                               ${{ Number(cat.registrationFee || 0).toFixed(2) }}
                             </span>
                           </td>
 
                           <td class="text-center">
-                            <span class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+                            <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono py-1">
                               👥 Máx. {{ cat.maxPlayers || 25 }} jug.
                             </span>
                           </td>
@@ -2734,13 +2151,13 @@
                           <td class="text-center">
                             <button
                               type="button"
-                              class="btn btn-sm px-3 py-1 d-inline-flex align-items-center gap-1 border"
-                              :class="cat.teams.length > 0 ? 'bg-primary-subtle text-primary border-primary-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'"
+                              class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs px-3 py-1 gap-1 border border-border-subtle"
+                              :class="cat.teams.length > 0 ? 'bg-primary/10 text-primary border-primary/30' : 'bg-app text-secondary border-secondary-subtle'"
                               @click="toggleTeamRegCategoryRow(catIdx)"
                             >
-                              <iconify-icon icon="solar:shield-bold-duotone" class="fs-6"></iconify-icon>
-                              <span class="small fw-semibold">{{ cat.teams.length }} Equipo(s)</span>
-                              <iconify-icon :icon="isTeamRegCategoryExpanded(catIdx) ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'" class="fs-6 ms-1"></iconify-icon>
+                              <AppIcon icon="solar:shield-bold-duotone" class="text-lg" />
+                              <span class="text-xs font-semibold">{{ cat.teams.length }} Equipo(s)</span>
+                              <AppIcon :icon="isTeamRegCategoryExpanded(catIdx) ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'" class="text-lg ml-1" />
                             </button>
                           </td>
                         </tr>
@@ -2748,68 +2165,68 @@
                         <!-- Sub-Tarjeta Expandible: Array de Equipos Inscritos en esta Categoría -->
                         <tr v-if="isTeamRegCategoryExpanded(catIdx)" class="bg-transparent">
                           <td colspan="6" class="p-3 bg-transparent">
-                            <div class="card rounded-4 border border-primary-subtle bg-body p-3 shadow-xs">
-                              <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                                <div class="d-flex align-items-center gap-2">
-                                  <iconify-icon icon="solar:shield-user-bold-duotone" class="fs-4 text-primary"></iconify-icon>
-                                  <span class="fw-bold text-body-emphasis fs-6">
+                            <div class="rounded-xl border border-border-subtle bg-surface border-primary/30 p-3 shadow-xs">
+                              <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                                <div class="flex items-center gap-2">
+                                  <AppIcon icon="solar:shield-user-bold-duotone" class="text-base text-primary" />
+                                  <span class="font-bold text-text-primary text-lg">
                                     Equipos Inscritos en {{ cat.categoryName }}
                                   </span>
-                                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 fs-1 fw-semibold">
+                                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 rounded-full px-2.5 py-1 font-semibold">
                                     {{ cat.teams.length }} equipo(s)
                                   </span>
                                 </div>
 
                                 <button
                                   type="button"
-                                  class="btn btn-sm btn-link text-secondary p-0 text-decoration-none d-flex align-items-center"
+                                  class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs text-primary hover:underline bg-transparent px-2 text-text-secondary p-0 no-underline flex"
                                   @click="toggleTeamRegCategoryRow(catIdx)"
                                   title="Colapsar Equipos"
                                 >
-                                  <iconify-icon icon="solar:alt-arrow-up-linear" class="fs-4 fw-bold"></iconify-icon>
+                                  <AppIcon icon="solar:alt-arrow-up-linear" class="text-base font-bold" />
                                 </button>
                               </div>
 
                               <!-- Sub-Tabla del Array de Equipos de la Categoría (Selección en línea + Agregar fila) -->
-                              <div class="table-responsive">
-                                <table class="table table-sm table-hover align-middle mb-0 app-table app-table-framed">
-                                  <thead class="table-primary fs-2">
+                              <div class="overflow-x-auto">
+                                <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 text-xs mb-0 w-full border-collapse text-left text-sm app-table-framed">
+                                  <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                                     <tr>
-                                      <th style="width: 60px;" class="text-center fw-semibold">N°</th>
-                                      <th style="min-width: 300px;" class="fw-semibold">Equipo / Club *</th>
-                                      <th style="width: 80px;" class="text-center fw-semibold">Acciones</th>
+                                      <th style="width: 60px;" class="text-center font-semibold">N°</th>
+                                      <th style="min-width: 300px;" class="font-semibold">Equipo / Club *</th>
+                                      <th style="width: 80px;" class="text-center font-semibold">Acciones</th>
                                     </tr>
                                   </thead>
                                   <tbody>
                                     <tr v-if="cat.teams.length === 0">
-                                      <td colspan="3" class="text-center py-5 text-muted">
-                                        <iconify-icon icon="solar:box-minimalistic-bold-duotone" class="d-block mx-auto mb-2 text-secondary opacity-50" style="font-size: 3.2rem;"></iconify-icon>
-                                        <div class="fw-bold text-body-emphasis fs-5">Sin equipos</div>
-                                        <div class="small text-secondary mt-1">Aún no se han agregado equipos en <strong>{{ cat.categoryName }}</strong></div>
+                                      <td colspan="3" class="text-center py-10 text-text-secondary">
+                                        <AppIcon icon="solar:box-minimalistic-bold-duotone" class="block mx-auto mb-2 text-text-secondary opacity-50" style="font-size: 3.2rem;" />
+                                        <div class="font-bold text-text-primary text-base">Sin equipos</div>
+                                        <div class="text-xs text-text-secondary mt-1">Aún no se han agregado equipos en <strong>{{ cat.categoryName }}</strong></div>
                                       </td>
                                     </tr>
                                     <tr v-for="(tm, tIdx) in cat.teams" :key="tm._uid || tIdx">
-                                      <td class="text-center fw-bold font-monospace text-secondary fs-2">
+                                      <td class="text-center font-bold font-mono text-text-secondary text-xs">
                                         {{ (catIdx + 1) + '.' + (tIdx + 1) }}
                                       </td>
 
                                       <td>
-                                        <div class="d-flex align-items-center gap-2">
+                                        <div class="flex items-center gap-2">
                                           <img
                                             v-if="tm.teamLogo"
                                             :src="tm.teamLogo"
-                                            class="rounded-circle shadow-xs border border-secondary-subtle flex-shrink-0"
+                                            class="rounded-full shadow-xs border border-border-subtle shrink-0"
                                             style="width: 30px; height: 30px; object-fit: cover;"
                                           />
                                           <div
                                             v-else
-                                            class="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center flex-shrink-0"
+                                            class="rounded-full bg-app text-text-secondary flex items-center justify-center shrink-0"
                                             style="width: 30px; height: 30px;"
                                           >
-                                            <iconify-icon icon="solar:shield-bold-duotone" class="fs-5 text-primary"></iconify-icon>
+                                            <AppIcon icon="solar:shield-bold-duotone" class="text-base text-primary" />
                                           </div>
-                                            <div class="flex-grow-1">
-                                              <AppSelect2
+                                            <div class="flex-1">
+                                              <SearchableSelect
                                                 v-model="tm.teamId"
                                                 :options="getAvailableTeamsOptionsForCategoryRow(cat, tm.teamId)"
                                                 direction="down"
@@ -2822,25 +2239,25 @@
                                       </td>
 
                                       <td class="text-center">
-                                        <div class="d-inline-flex align-items-center gap-1">
+                                        <div class="inline-flex items-center gap-1">
                                           <button
                                             v-if="tm.id"
                                             type="button"
-                                            class="btn btn-sm btn-outline-info d-inline-flex align-items-center justify-content-center rounded-2 p-1"
+                                            class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app rounded-2 p-1"
                                             style="width: 28px; height: 28px;"
                                             @click="openRosterForTeamReg(tm.id)"
                                             title="Ver Plantilla del Club"
                                           >
-                                            <iconify-icon icon="solar:clipboard-list-bold-duotone" class="fs-6"></iconify-icon>
+                                            <AppIcon icon="solar:clipboard-list-bold-duotone" class="text-lg" />
                                           </button>
                                           <button
                                             type="button"
-                                            class="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center rounded-2 p-1"
+                                            class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-danger/30 bg-surface text-danger hover:bg-danger/10 rounded-2 p-1"
                                             style="width: 28px; height: 28px;"
                                             @click="removeTeamFromCategoryReg(cat, tIdx)"
                                             title="Quitar fila"
                                           >
-                                            <iconify-icon icon="solar:trash-bin-trash-bold" class="fs-6"></iconify-icon>
+                                            <AppIcon icon="solar:trash-bin-trash-bold" class="text-lg" />
                                           </button>
                                         </div>
                                       </td>
@@ -2850,13 +2267,13 @@
                               </div>
 
                               <!-- Pie de la tabla con botón "+ Agregar fila" al estilo de facturación/servicios -->
-                              <div class="d-flex align-items-center gap-2 mt-3">
+                              <div class="flex items-center gap-2 mt-3">
                                 <button
                                   type="button"
-                                  class="btn btn-sm btn-outline-primary px-3 py-1.5 d-inline-flex align-items-center gap-1 fw-semibold shadow-xs"
+                                  class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app px-3 py-1.5 gap-1 font-semibold shadow-xs"
                                   @click="addEmptyTeamRowToCategoryReg(cat)"
                                 >
-                                  <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+                                  <AppIcon icon="solar:add-circle-line-duotone" class="text-base" />
                                   <span>+ Agregar fila</span>
                                 </button>
                               </div>
@@ -2874,79 +2291,79 @@
             <!-- FORMULARIO JERÁRQUICO 3 NIVELES: INSCRIPCIÓN Y CARNETS (POR EQUIPO)       -->
             <!-- Nivel 1: Cabecera del Equipo · Nivel 2: Categorías Permitidas · Nivel 3: Array de Jugadores -->
             <!-- ========================================================================= -->
-            <div v-if="activeTab === 'playerRegistrations'" class="d-flex flex-column gap-4">
+            <div v-if="activeTab === 'playerRegistrations'" class="flex flex-col gap-4">
               <!-- NIVEL 1: CABECERA DEL EQUIPO Y EDICIÓN DEL TORNEO (DATOS BLOQUEADOS) -->
-              <div class="card p-4 rounded-4 border border-secondary-subtle bg-dark-subtle shadow-sm">
-                <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                  <div class="d-flex align-items-center gap-2">
-                    <iconify-icon icon="solar:shield-user-bold-duotone" class="fs-3 text-primary"></iconify-icon>
+              <div class="rounded-xl border border-border-subtle bg-surface p-4 bg-app shadow-sm">
+                <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                  <div class="flex items-center gap-2">
+                    <AppIcon icon="solar:shield-user-bold-duotone" class="text-sm text-primary" />
                     <div>
-                      <h5 class="fw-bold mb-0 text-body-emphasis">
-                        1. Cabecera del Equipo <span class="fs-6 fw-normal text-secondary">(Datos Oficiales del Club en el Torneo)</span>
+                      <h5 class="font-bold mb-0 text-text-primary">
+                        1. Cabecera del Equipo <span class="text-lg font-normal text-text-secondary">(Datos Oficiales del Club en el Torneo)</span>
                       </h5>
-                      <small class="text-secondary">
+                      <small class="text-text-secondary">
                         Datos cargados automáticamente desde <strong>Inscripción de Equipos</strong>.
                       </small>
                     </div>
                   </div>
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-info-subtle text-info border border-info-subtle px-3 py-2 fw-semibold rounded-pill">
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle px-3 py-2 font-semibold rounded-full">
                       {{ playerRegCategoriesArray.length }} Categoría(s) Habilitada(s)
                     </span>
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 fw-semibold rounded-pill">
+                    <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 px-3 py-2 font-semibold rounded-full">
                       👥 {{ totalPlayersInTeamRosterForm }} Jugador(es) en Plantilla
                     </span>
                   </div>
                 </div>
 
-                <div class="row g-3 align-items-center">
-                  <div class="col-md-5">
-                    <label class="form-label text-secondary small fw-semibold mb-1">
-                      Equipo / Club Deportivo <span class="badge bg-secondary-subtle text-secondary ms-1 fw-normal font-monospace" style="font-size: 0.68rem;">Bloqueado</span>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3 items-center">
+                  <div class="md:col-span-5">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5 mb-1">
+                      Equipo / Club Deportivo <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary ml-1 font-normal font-mono" style="font-size: 0.68rem;">Bloqueado</span>
                     </label>
-                    <div class="d-flex align-items-center gap-2 p-2 rounded-3 border border-secondary-subtle bg-body-secondary">
+                    <div class="flex items-center gap-2 p-2 rounded-lg border border-border-subtle bg-body-secondary">
                       <img
                         v-if="playerRegHeaderTeam.logo"
                         :src="playerRegHeaderTeam.logo"
-                        class="rounded-circle border border-secondary-subtle flex-shrink-0"
+                        class="rounded-full border border-border-subtle shrink-0"
                         style="width: 32px; height: 32px; object-fit: cover;"
                       />
                       <div
                         v-else
-                        class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0"
+                        class="rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0"
                         style="width: 32px; height: 32px;"
                       >
-                        <iconify-icon icon="solar:shield-bold-duotone" class="fs-5"></iconify-icon>
+                        <AppIcon icon="solar:shield-bold-duotone" class="text-base" />
                       </div>
-                      <div class="min-w-0 flex-grow-1">
-                        <span class="fw-bold text-body-emphasis d-block text-truncate">{{ playerRegHeaderTeam.name || '-' }}</span>
+                      <div class="min-w-0 flex-1">
+                        <span class="font-bold text-text-primary block truncate">{{ playerRegHeaderTeam.name || '-' }}</span>
                       </div>
-                      <span v-if="playerRegHeaderTeam.acronyms" class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
+                      <span v-if="playerRegHeaderTeam.acronyms" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono">
                         {{ playerRegHeaderTeam.acronyms }}
                       </span>
                     </div>
                   </div>
 
-                  <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold mb-1">
-                      Edición del Campeonato <span class="badge bg-secondary-subtle text-secondary ms-1 fw-normal font-monospace" style="font-size: 0.68rem;">Bloqueado</span>
+                  <div class="md:col-span-4">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5 mb-1">
+                      Edición del Campeonato <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary ml-1 font-normal font-mono" style="font-size: 0.68rem;">Bloqueado</span>
                     </label>
                     <input
                       type="text"
-                      class="form-control bg-body-secondary text-secondary cursor-not-allowed fw-semibold"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none bg-body-secondary text-text-secondary cursor-not-allowed font-semibold"
                       :value="playerRegHeaderTeam.editionName || '-'"
                       readonly
                       disabled
                     />
                   </div>
 
-                  <div class="col-md-3">
-                    <label class="form-label text-secondary small fw-semibold mb-1">
-                      Categorías Permitidas <span class="badge bg-secondary-subtle text-secondary ms-1 fw-normal font-monospace" style="font-size: 0.68rem;">Bloqueado</span>
+                  <div class="md:col-span-3">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5 mb-1">
+                      Categorías Permitidas <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary ml-1 font-normal font-mono" style="font-size: 0.68rem;">Bloqueado</span>
                     </label>
                     <input
                       type="text"
-                      class="form-control bg-body-secondary text-secondary cursor-not-allowed font-monospace"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none bg-body-secondary text-text-secondary cursor-not-allowed font-mono"
                       :value="playerRegCategoriesArray.map((c) => c.categoryName).join(', ') || '-'"
                       readonly
                       disabled
@@ -2956,31 +2373,31 @@
               </div>
 
               <!-- NIVEL 2: DETALLE DE CATEGORÍAS PERMITIDAS DEL EQUIPO -->
-              <div class="card p-3 rounded-4 border border-secondary-subtle bg-dark-subtle shadow-sm">
-                <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                  <div class="d-flex align-items-center gap-2">
-                    <iconify-icon icon="solar:medal-star-bold-duotone" class="fs-3 text-primary"></iconify-icon>
+              <div class="rounded-xl border border-border-subtle bg-surface p-3 bg-app shadow-sm">
+                <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                  <div class="flex items-center gap-2">
+                    <AppIcon icon="solar:medal-star-bold-duotone" class="text-sm text-primary" />
                     <div>
-                      <h5 class="fw-bold mb-0 text-body-emphasis">
-                        2. Categorías Habilitadas del Equipo <span class="fs-6 fw-normal text-secondary">(Plantilla y Carnets por Categoría)</span>
+                      <h5 class="font-bold mb-0 text-text-primary">
+                        2. Categorías Habilitadas del Equipo <span class="text-lg font-normal text-text-secondary">(Plantilla y Carnets por Categoría)</span>
                       </h5>
-                      <small class="text-secondary">
+                      <small class="text-text-secondary">
                         Expande cada categoría en la que participa <strong>{{ playerRegHeaderTeam.name }}</strong> para agregar o configurar el array de jugadores.
                       </small>
                     </div>
                   </div>
                 </div>
 
-                <div class="table-responsive">
-                  <table class="table table-hover table-sm align-middle mb-0 app-table app-table-framed">
-                    <thead class="table-primary fs-2">
+                <div class="overflow-x-auto">
+                  <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 text-xs mb-0 w-full border-collapse text-left text-sm app-table-framed">
+                    <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                       <tr>
-                        <th style="width: 70px;" class="text-center fw-semibold">#</th>
-                        <th style="min-width: 240px;" class="fw-semibold">Categoría Permitida</th>
-                        <th style="min-width: 140px;" class="text-center fw-semibold">Género</th>
-                        <th style="min-width: 160px;" class="text-center fw-semibold">Cupo Máx. Jugadores</th>
-                        <th style="min-width: 220px;" class="fw-semibold">Clasificaciones Reglamentarias</th>
-                        <th style="min-width: 170px;" class="text-center fw-semibold">Plantilla de Jugadores</th>
+                        <th style="width: 70px;" class="text-center font-semibold">#</th>
+                        <th style="min-width: 240px;" class="font-semibold">Categoría Permitida</th>
+                        <th style="min-width: 140px;" class="text-center font-semibold">Género</th>
+                        <th style="min-width: 160px;" class="text-center font-semibold">Cupo Máx. Jugadores</th>
+                        <th style="min-width: 220px;" class="font-semibold">Clasificaciones Reglamentarias</th>
+                        <th style="min-width: 170px;" class="text-center font-semibold">Plantilla de Jugadores</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2988,30 +2405,30 @@
                         <!-- Fila Maestra: Categoría del Equipo -->
                         <tr>
                           <td class="text-center">
-                            <div class="d-flex align-items-center justify-content-center gap-2">
-                              <span class="fw-bold font-monospace text-secondary fs-3">{{ catIdx + 1 }}</span>
+                            <div class="flex items-center justify-center gap-2">
+                              <span class="font-bold font-mono text-text-secondary text-sm">{{ catIdx + 1 }}</span>
                               <button
                                 type="button"
-                                class="btn btn-sm btn-link p-0 text-decoration-none d-inline-flex align-items-center justify-content-center text-body-emphasis"
+                                class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs text-primary hover:underline bg-transparent px-2 p-0 no-underline text-text-primary"
                                 @click="togglePlayerRegCategoryRow(catIdx)"
                                 :title="isPlayerRegCategoryExpanded(catIdx) ? 'Colapsar plantilla de la categoría' : 'Expandir plantilla de la categoría'"
                               >
-                                <iconify-icon
+                                <AppIcon
                                   :icon="isPlayerRegCategoryExpanded(catIdx) ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'"
-                                  class="fs-5 fw-bold"
-                                ></iconify-icon>
+                                  class="text-base font-bold"
+                                 />
                               </button>
                             </div>
                           </td>
 
                           <td>
-                            <div class="d-flex align-items-center gap-2">
-                              <div class="p-2 rounded-2 bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px;">
-                                <iconify-icon icon="solar:cup-bold" class="fs-4"></iconify-icon>
+                            <div class="flex items-center gap-2">
+                              <div class="p-2 rounded-2 bg-primary/10 text-primary flex items-center justify-center shrink-0" style="width: 36px; height: 36px;">
+                                <AppIcon icon="solar:cup-bold" class="text-base" />
                               </div>
                               <div>
-                                <span class="fw-bold text-body-emphasis d-block">{{ cat.categoryName }}</span>
-                                <span v-if="cat.categoryAcronyms" class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-1.5 py-0 fs-1">
+                                <span class="font-bold text-text-primary block">{{ cat.categoryName }}</span>
+                                <span v-if="cat.categoryAcronyms" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono px-1.5 py-0">
                                   {{ cat.categoryAcronyms }}
                                 </span>
                               </div>
@@ -3020,42 +2437,42 @@
 
                           <td class="text-center">
                             <span
-                              class="badge font-monospace px-2 py-1"
-                              :class="cat.gender === 'FEMALE' ? 'bg-danger-subtle text-danger border border-danger-subtle' : cat.gender === 'MIXED' ? 'bg-warning-subtle text-warning border border-warning-subtle' : 'bg-info-subtle text-info border border-info-subtle'"
+                              class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium font-mono py-1"
+                              :class="cat.gender === 'FEMALE' ? 'bg-danger/10 text-danger border border-danger/30' : cat.gender === 'MIXED' ? 'bg-warning/15 text-warning border border-warning/30' : 'bg-primary/10 text-primary border border-primary/30'"
                             >
                               {{ cat.gender === 'FEMALE' ? 'Mujeres (Femenino)' : cat.gender === 'MIXED' ? 'Mixto' : 'Varones (Masculino)' }}
                             </span>
                           </td>
 
                           <td class="text-center">
-                            <span class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+                            <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono py-1">
                               👥 {{ getValidPlayersCountInCat(cat) }} / {{ cat.maxPlayers || 25 }} jug.
                             </span>
                           </td>
 
                           <td>
-                            <div v-if="cat.allowedClassifications && cat.allowedClassifications.length > 0" class="d-flex flex-wrap gap-1">
+                            <div v-if="cat.allowedClassifications && cat.allowedClassifications.length > 0" class="flex flex-wrap gap-1">
                               <span
                                 v-for="cl in cat.allowedClassifications"
                                 :key="cl.playerClassificationId"
-                                class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-0.5 fs-1"
+                                class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono"
                               >
                                 {{ cl.description }}: {{ getClassificationUsedCount(cat, cl.playerClassificationId) }}/{{ cl.maxPlayers }}
                               </span>
                             </div>
-                            <span v-else class="text-muted small">Libre (Hasta {{ cat.maxPlayers || 25 }} cupos)</span>
+                            <span v-else class="text-text-secondary text-xs">Libre (Hasta {{ cat.maxPlayers || 25 }} cupos)</span>
                           </td>
 
                           <td class="text-center">
                             <button
                               type="button"
-                              class="btn btn-sm px-3 py-1 d-inline-flex align-items-center gap-1 border"
-                              :class="cat.players.length > 0 ? 'bg-primary-subtle text-primary border-primary-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'"
+                              class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs px-3 py-1 gap-1 border border-border-subtle"
+                              :class="cat.players.length > 0 ? 'bg-primary/10 text-primary border-primary/30' : 'bg-app text-secondary border-secondary-subtle'"
                               @click="togglePlayerRegCategoryRow(catIdx)"
                             >
-                              <iconify-icon icon="solar:users-group-two-rounded-bold-duotone" class="fs-6"></iconify-icon>
-                              <span class="small fw-semibold">{{ getValidPlayersCountInCat(cat) }} Jugador(es)</span>
-                              <iconify-icon :icon="isPlayerRegCategoryExpanded(catIdx) ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'" class="fs-6 ms-1"></iconify-icon>
+                              <AppIcon icon="solar:users-group-two-rounded-bold-duotone" class="text-lg" />
+                              <span class="text-xs font-semibold">{{ getValidPlayersCountInCat(cat) }} Jugador(es)</span>
+                              <AppIcon :icon="isPlayerRegCategoryExpanded(catIdx) ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'" class="text-lg ml-1" />
                             </button>
                           </td>
                         </tr>
@@ -3063,74 +2480,74 @@
                         <!-- NIVEL 3: SUB-TARJETA EXPANDIBLE CON EL ARRAY DE JUGADORES DE ESTA CATEGORÍA -->
                         <tr v-if="isPlayerRegCategoryExpanded(catIdx)" class="bg-transparent">
                           <td colspan="6" class="p-3 bg-transparent">
-                            <div class="card rounded-4 border border-primary-subtle bg-body p-3 shadow-xs">
-                              <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                                <div class="d-flex align-items-center gap-2">
-                                  <iconify-icon icon="solar:card-2-bold-duotone" class="fs-4 text-primary"></iconify-icon>
-                                  <span class="fw-bold text-body-emphasis fs-6">
+                            <div class="rounded-xl border border-border-subtle bg-surface border-primary/30 p-3 shadow-xs">
+                              <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                                <div class="flex items-center gap-2">
+                                  <AppIcon icon="solar:card-2-bold-duotone" class="text-base text-primary" />
+                                  <span class="font-bold text-text-primary text-lg">
                                     Plantilla de Jugadores · {{ playerRegHeaderTeam.name }} ({{ cat.categoryName }})
                                   </span>
-                                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 fs-1 fw-semibold">
+                                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 rounded-full px-2.5 py-1 font-semibold">
                                     {{ getValidPlayersCountInCat(cat) }} / {{ cat.maxPlayers || 25 }} inscritos
                                   </span>
                                 </div>
 
                                 <button
                                   type="button"
-                                  class="btn btn-sm btn-link text-secondary p-0 text-decoration-none d-flex align-items-center"
+                                  class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs text-primary hover:underline bg-transparent px-2 text-text-secondary p-0 no-underline flex"
                                   @click="togglePlayerRegCategoryRow(catIdx)"
                                   title="Colapsar Plantilla"
                                 >
-                                  <iconify-icon icon="solar:alt-arrow-up-linear" class="fs-4 fw-bold"></iconify-icon>
+                                  <AppIcon icon="solar:alt-arrow-up-linear" class="text-base font-bold" />
                                 </button>
                               </div>
 
                               <!-- Sub-Tabla del Array de Jugadores de la Categoría -->
-                              <div class="table-responsive">
-                                <table class="table table-sm table-hover align-middle mb-0 app-table app-table-framed">
-                                  <thead class="table-primary fs-2">
+                              <div class="overflow-x-auto">
+                                <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 text-xs mb-0 w-full border-collapse text-left text-sm app-table-framed">
+                                  <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                                     <tr>
-                                      <th style="width: 55px;" class="text-center fw-semibold">N°</th>
-                                      <th style="min-width: 260px; width: 28%;" class="fw-semibold">Jugador / Futbolista *</th>
-                                      <th style="min-width: 140px; width: 12%;" class="fw-semibold">Código de Carnet</th>
-                                      <th style="min-width: 190px; width: 17%;" class="fw-semibold">Clasificación *</th>
-                                      <th style="min-width: 200px; width: 17%;" class="fw-semibold">Demarcación / Posición</th>
-                                      <th style="min-width: 110px; width: 11%;" class="text-center fw-semibold">Dorsal # *</th>
-                                      <th style="min-width: 100px; width: 9%;" class="text-center fw-semibold">Capitán</th>
-                                      <th style="width: 80px;" class="text-center fw-semibold">Acciones</th>
+                                      <th style="width: 55px;" class="text-center font-semibold">N°</th>
+                                      <th style="min-width: 260px; width: 28%;" class="font-semibold">Jugador / Futbolista *</th>
+                                      <th style="min-width: 140px; width: 12%;" class="font-semibold">Código de Carnet</th>
+                                      <th style="min-width: 190px; width: 17%;" class="font-semibold">Clasificación *</th>
+                                      <th style="min-width: 200px; width: 17%;" class="font-semibold">Demarcación / Posición</th>
+                                      <th style="min-width: 110px; width: 11%;" class="text-center font-semibold">Dorsal # *</th>
+                                      <th style="min-width: 100px; width: 9%;" class="text-center font-semibold">Capitán</th>
+                                      <th style="width: 80px;" class="text-center font-semibold">Acciones</th>
                                     </tr>
                                   </thead>
                                   <tbody>
                                     <tr v-if="cat.players.length === 0">
-                                      <td colspan="8" class="text-center py-5 text-muted">
-                                        <iconify-icon icon="solar:box-minimalistic-bold-duotone" class="d-block mx-auto mb-2 text-secondary opacity-50" style="font-size: 3.2rem;"></iconify-icon>
-                                        <div class="fw-bold text-body-emphasis fs-5">Sin jugadores</div>
-                                        <div class="small text-secondary mt-1">Aún no se han agregado jugadores en la categoría <strong>{{ cat.categoryName }}</strong></div>
+                                      <td colspan="8" class="text-center py-10 text-text-secondary">
+                                        <AppIcon icon="solar:box-minimalistic-bold-duotone" class="block mx-auto mb-2 text-text-secondary opacity-50" style="font-size: 3.2rem;" />
+                                        <div class="font-bold text-text-primary text-base">Sin jugadores</div>
+                                        <div class="text-xs text-text-secondary mt-1">Aún no se han agregado jugadores en la categoría <strong>{{ cat.categoryName }}</strong></div>
                                       </td>
                                     </tr>
                                     <tr v-for="(pl, pIdx) in cat.players" :key="pl._uid || pIdx">
-                                      <td class="text-center fw-bold font-monospace text-secondary fs-2">
+                                      <td class="text-center font-bold font-mono text-text-secondary text-xs">
                                         {{ (catIdx + 1) + '.' + (pIdx + 1) }}
                                       </td>
 
-                                      <!-- Jugador (AppSelect2 directo en el array) -->
+                                      <!-- Jugador (SearchableSelect directo en el array) -->
                                       <td>
-                                        <div class="d-flex align-items-center gap-2">
+                                        <div class="flex items-center gap-2">
                                           <img
                                             v-if="pl.photo"
                                             :src="pl.photo"
-                                            class="rounded-circle shadow-xs border border-info-subtle flex-shrink-0"
+                                            class="rounded-full shadow-xs border border-border-subtle border-info-subtle shrink-0"
                                             style="width: 30px; height: 30px; object-fit: cover;"
                                           />
                                           <div
                                             v-else
-                                            class="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center flex-shrink-0"
+                                            class="rounded-full bg-app text-text-secondary flex items-center justify-center shrink-0"
                                             style="width: 30px; height: 30px;"
                                           >
-                                            <iconify-icon icon="solar:user-bold-duotone" class="fs-5 text-info"></iconify-icon>
+                                            <AppIcon icon="solar:user-bold-duotone" class="text-base text-primary" />
                                           </div>
-                                          <div class="flex-grow-1">
-                                            <AppSelect2
+                                          <div class="flex-1">
+                                            <SearchableSelect
                                               v-model="pl.playerId"
                                               :options="getAvailablePlayersOptionsForCategoryRow(cat, pl.playerId)"
                                               direction="down"
@@ -3147,7 +2564,7 @@
                                         <input
                                           type="text"
                                           :value="pl.carnetCode"
-                                          class="form-control form-control-sm font-monospace bg-body-secondary text-secondary cursor-not-allowed"
+                                          class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono bg-body-secondary text-text-secondary cursor-not-allowed"
                                           placeholder="Automático (Ficha)"
                                           readonly
                                           disabled
@@ -3159,7 +2576,7 @@
                                       <td>
                                         <select
                                           v-model="pl.playerClassificationId"
-                                          class="form-select form-select-sm"
+                                          class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none"
                                         >
                                           <option value="">-- Seleccionar --</option>
                                           <option
@@ -3175,7 +2592,7 @@
 
                                       <!-- Demarcación / Posición en campo (por defecto la del jugador) -->
                                       <td>
-                                        <select v-model="pl.demarcationId" class="form-select form-select-sm">
+                                        <select v-model="pl.demarcationId" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none">
                                           <option value="">-- Seleccionar --</option>
                                           <option v-for="dem in demarcationsList" :key="dem.id" :value="dem.id">
                                             {{ dem.name }}{{ dem.zone ? ' (' + dem.zone + ')' : '' }}
@@ -3188,7 +2605,7 @@
                                         <input
                                           type="number"
                                           v-model.number="pl.jerseyNumber"
-                                          class="form-control form-control-sm text-center font-monospace fw-bold"
+                                          class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none text-center font-mono font-bold"
                                           min="1"
                                           max="999"
                                           placeholder="Ej. 10"
@@ -3197,9 +2614,9 @@
 
                                       <!-- Capitán -->
                                       <td class="text-center">
-                                        <div class="form-check form-switch d-inline-flex align-items-center justify-content-center mb-0">
+                                        <div class="flex items-center gap-2 form-switch inline-flex justify-center mb-0">
                                           <input
-                                            class="form-check-input cursor-pointer"
+                                            class="h-4 w-4 rounded border-border-subtle text-primary cursor-pointer"
                                             type="checkbox"
                                             v-model="pl.isCaptain"
                                             @change="onPlayerRowCaptainChange(cat, pl)"
@@ -3210,25 +2627,25 @@
 
                                       <!-- Acciones: Ver Carnet QR + Quitar Fila -->
                                       <td class="text-center">
-                                        <div class="d-inline-flex align-items-center gap-1">
+                                        <div class="inline-flex items-center gap-1">
                                           <button
                                             v-if="pl.playerId"
                                             type="button"
-                                            class="btn btn-sm btn-outline-info d-inline-flex align-items-center justify-content-center rounded-2 p-1"
+                                            class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app rounded-2 p-1"
                                             style="width: 28px; height: 28px;"
                                             @click="openCarnetFromPlayerRow(cat, pl)"
                                             title="Ver Carnet Deportivo (QR)"
                                           >
-                                            <iconify-icon icon="solar:card-2-bold-duotone" class="fs-6"></iconify-icon>
+                                            <AppIcon icon="solar:card-2-bold-duotone" class="text-lg" />
                                           </button>
                                           <button
                                             type="button"
-                                            class="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center rounded-2 p-1"
+                                            class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-danger/30 bg-surface text-danger hover:bg-danger/10 rounded-2 p-1"
                                             style="width: 28px; height: 28px;"
                                             @click="removePlayerRowFromCategory(cat, pIdx)"
                                             title="Quitar fila"
                                           >
-                                            <iconify-icon icon="solar:trash-bin-trash-bold" class="fs-6"></iconify-icon>
+                                            <AppIcon icon="solar:trash-bin-trash-bold" class="text-lg" />
                                           </button>
                                         </div>
                                       </td>
@@ -3238,17 +2655,17 @@
                               </div>
 
                               <!-- Pie de la tabla con botón "+ Agregar fila" -->
-                              <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3">
+                              <div class="flex items-center justify-between flex-wrap gap-2 mt-3">
                                 <button
                                   type="button"
-                                  class="btn btn-sm btn-outline-primary px-3 py-1.5 d-inline-flex align-items-center gap-1 fw-semibold shadow-xs"
+                                  class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app px-3 py-1.5 gap-1 font-semibold shadow-xs"
                                   :disabled="cat.players.length >= (cat.maxPlayers || 25)"
                                   @click="addEmptyPlayerRowToCategory(cat)"
                                 >
-                                  <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+                                  <AppIcon icon="solar:add-circle-line-duotone" class="text-base" />
                                   <span>+ Agregar fila</span>
                                 </button>
-                                <small v-if="cat.players.length >= (cat.maxPlayers || 25)" class="text-warning fw-semibold">
+                                <small v-if="cat.players.length >= (cat.maxPlayers || 25)" class="text-warning font-semibold">
                                   Cupo máximo alcanzado ({{ cat.maxPlayers || 25 }} jugadores).
                                 </small>
                               </div>
@@ -3264,19 +2681,19 @@
 
             <div
               v-if="activeTab !== 'schedules' && activeTab !== 'teamRegistrations' && activeTab !== 'playerRegistrations' && activeTab !== 'playerTransfers' && (activeTab !== 'players' || isEditing || globalPlayerSearched)"
-              class="row g-4"
+              class="grid grid-cols-1 md:grid-cols-12 gap-4"
             >
-              <div v-for="field in formFields" :key="field.key" :class="field.colClass || 'col-md-6'">
-                <label class="form-label text-secondary small fw-semibold">
+              <div v-for="field in formFields" :key="field.key" :class="field.colClass || 'md:col-span-6'">
+                <label class="block text-xs font-semibold text-text-secondary mb-1.5">
                   {{ field.label }}
-                  <span v-if="isFieldCalculated(field)" class="badge bg-secondary-subtle text-secondary ms-1 fw-normal font-monospace" style="font-size: 0.68rem;">(Calculado)</span>
-                  <span v-else-if="isFieldLockedByGlobal(field)" class="badge bg-secondary-subtle text-secondary ms-1 fw-normal font-monospace" style="font-size: 0.68rem;">Bloqueado</span>
+                  <span v-if="isFieldCalculated(field)" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary ml-1 font-normal font-mono" style="font-size: 0.68rem;">(Calculado)</span>
+                  <span v-else-if="isFieldLockedByGlobal(field)" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary ml-1 font-normal font-mono" style="font-size: 0.68rem;">Bloqueado</span>
                 </label>
                 <input
                   v-if="field.type === 'text' || field.type === 'number' || field.type === 'date'"
                   :type="getFieldType(field)"
                   v-model="formData[field.key]"
-                  class="form-control"
+                  class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                   :class="{ 'bg-body-secondary text-secondary cursor-not-allowed': isFieldDisabled(field) || isFieldReadonly(field) }"
                   :placeholder="field.placeholder || ''"
                   :readonly="isFieldReadonly(field)"
@@ -3293,22 +2710,21 @@
                 />
                 <!-- Alerta reactiva de cálculo de edad para Jugadores -->
                 <div v-if="activeTab === 'players' && field.key === 'birthDate' && computedPlayerAge" class="mt-2">
-                  <div class="alert alert-info py-2 px-3 d-flex align-items-center gap-2 mb-0 border-0 bg-info-subtle text-info-emphasis rounded-3">
-                    <iconify-icon icon="solar:cake-bold-duotone" class="fs-4 text-info"></iconify-icon>
-                    <span class="small">
+                  <div class="rounded-lg border px-4 py-3 text-xs border-primary/30 bg-primary/10 text-text-primary py-2 px-3 flex items-center gap-2 mb-0 border-0 text-info-emphasis">
+                    <AppIcon icon="solar:cake-bold-duotone" class="text-base text-primary" />
+                    <span class="text-xs">
                       Edad calculada: <strong>{{ computedPlayerAge.years }} años</strong> (en meses: <strong>{{ computedPlayerAge.months }} meses</strong> acumulados)
                     </span>
                   </div>
                 </div>
                 <!-- Selector de Color con Hexadecimal y Vista Previa Interactiva -->
-                <div v-else-if="field.type === 'color'" class="input-group">
-                  <span class="input-group-text p-1 bg-body-tertiary">
+                <div v-else-if="field.type === 'color'" class="flex items-center gap-2">
+                  <span class="input-group-text p-1 bg-app">
                     <input
                       type="color"
                       :value="isValidHex(formData[field.key]) ? formData[field.key] : '#1E40AF'"
                       @input="(e: any) => formData[field.key] = e.target.value.toUpperCase()"
-                      class="form-control form-control-color border-0 p-0 cursor-pointer"
-                      style="width: 34px; height: 32px; border-radius: 6px;"
+                      class="h-8 w-8.5 rounded-md border border-border-subtle bg-input p-0 cursor-pointer focus:border-primary focus:outline-none"
                       :title="'Elegir paleta para ' + field.label"
                       :disabled="isFieldDisabled(field)"
                     />
@@ -3316,7 +2732,7 @@
                   <input
                     type="text"
                     v-model="formData[field.key]"
-                    class="form-control font-monospace text-uppercase"
+                    class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono uppercase"
                     :class="{ 'bg-body-secondary text-secondary cursor-not-allowed': isFieldDisabled(field) || isFieldReadonly(field) }"
                     :placeholder="field.placeholder || '#000000'"
                     maxlength="7"
@@ -3329,24 +2745,24 @@
                     :style="{
                       backgroundColor: isValidHex(formData[field.key]) ? formData[field.key] : 'transparent',
                       color: getContrastColor(formData[field.key]),
-                      borderColor: 'var(--bs-border-color)'
+                      borderColor: 'var(--border-subtle)'
                     }"
                     title="Muestra del color seleccionado"
                   >
-                    <iconify-icon icon="solar:paint-roller-bold" class="fs-5"></iconify-icon>
+                    <AppIcon icon="solar:paint-roller-bold" class="text-base" />
                   </span>
                 </div>
                 <textarea
                   v-else-if="field.type === 'textarea'"
                   v-model="formData[field.key]"
-                  class="form-control"
+                  class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                   :class="{ 'bg-body-secondary text-secondary cursor-not-allowed': isFieldDisabled(field) || isFieldReadonly(field) }"
                   rows="3"
                   :placeholder="field.placeholder || ''"
                   :readonly="isFieldReadonly(field)"
                   :disabled="isFieldDisabled(field)"
                 ></textarea>
-                <AppSelect2
+                <SearchableSelect
                   v-else-if="field.type === 'select'"
                   v-model="formData[field.key]"
                   :options="field.options || []"
@@ -3354,15 +2770,15 @@
                   :disabled="isFieldDisabled(field)"
                   search-placeholder="Buscar..."
                 />
-                <div v-else-if="field.type === 'boolean'" class="form-check form-switch mt-2">
+                <div v-else-if="field.type === 'boolean'" class="flex items-center gap-2 form-switch mt-2">
                   <input
-                    class="form-check-input"
+                    class="h-4 w-4 rounded border-border-subtle text-primary cursor-pointer"
                     type="checkbox"
                     v-model="formData[field.key]"
                     :id="'field_' + field.key"
                     :disabled="isFieldDisabled(field)"
                   />
-                  <label class="form-check-label text-body-emphasis fw-semibold small ms-2" :for="'field_' + field.key">
+                  <label class="text-sm text-text-primary cursor-pointer font-semibold text-xs ml-2" :for="'field_' + field.key">
                     {{ formData[field.key] ? 'Habilitado / Activo' : 'Deshabilitado / Inactivo' }}
                   </label>
                 </div>
@@ -3373,9 +2789,9 @@
 
             <!-- Estado para Equipos: editable al modificar -->
             <div v-if="activeTab === 'teams' && isEditing" class="mt-3">
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" v-model="formData.isActive" id="team_is_active_edit" />
-                <label class="form-check-label text-body-emphasis fw-semibold small ms-2" for="team_is_active_edit">
+              <div class="flex items-center gap-2 form-switch">
+                <input class="h-4 w-4 rounded border-border-subtle text-primary cursor-pointer" type="checkbox" v-model="formData.isActive" id="team_is_active_edit" />
+                <label class="text-sm text-text-primary cursor-pointer font-semibold text-xs ml-2" for="team_is_active_edit">
                   {{ formData.isActive !== false ? 'Equipo Activo (Habilitado para disputar partidos)' : 'Equipo Inactivo (Deshabilitado)' }}
                 </label>
               </div>
@@ -3383,9 +2799,9 @@
 
             <!-- Estado para Jugadores: editable al modificar -->
             <div v-if="activeTab === 'players' && isEditing" class="mt-3">
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" v-model="formData.isActive" id="player_is_active_edit" />
-                <label class="form-check-label text-body-emphasis fw-semibold small ms-2" for="player_is_active_edit">
+              <div class="flex items-center gap-2 form-switch">
+                <input class="h-4 w-4 rounded border-border-subtle text-primary cursor-pointer" type="checkbox" v-model="formData.isActive" id="player_is_active_edit" />
+                <label class="text-sm text-text-primary cursor-pointer font-semibold text-xs ml-2" for="player_is_active_edit">
                   {{ formData.isActive !== false ? 'Jugador Activo (Habilitado para disputar partidos)' : 'Jugador Inactivo (Deshabilitado)' }}
                 </label>
               </div>
@@ -3393,9 +2809,9 @@
 
             <!-- Estado para Clasificación de Futbolistas: editable solo al modificar -->
             <div v-if="activeTab === 'playerClassifications' && isEditing" class="mt-3">
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" v-model="formData.isActive" id="pc_is_active_edit" />
-                <label class="form-check-label text-body-emphasis fw-semibold small ms-2" for="pc_is_active_edit">
+              <div class="flex items-center gap-2 form-switch">
+                <input class="h-4 w-4 rounded border-border-subtle text-primary cursor-pointer" type="checkbox" v-model="formData.isActive" id="pc_is_active_edit" />
+                <label class="text-sm text-text-primary cursor-pointer font-semibold text-xs ml-2" for="pc_is_active_edit">
                   {{ formData.isActive ? 'Clasificación Habilitada / Activa' : 'Clasificación Deshabilitada / Inactiva' }}
                 </label>
               </div>
@@ -3406,31 +2822,31 @@
             <!-- ======================================================== -->
             <!-- SECCIÓN: MAPA INTERACTIVO Y UBICACIÓN PARA ESCENARIOS     -->
             <!-- ======================================================== -->
-            <div v-if="activeTab === 'scenaries'" class="card p-3 mt-4 border rounded-3 bg-body-tertiary">
-              <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-2">
-                  <iconify-icon icon="solar:map-point-wave-bold-duotone" class="fs-4 text-primary"></iconify-icon>
+            <div v-if="activeTab === 'scenaries'" class="rounded-xl border border-border-subtle bg-surface p-3 mt-4 rounded-lg bg-app">
+              <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                <div class="flex items-center gap-2">
+                  <AppIcon icon="solar:map-point-wave-bold-duotone" class="text-base text-primary" />
                   <div>
-                    <h6 class="fw-bold mb-0 text-body-emphasis">Ubicación en el Mapa (Calles y Puntos Cardinales)</h6>
-                    <small class="text-muted">Haz clic en el mapa o busca un sector para fijar las calles y puntos cardinales oficiales de la cancha.</small>
+                    <h6 class="font-bold mb-0 text-text-primary">Ubicación en el Mapa (Calles y Puntos Cardinales)</h6>
+                    <small class="text-text-secondary">Haz clic en el mapa o busca un sector para fijar las calles y puntos cardinales oficiales de la cancha.</small>
                   </div>
                 </div>
               </div>
 
               <!-- Buscador en el mapa -->
-              <div class="input-group mb-3">
-                <span class="input-group-text bg-body border-secondary-subtle">
-                  <iconify-icon icon="solar:magnifer-linear"></iconify-icon>
+              <div class="flex items-center gap-2 mb-3">
+                <span class="input-group-text bg-surface border-border-subtle">
+                  <AppIcon icon="solar:magnifer-linear" />
                 </span>
                 <input
                   type="text"
                   v-model="mapSearchQuery"
-                  class="form-control"
+                  class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                   placeholder="Buscar calle, barrio o sector en el mapa (ej. San José de Cangahua)..."
                   @keyup.enter="searchLocationOnMap"
                 />
-                <button type="button" class="btn btn-primary px-4 fw-semibold d-flex align-items-center gap-1" @click="searchLocationOnMap">
-                  <iconify-icon icon="solar:map-point-search-bold"></iconify-icon>
+                <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 px-4 font-semibold flex gap-1" @click="searchLocationOnMap">
+                  <AppIcon icon="solar:map-point-search-bold" />
                   <span>Buscar en Mapa</span>
                 </button>
               </div>
@@ -3438,71 +2854,71 @@
               <!-- Contenedor del Mapa Leaflet -->
               <div
                 id="scenary-map-container"
-                class="border rounded-3 overflow-hidden shadow-sm position-relative mb-3"
+                class="border border-border-subtle rounded-lg overflow-hidden shadow-sm relative mb-3"
                 style="height: 340px; background: var(--bg-surface-alt); min-height: 300px; z-index: 1;"
               ></div>
 
               <!-- Campos derivados del mapa (Calles y Puntos Cardinales) -->
-              <div class="row g-3">
-                <div class="col-md-6">
-                  <label class="form-label text-secondary small fw-semibold">
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3">
+                <div class="md:col-span-6">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5">
                     Calles / Dirección del Escenario <span class="text-danger">*</span>
                   </label>
-                  <div class="input-group">
-                    <span class="input-group-text"><iconify-icon icon="solar:streets-map-point-bold-duotone"></iconify-icon></span>
+                  <div class="flex items-center gap-2">
+                    <span class="input-group-text"><AppIcon icon="solar:streets-map-point-bold-duotone" /></span>
                     <input
                       type="text"
                       v-model="formData.address"
-                      class="form-control"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                       placeholder="Ej. Calle Simón Bolívar y Pichincha"
                       required
                     />
                   </div>
                 </div>
 
-                <div class="col-md-6">
-                  <label class="form-label text-secondary small fw-semibold">
+                <div class="md:col-span-6">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5">
                     Puntos Cardinales <span class="text-danger">*</span>
                   </label>
-                  <div class="input-group">
-                    <span class="input-group-text"><iconify-icon icon="solar:compass-bold-duotone" class="text-primary"></iconify-icon></span>
+                  <div class="flex items-center gap-2">
+                    <span class="input-group-text"><AppIcon icon="solar:compass-bold-duotone" class="text-primary" /></span>
                     <input
                       type="text"
                       v-model="formData.cardinalPoints"
-                      class="form-control font-monospace"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono"
                       placeholder="Ej. 0° 03' 24&quot; S, 78° 12' 45&quot; O"
                       required
                     />
                   </div>
                 </div>
 
-                <div class="col-md-4">
-                  <label class="form-label text-secondary small fw-semibold">Latitud</label>
-                  <input type="text" v-model="formData.latitude" class="form-control form-control-sm font-monospace" placeholder="-0.057045" readonly />
+                <div class="md:col-span-4">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5">Latitud</label>
+                  <input type="text" v-model="formData.latitude" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono" placeholder="-0.057045" readonly />
                 </div>
 
-                <div class="col-md-4">
-                  <label class="form-label text-secondary small fw-semibold">Longitud</label>
-                  <input type="text" v-model="formData.longitude" class="form-control form-control-sm font-monospace" placeholder="-78.209045" readonly />
+                <div class="md:col-span-4">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5">Longitud</label>
+                  <input type="text" v-model="formData.longitude" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono" placeholder="-78.209045" readonly />
                 </div>
 
-                <div class="col-md-4 d-flex align-items-end">
+                <div class="md:col-span-4 flex items-end">
                   <a
                     v-if="formData.googleMapsUrl"
                     :href="formData.googleMapsUrl"
                     target="_blank"
-                    class="btn btn-outline-info btn-sm w-100 d-inline-flex align-items-center justify-content-center gap-1"
+                    class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app h-8 px-2.5 text-xs w-full gap-1"
                   >
-                    <iconify-icon icon="solar:map-arrow-up-bold" class="fs-5"></iconify-icon>
+                    <AppIcon icon="solar:map-arrow-up-bold" class="text-base" />
                     <span>Ver en Google Maps</span>
                   </a>
                 </div>
 
                 <!-- Si está editando, mostramos el switch de estado por si se requiere inactivar -->
-                <div v-if="isEditing" class="col-12 mt-2">
-                  <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" v-model="formData.isActive" id="scenary_is_active_edit" />
-                    <label class="form-check-label text-body-emphasis fw-semibold small ms-2" for="scenary_is_active_edit">
+                <div v-if="isEditing" class="col-span-12 mt-2">
+                  <div class="flex items-center gap-2 form-switch">
+                    <input class="h-4 w-4 rounded border-border-subtle text-primary cursor-pointer" type="checkbox" v-model="formData.isActive" id="scenary_is_active_edit" />
+                    <label class="text-sm text-text-primary cursor-pointer font-semibold text-xs ml-2" for="scenary_is_active_edit">
                       {{ formData.isActive ? 'Cancha Habilitada / Activa' : 'Cancha Deshabilitada / Inactiva' }}
                     </label>
                   </div>
@@ -3515,61 +2931,61 @@
             <!-- ======================================================== -->
             <!-- SECCIÓN: MODALIDAD DE IDENTIFICACIÓN DE JUGADORES       -->
             <!-- ======================================================== -->
-            <div v-if="activeTab === 'categoryEditions'" class="card p-3 mt-4 rounded-4 border border-secondary-subtle bg-dark-subtle">
-              <div class="d-flex align-items-center gap-2 mb-3">
-                <iconify-icon icon="solar:user-id-bold-duotone" class="fs-4 text-primary"></iconify-icon>
+            <div v-if="activeTab === 'categoryEditions'" class="rounded-xl border border-border-subtle bg-surface p-3 mt-4 bg-app">
+              <div class="flex items-center gap-2 mb-3">
+                <AppIcon icon="solar:user-id-bold-duotone" class="text-base text-primary" />
                 <div>
-                  <h6 class="fw-bold mb-0 text-body-emphasis">Modalidad de Identificación de Jugadores en el Torneo</h6>
-                  <small class="text-secondary">Define si en este campeonato los jugadores se configurarán y registrarán por su número de camiseta (dorsal) o mediante su código único secuencial de jugador.</small>
+                  <h6 class="font-bold mb-0 text-text-primary">Modalidad de Identificación de Jugadores en el Torneo</h6>
+                  <small class="text-text-secondary">Define si en este campeonato los jugadores se configurarán y registrarán por su número de camiseta (dorsal) o mediante su código único secuencial de jugador.</small>
                 </div>
               </div>
-              <div class="row g-3">
-                <div class="col-md-6">
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3">
+                <div class="md:col-span-6">
                   <div
-                    class="card p-3 border rounded-3 cursor-pointer h-100 transition-all shadow-sm"
-                    :class="!formData.identifyByPlayerCode ? 'border-primary bg-primary-subtle bg-opacity-25' : 'border-secondary-subtle bg-body'"
+                    class="rounded-xl border border-border-subtle bg-surface p-3 rounded-lg cursor-pointer h-full transition-all shadow-sm"
+                    :class="!formData.identifyByPlayerCode ? 'border-primary bg-primary/10 bg-opacity-25' : 'border-secondary-subtle bg-body'"
                     @click="formData.identifyByPlayerCode = false"
                   >
-                    <div class="form-check d-flex align-items-start gap-2">
+                    <div class="flex items-center gap-2 items-start">
                       <input
-                        class="form-check-input mt-1 cursor-pointer"
+                        class="h-4 w-4 rounded border-border-subtle text-primary cursor-pointer mt-1"
                         type="radio"
                         name="identifyMode"
                         id="identifyByJersey"
                         :checked="!formData.identifyByPlayerCode"
                         @change="formData.identifyByPlayerCode = false"
                       />
-                      <label class="form-check-label cursor-pointer" for="identifyByJersey">
-                        <span class="fw-bold d-block text-body-emphasis mb-1">
+                      <label class="text-sm text-text-primary cursor-pointer" for="identifyByJersey">
+                        <span class="font-bold block text-text-primary mb-1">
                           🎽 Por Número de Jugador (Dorsal de Camiseta)
                         </span>
-                        <small class="text-secondary d-block">
+                        <small class="text-text-secondary block">
                           Los jugadores juegan y se identifican en cada partido con el número asignado a su camiseta (del 1 al 99).
                         </small>
                       </label>
                     </div>
                   </div>
                 </div>
-                <div class="col-md-6">
+                <div class="md:col-span-6">
                   <div
-                    class="card p-3 border rounded-3 cursor-pointer h-100 transition-all shadow-sm"
-                    :class="formData.identifyByPlayerCode ? 'border-primary bg-primary-subtle bg-opacity-25' : 'border-secondary-subtle bg-body'"
+                    class="rounded-xl border border-border-subtle bg-surface p-3 rounded-lg cursor-pointer h-full transition-all shadow-sm"
+                    :class="formData.identifyByPlayerCode ? 'border-primary bg-primary/10 bg-opacity-25' : 'border-secondary-subtle bg-body'"
                     @click="formData.identifyByPlayerCode = true"
                   >
-                    <div class="form-check d-flex align-items-start gap-2">
+                    <div class="flex items-center gap-2 items-start">
                       <input
-                        class="form-check-input mt-1 cursor-pointer"
+                        class="h-4 w-4 rounded border-border-subtle text-primary cursor-pointer mt-1"
                         type="radio"
                         name="identifyMode"
                         id="identifyByCode"
                         :checked="formData.identifyByPlayerCode === true"
                         @change="formData.identifyByPlayerCode = true"
                       />
-                      <label class="form-check-label cursor-pointer" for="identifyByCode">
-                        <span class="fw-bold d-block text-body-emphasis mb-1">
+                      <label class="text-sm text-text-primary cursor-pointer" for="identifyByCode">
+                        <span class="font-bold block text-text-primary mb-1">
                           🏷️ Por Código Único de Jugador (Secuencial)
                         </span>
-                        <small class="text-secondary d-block">
+                        <small class="text-text-secondary block">
                           Los jugadores se identifican mediante el código secuencial asignado por la liga (ej. JUG-00001), independientemente del número en su camiseta.
                         </small>
                       </label>
@@ -3584,57 +3000,57 @@
             <!-- ======================================================== -->
             <!-- SECCIÓN MAESTRO-DETALLE: CATEGORÍAS DE LA EDICIÓN        -->
             <!-- ======================================================== -->
-            <div v-if="activeTab === 'categoryEditions'" class="card p-3 mt-4 rounded-4 border border-secondary-subtle bg-dark-subtle shadow-sm">
-              <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-2">
-                  <iconify-icon icon="solar:medal-star-bold-duotone" class="fs-3 text-primary"></iconify-icon>
+            <div v-if="activeTab === 'categoryEditions'" class="rounded-xl border border-border-subtle bg-surface p-3 mt-4 bg-app shadow-sm">
+              <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                <div class="flex items-center gap-2">
+                  <AppIcon icon="solar:medal-star-bold-duotone" class="text-sm text-primary" />
                   <div>
-                    <h5 class="fw-bold mb-0 text-body-emphasis">Detalle <span class="fs-6 fw-normal text-secondary">(Detalle de Categorías del Torneo)</span></h5>
-                    <small class="text-secondary">Agrega las categorías que competirán en esta edición, con sus costos, tiempos, cupos y clasificaciones.</small>
+                    <h5 class="font-bold mb-0 text-text-primary">Detalle <span class="text-lg font-normal text-text-secondary">(Detalle de Categorías del Torneo)</span></h5>
+                    <small class="text-text-secondary">Agrega las categorías que competirán en esta edición, con sus costos, tiempos, cupos y clasificaciones.</small>
                   </div>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 fw-semibold rounded-pill">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 px-3 py-2 font-semibold rounded-full">
                     {{ editionCategoriesDetail.length }} Categoría(s) Agregada(s)
                   </span>
                   <button
                     type="button"
-                    class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 px-3 py-1 fw-semibold shadow-sm"
+                    class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs bg-primary text-white hover:opacity-90 gap-1 px-3 py-1 font-semibold shadow-sm"
                     @click="addCategoryToEditionDetail"
                   >
-                    <iconify-icon icon="solar:add-circle-line-duotone" class="fs-5"></iconify-icon>
+                    <AppIcon icon="solar:add-circle-line-duotone" class="text-base" />
                     <span>+ Agregar</span>
                   </button>
                 </div>
               </div>
 
               <!-- Tabla Maestro-Detalle con cabecera oficial table-primary -->
-              <div class="table-responsive border border-secondary-subtle rounded-3 bg-body shadow-sm">
-                <table class="table table-hover table-sm align-middle mb-0 app-table">
-                  <thead class="table-primary fs-2">
+              <div class="overflow-x-auto border border-border-subtle rounded-lg bg-surface shadow-sm">
+                <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 text-xs mb-0 w-full border-collapse text-left text-sm">
+                  <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                     <tr>
-                      <th style="width: 70px;" class="text-center fw-semibold">#</th>
-                      <th style="min-width: 220px; width: 24%;" class="fw-semibold">Categoría *</th>
-                      <th style="min-width: 100px; width: 9%;" class="text-end fw-semibold">Inscripción ($)</th>
-                      <th style="min-width: 100px; width: 9%;" class="text-end fw-semibold">Garantía ($)</th>
-                      <th style="min-width: 70px; width: 7%;" class="text-center fw-semibold">Máx. Jug. *</th>
-                      <th style="min-width: 150px; width: 17%;" class="text-center fw-semibold">Tiempos (Dur./Desc./Esp.)</th>
-                      <th style="min-width: 110px; width: 12%;" class="text-center fw-semibold">Clasificaciones</th>
-                      <th style="min-width: 110px; width: 12%;" class="text-center fw-semibold">Etapas / Fases</th>
-                      <th style="width: 85px;" class="text-center fw-semibold">Acciones</th>
+                      <th style="width: 70px;" class="text-center font-semibold">#</th>
+                      <th style="min-width: 220px; width: 24%;" class="font-semibold">Categoría *</th>
+                      <th style="min-width: 100px; width: 9%;" class="text-right font-semibold">Inscripción ($)</th>
+                      <th style="min-width: 100px; width: 9%;" class="text-right font-semibold">Garantía ($)</th>
+                      <th style="min-width: 70px; width: 7%;" class="text-center font-semibold">Máx. Jug. *</th>
+                      <th style="min-width: 150px; width: 17%;" class="text-center font-semibold">Tiempos (Dur./Desc./Esp.)</th>
+                      <th style="min-width: 110px; width: 12%;" class="text-center font-semibold">Clasificaciones</th>
+                      <th style="min-width: 110px; width: 12%;" class="text-center font-semibold">Etapas / Fases</th>
+                      <th style="width: 85px;" class="text-center font-semibold">Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-if="editionCategoriesDetail.length === 0">
-                      <td colspan="9" class="text-center py-5 text-muted">
-                        <iconify-icon icon="solar:info-circle-line-duotone" class="fs-2 d-block mb-2 text-secondary"></iconify-icon>
+                      <td colspan="9" class="text-center py-10 text-text-secondary">
+                        <AppIcon icon="solar:info-circle-line-duotone" class="text-xs block mb-2 text-text-secondary" />
                         Aún no se han agregado categorías al detalle de esta edición de torneo.<br/>
                         <button
                           type="button"
-                          class="btn btn-sm btn-outline-primary px-3 py-1 mt-2 fw-semibold"
+                          class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app px-3 py-1 mt-2 font-semibold"
                           @click="addCategoryToEditionDetail"
                         >
-                          <iconify-icon icon="solar:add-circle-bold" class="fs-5 me-1"></iconify-icon>
+                          <AppIcon icon="solar:add-circle-bold" class="text-base mr-1" />
                           <span>Agregar Primera Categoría</span>
                         </button>
                       </td>
@@ -3644,32 +3060,32 @@
                       <tr>
                         <!-- Columna # con número y chevron de expansión -->
                         <td class="text-center">
-                          <div class="d-flex align-items-center justify-content-center gap-2">
-                            <span class="fw-bold font-monospace text-secondary fs-3">{{ idx + 1 }}</span>
+                          <div class="flex items-center justify-center gap-2">
+                            <span class="font-bold font-mono text-text-secondary text-sm">{{ idx + 1 }}</span>
                             <button
                               type="button"
-                              class="btn btn-sm btn-link p-0 text-decoration-none d-inline-flex align-items-center justify-content-center text-body-emphasis"
+                              class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs text-primary hover:underline bg-transparent px-2 p-0 no-underline text-text-primary"
                               @click="toggleCategoryRow(idx)"
                               :title="isCategoryRowExpanded(idx) ? 'Colapsar detalles de categoría' : 'Expandir etapas y fases'"
                             >
-                              <iconify-icon
+                              <AppIcon
                                 :icon="isCategoryRowExpanded(idx) ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'"
-                                class="fs-5 fw-bold"
-                              ></iconify-icon>
+                                class="text-base font-bold"
+                               />
                             </button>
                           </div>
                         </td>
 
                         <!-- Columna Categoría -->
                         <td>
-                          <div class="d-flex align-items-start gap-2">
-                            <div class="p-2 rounded-2 bg-primary-subtle text-primary d-flex align-items-center justify-content-center mt-1 flex-shrink-0" style="width: 36px; height: 36px;">
-                              <iconify-icon icon="solar:cup-bold" class="fs-4"></iconify-icon>
+                          <div class="flex items-start gap-2">
+                            <div class="p-2 rounded-2 bg-primary/10 text-primary flex items-center justify-center mt-1 shrink-0" style="width: 36px; height: 36px;">
+                              <AppIcon icon="solar:cup-bold" class="text-base" />
                             </div>
-                            <div class="flex-grow-1" style="min-width: 180px;">
+                            <div class="flex-1" style="min-width: 180px;">
                               <select
                                 v-model="item.categoryId"
-                                class="form-select form-select-sm fw-semibold"
+                                class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none font-semibold"
                                 @change="onCategoryChangeInRow(item)"
                                 required
                               >
@@ -3678,11 +3094,11 @@
                                   {{ cat.name }} {{ cat.acronyms ? '[' + cat.acronyms + ']' : '' }} ({{ cat.gender === 'MALE' ? 'Varones' : cat.gender === 'FEMALE' ? 'Mujeres' : 'Mixto' }})
                                 </option>
                               </select>
-                              <div v-if="item.categoryId" class="mt-1 d-flex align-items-center gap-1 flex-wrap">
-                                <span v-if="getCategoryAcronymsById(item.categoryId)" class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-1 py-0 fs-1">
+                              <div v-if="item.categoryId" class="mt-1 flex items-center gap-1 flex-wrap">
+                                <span v-if="getCategoryAcronymsById(item.categoryId)" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono px-1 py-0">
                                   Siglas: {{ getCategoryAcronymsById(item.categoryId) }}
                                 </span>
-                                <span class="badge bg-secondary-subtle text-body border border-secondary-subtle px-1 py-0 fs-1">
+                                <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-primary border border-border-subtle px-1 py-0">
                                   {{ getCategoryGenderById(item.categoryId) }}
                                 </span>
                               </div>
@@ -3692,14 +3108,14 @@
 
                         <!-- Inscripción ($) -->
                         <td>
-                          <div class="input-group input-group-sm" style="min-width: 90px;">
+                          <div class="flex items-center gap-2 input-group-sm" style="min-width: 90px;">
                             <span class="input-group-text px-1">$</span>
                             <input
                               type="number"
                               step="0.01"
                               min="0"
                               v-model.number="item.registrationFee"
-                              class="form-control form-control-sm text-end font-monospace px-1"
+                              class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none text-right font-mono px-1"
                               placeholder="0.00"
                             />
                           </div>
@@ -3707,14 +3123,14 @@
 
                         <!-- Garantía ($) -->
                         <td>
-                          <div class="input-group input-group-sm" style="min-width: 90px;">
+                          <div class="flex items-center gap-2 input-group-sm" style="min-width: 90px;">
                             <span class="input-group-text px-1">$</span>
                             <input
                               type="number"
                               step="0.01"
                               min="0"
                               v-model.number="item.guaranteeFee"
-                              class="form-control form-control-sm text-end font-monospace px-1"
+                              class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none text-right font-mono px-1"
                               placeholder="0.00"
                             />
                           </div>
@@ -3727,7 +3143,7 @@
                               type="number"
                               min="1"
                               v-model.number="item.maxPlayers"
-                              class="form-control form-control-sm font-monospace text-center px-1"
+                              class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono text-center px-1"
                               placeholder="25"
                               required
                             />
@@ -3736,89 +3152,89 @@
 
                         <!-- Tiempos (Duración / Descanso / Espera) -->
                         <td>
-                          <div class="d-flex align-items-center justify-content-center gap-1" style="min-width: 140px;">
-                            <div class="input-group input-group-sm" title="Duración del partido en minutos">
+                          <div class="flex items-center justify-center gap-1" style="min-width: 140px;">
+                            <div class="flex items-center gap-2 input-group-sm" title="Duración del partido en minutos">
                               <input
                                 type="number"
                                 min="10"
                                 max="120"
                                 step="5"
                                 v-model.number="item.matchDurationMinutes"
-                                class="form-control form-control-sm font-monospace text-center px-1"
+                                class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono text-center px-1"
                                 placeholder="60"
                                 required
                               />
-                              <span class="input-group-text px-1 text-muted fs-1">m</span>
+                              <span class="input-group-text px-1 text-text-secondary text-xs">m</span>
                             </div>
-                            <div class="input-group input-group-sm" title="Descanso o entretiempo (minutos)">
+                            <div class="flex items-center gap-2 input-group-sm" title="Descanso o entretiempo (minutos)">
                               <input
                                 type="number"
                                 min="0"
                                 max="45"
                                 step="5"
                                 v-model.number="item.breakDurationMinutes"
-                                class="form-control form-control-sm font-monospace text-center px-1"
+                                class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono text-center px-1"
                                 placeholder="10"
                               />
-                              <span class="input-group-text px-1 text-muted fs-1">m</span>
+                              <span class="input-group-text px-1 text-text-secondary text-xs">m</span>
                             </div>
-                            <div class="input-group input-group-sm" title="Tiempo de espera para el siguiente partido (minutos)">
+                            <div class="flex items-center gap-2 input-group-sm" title="Tiempo de espera para el siguiente partido (minutos)">
                               <input
                                 type="number"
                                 min="0"
                                 max="60"
                                 step="5"
                                 v-model.number="item.waitBetweenMatchesMinutes"
-                                class="form-control form-control-sm font-monospace text-center px-1"
+                                class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono text-center px-1"
                                 placeholder="10"
                               />
-                              <span class="input-group-text px-1 text-muted fs-1">m</span>
+                              <span class="input-group-text px-1 text-text-secondary text-xs">m</span>
                             </div>
                           </div>
                         </td>
 
                         <!-- Clasificaciones -->
                         <td class="text-center">
-                          <div class="d-flex flex-column align-items-center justify-content-center gap-1" style="min-width: 120px;">
-                            <div class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0">
+                          <div class="flex flex-col items-center justify-center gap-1" style="min-width: 120px;">
+                            <div class="flex items-center gap-2 form-switch inline-flex gap-1 mb-0">
                               <input
-                                class="form-check-input cursor-pointer"
+                                class="h-4 w-4 rounded border-border-subtle text-primary cursor-pointer"
                                 type="checkbox"
                                 v-model="item.useClassifications"
                                 :id="'use_class_' + (item._uid || idx)"
                                 title="Activar o desactivar manejo de clasificaciones en esta categoría"
                               />
                               <label
-                                class="form-check-label small fw-semibold cursor-pointer"
+                                class="text-sm text-text-primary cursor-pointer text-xs font-semibold"
                                 :class="item.useClassifications ? 'text-primary' : 'text-secondary'"
                                 :for="'use_class_' + (item._uid || idx)"
                               >
                                 {{ item.useClassifications ? 'Sí' : 'No' }}
                               </label>
                             </div>
-                            <div v-if="item.useClassifications" class="d-flex align-items-center justify-content-center gap-1">
+                            <div v-if="item.useClassifications" class="flex items-center justify-center gap-1">
                               <span
                                 v-if="item.classifications && item.classifications.length"
-                                class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1"
+                                class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono py-1"
                                 title="Total jugadores asignados / cupo máximo"
                               >
                                 {{ getSumClassifications(item) }}/{{ item.maxPlayers || 25 }}
                               </span>
                               <span
                                 v-else
-                                class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1"
+                                class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono py-1"
                                 title="Sin clasificaciones asignadas aún"
                               >
                                 0/{{ item.maxPlayers || 25 }}
                               </span>
                               <button
                                 type="button"
-                                class="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center rounded-2 p-1"
+                                class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app rounded-2 p-1"
                                 style="width: 28px; height: 28px;"
                                 @click="openCategoryClassificationsModal(item, idx)"
                                 title="Configurar Clasificaciones y Cupos"
                               >
-                                <iconify-icon icon="solar:user-check-bold" class="fs-6"></iconify-icon>
+                                <AppIcon icon="solar:user-check-bold" class="text-lg" />
                               </button>
                             </div>
                           </div>
@@ -3826,42 +3242,42 @@
 
                         <!-- Etapas / Fases -->
                         <td class="text-center">
-                          <div class="d-flex align-items-center justify-content-center gap-1" style="min-width: 110px;">
+                          <div class="flex items-center justify-center gap-1" style="min-width: 110px;">
                             <button
                               type="button"
-                              class="btn btn-sm px-2 py-1 d-inline-flex align-items-center gap-1 border"
-                              :class="item.stages && item.stages.length ? 'bg-info-subtle text-info border-info-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'"
+                              class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs px-2 py-1 gap-1 border border-border-subtle"
+                              :class="item.stages && item.stages.length ? 'bg-primary/10 text-primary border-primary/30' : 'bg-app text-secondary border-secondary-subtle'"
                               @click="toggleCategoryRow(idx)"
                               title="Ver/Ocultar Etapas y Fases"
                             >
-                              <iconify-icon icon="solar:diagram-up-bold" class="fs-6"></iconify-icon>
-                              <span class="small fw-semibold">{{ item.stages && item.stages.length ? (item.stages.length + ' Etapa(s)') : '0 Etapas' }}</span>
-                              <iconify-icon :icon="isCategoryRowExpanded(idx) ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'" class="fs-6 ms-1"></iconify-icon>
+                              <AppIcon icon="solar:diagram-up-bold" class="text-lg" />
+                              <span class="text-xs font-semibold">{{ item.stages && item.stages.length ? (item.stages.length + ' Etapa(s)') : '0 Etapas' }}</span>
+                              <AppIcon :icon="isCategoryRowExpanded(idx) ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'" class="text-lg ml-1" />
                             </button>
                           </div>
                         </td>
 
                         <!-- Acciones Maestras: Botón azul editar (si maneja clasificaciones) + Botón rojo eliminar -->
                         <td class="text-center">
-                          <div class="d-flex align-items-center justify-content-center gap-1">
+                          <div class="flex items-center justify-center gap-1">
                             <button
                               v-if="item.useClassifications"
                               type="button"
-                              class="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center rounded-2 p-1"
+                              class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app rounded-2 p-1"
                               style="width: 32px; height: 32px;"
                               @click="openCategoryClassificationsModal(item, idx)"
                               title="Configurar Clasificaciones y Cupos"
                             >
-                              <iconify-icon icon="solar:pen-bold" class="fs-5"></iconify-icon>
+                              <AppIcon icon="solar:pen-bold" class="text-base" />
                             </button>
                             <button
                               type="button"
-                              class="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center rounded-2 p-1"
+                              class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-danger/30 bg-surface text-danger hover:bg-danger/10 rounded-2 p-1"
                               style="width: 32px; height: 32px;"
                               @click="removeCategoryFromEditionDetail(idx)"
                               title="Eliminar Categoría"
                             >
-                              <iconify-icon icon="solar:trash-bin-trash-bold" class="fs-5"></iconify-icon>
+                              <AppIcon icon="solar:trash-bin-trash-bold" class="text-base" />
                             </button>
                           </div>
                         </td>
@@ -3870,52 +3286,52 @@
                       <!-- Sub-Tarjeta Anidada: Detalle de Etapas / Fases de la Categoría -->
                       <tr v-if="isCategoryRowExpanded(idx)" class="bg-transparent">
                         <td colspan="9" class="p-3 bg-transparent">
-                          <div class="card rounded-4 border border-primary-subtle bg-body p-3 shadow-xs">
+                          <div class="rounded-xl border border-border-subtle bg-surface border-primary/30 p-3 shadow-xs">
                             <!-- Encabezado de la sub-tarjeta -->
-                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                              <div class="d-flex align-items-center gap-2">
-                                <iconify-icon icon="solar:diagram-up-bold-duotone" class="fs-4 text-primary"></iconify-icon>
-                                <span class="fw-bold text-body-emphasis fs-6">Componentes de la Categoría (Etapas y Fases)</span>
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 fs-1 fw-semibold">
+                            <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                              <div class="flex items-center gap-2">
+                                <AppIcon icon="solar:diagram-up-bold-duotone" class="text-base text-primary" />
+                                <span class="font-bold text-text-primary text-lg">Componentes de la Categoría (Etapas y Fases)</span>
+                                <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 rounded-full px-2.5 py-1 font-semibold">
                                   {{ item.stages?.length || 0 }} registros
                                 </span>
                               </div>
-                              <div class="d-flex align-items-center gap-2">
+                              <div class="flex items-center gap-2">
                                 <button
                                   type="button"
-                                  class="btn btn-sm btn-link text-secondary p-0 text-decoration-none d-flex align-items-center"
+                                  class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs text-primary hover:underline bg-transparent px-2 text-text-secondary p-0 no-underline flex"
                                   @click="toggleCategoryRow(idx)"
                                   title="Colapsar Etapas"
                                 >
-                                  <iconify-icon icon="solar:alt-arrow-up-linear" class="fs-4 fw-bold"></iconify-icon>
+                                  <AppIcon icon="solar:alt-arrow-up-linear" class="text-base font-bold" />
                                 </button>
                               </div>
                             </div>
 
                             <!-- Sub-tabla anidada editable 100% en línea -->
-                            <div class="table-responsive rounded-3 border border-secondary-subtle bg-body shadow-xs">
-                              <table class="table table-sm table-hover align-middle mb-0 app-table">
-                                <thead class="table-primary fs-2">
+                            <div class="overflow-x-auto rounded-lg border border-border-subtle bg-surface shadow-xs">
+                              <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 text-xs mb-0 w-full border-collapse text-left text-sm">
+                                <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                                   <tr>
-                                    <th style="width: 50px;" class="text-center fw-semibold">#</th>
-                                    <th style="min-width: 180px; width: 22%;" class="fw-semibold">Nombre de la Etapa / Fase *</th>
-                                    <th style="min-width: 160px; width: 20%;" class="fw-semibold">Tipo de Competencia *</th>
-                                    <th style="min-width: 150px; width: 18%;" class="fw-semibold">Vueltas / Modalidad *</th>
-                                    <th style="min-width: 300px; width: 34%;" class="fw-semibold">Criterios de Desempate (Jerarquía en Línea)</th>
-                                    <th style="width: 60px;" class="text-center fw-semibold">Acción</th>
+                                    <th style="width: 50px;" class="text-center font-semibold">#</th>
+                                    <th style="min-width: 180px; width: 22%;" class="font-semibold">Nombre de la Etapa / Fase *</th>
+                                    <th style="min-width: 160px; width: 20%;" class="font-semibold">Tipo de Competencia *</th>
+                                    <th style="min-width: 150px; width: 18%;" class="font-semibold">Vueltas / Modalidad *</th>
+                                    <th style="min-width: 300px; width: 34%;" class="font-semibold">Criterios de Desempate (Jerarquía en Línea)</th>
+                                    <th style="width: 60px;" class="text-center font-semibold">Acción</th>
                                   </tr>
                                 </thead>
                                 <tbody>
                                   <tr v-if="!item.stages || item.stages.length === 0">
-                                    <td colspan="6" class="text-center py-4 text-muted">
-                                      <iconify-icon icon="solar:info-circle-line-duotone" class="fs-3 d-block mb-1 text-secondary"></iconify-icon>
+                                    <td colspan="6" class="text-center py-4 text-text-secondary">
+                                      <AppIcon icon="solar:info-circle-line-duotone" class="text-sm block mb-1 text-text-secondary" />
                                       No se han configurado etapas para esta categoría.<br/>
                                       <button
                                         type="button"
-                                        class="btn btn-sm btn-outline-primary px-3 py-1 mt-2 fw-semibold"
+                                        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app px-3 py-1 mt-2 font-semibold"
                                         @click="addStageToCategoryDirect(item)"
                                       >
-                                        <iconify-icon icon="solar:add-circle-bold" class="fs-5 me-1"></iconify-icon>
+                                        <AppIcon icon="solar:add-circle-bold" class="text-base mr-1" />
                                         <span>+ Agregar Primera Etapa en Línea</span>
                                       </button>
                                     </td>
@@ -3923,7 +3339,7 @@
                                   <template v-for="(stg, sIdx) in item.stages" :key="stg._uid || sIdx">
                                   <tr>
                                     <!-- # Numeración compuesta -->
-                                    <td class="text-center fw-bold font-monospace text-secondary fs-2">
+                                    <td class="text-center font-bold font-mono text-text-secondary text-xs">
                                       {{ (idx + 1) + '.' + (sIdx + 1) }}
                                     </td>
 
@@ -3933,11 +3349,11 @@
                                         <input
                                           type="text"
                                           v-model="stg.name"
-                                          class="form-control form-control-sm fw-semibold"
+                                          class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-semibold"
                                           placeholder="Ej. Primera Fase"
                                           required
                                         />
-                                        <small class="text-muted font-monospace d-block mt-1">Orden en fase: #{{ stg.stageOrder || (sIdx + 1) }}</small>
+                                        <small class="text-text-secondary font-mono block mt-1">Orden en fase: #{{ stg.stageOrder || (sIdx + 1) }}</small>
                                       </div>
                                     </td>
 
@@ -3945,7 +3361,7 @@
                                     <td>
                                       <select
                                         v-model="stg.competitionTypeId"
-                                        class="form-select form-select-sm"
+                                        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none"
                                         @change="onCompetitionTypeChangeInStage(stg)"
                                         required
                                       >
@@ -3960,7 +3376,7 @@
                                     <td>
                                       <select
                                         v-model="stg.competitionLapId"
-                                        class="form-select form-select-sm"
+                                        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none"
                                         @change="onCompetitionLapChangeInStage(stg)"
                                         required
                                       >
@@ -3975,14 +3391,14 @@
                                     <td>
                                       <button
                                         type="button"
-                                        class="btn btn-sm px-2 py-1 d-inline-flex align-items-center gap-1 border"
-                                        :class="stg.tieBreakerCriteria && stg.tieBreakerCriteria.length ? 'bg-info-subtle text-info border-info-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'"
+                                        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs px-2 py-1 gap-1 border border-border-subtle"
+                                        :class="stg.tieBreakerCriteria && stg.tieBreakerCriteria.length ? 'bg-primary/10 text-primary border-primary/30' : 'bg-app text-secondary border-secondary-subtle'"
                                         @click="toggleStageCriteria(stg, Number(idx), Number(sIdx))"
                                         title="Ver/Ocultar Criterios de Desempate"
                                       >
-                                        <span class="fs-6">⚖️</span>
-                                        <span class="small fw-semibold">{{ stg.tieBreakerCriteria && stg.tieBreakerCriteria.length ? (stg.tieBreakerCriteria.length + ' Criterio(s)') : '0 Criterios' }}</span>
-                                        <iconify-icon :icon="isStageCriteriaExpanded(stg, Number(idx), Number(sIdx)) ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'" class="fs-6 ms-1"></iconify-icon>
+                                        <span class="text-lg">⚖️</span>
+                                        <span class="text-xs font-semibold">{{ stg.tieBreakerCriteria && stg.tieBreakerCriteria.length ? (stg.tieBreakerCriteria.length + ' Criterio(s)') : '0 Criterios' }}</span>
+                                        <AppIcon :icon="isStageCriteriaExpanded(stg, Number(idx), Number(sIdx)) ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'" class="text-lg ml-1" />
                                       </button>
                                     </td>
 
@@ -3990,42 +3406,42 @@
                                     <td class="text-center">
                                       <button
                                         type="button"
-                                        class="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center rounded-2 p-1"
+                                        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-danger/30 bg-surface text-danger hover:bg-danger/10 rounded-2 p-1"
                                         style="width: 28px; height: 28px;"
                                         @click="removeCategoryStageDirect(item, sIdx)"
                                         title="Eliminar Etapa"
                                       >
-                                        <iconify-icon icon="solar:trash-bin-trash-bold" class="fs-6"></iconify-icon>
+                                        <AppIcon icon="solar:trash-bin-trash-bold" class="text-lg" />
                                       </button>
                                     </td>
                                   </tr>
                                   <!-- Sub-fila desplegable: Criterios de Desempate (Jerarquía en Línea) de la etapa -->
                                   <tr v-if="isStageCriteriaExpanded(stg, Number(idx), Number(sIdx))" class="bg-transparent">
                                     <td colspan="6" class="p-2 bg-transparent">
-                                      <div class="card rounded-4 border border-info-subtle bg-body p-3 shadow-xs">
-                                        <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
-                                          <div class="d-flex align-items-center gap-2 flex-wrap">
-                                            <span class="fs-5">⚖️</span>
-                                            <span class="fw-bold text-body-emphasis">Criterios de Desempate (Jerarquía en Línea)</span>
-                                            <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-2.5 py-1 fs-1 fw-semibold">
+                                      <div class="rounded-xl border border-border-subtle bg-surface border-info-subtle p-3 shadow-xs">
+                                        <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+                                          <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="text-base">⚖️</span>
+                                            <span class="font-bold text-text-primary">Criterios de Desempate (Jerarquía en Línea)</span>
+                                            <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle rounded-full px-2.5 py-1 font-semibold">
                                               {{ stg.tieBreakerCriteria?.length || 0 }} registros
                                             </span>
-                                            <span class="small text-secondary font-monospace">Etapa {{ (Number(idx) + 1) + '.' + (Number(sIdx) + 1) }}{{ stg.name ? ' · ' + stg.name : '' }}</span>
+                                            <span class="text-xs text-text-secondary font-mono">Etapa {{ (Number(idx) + 1) + '.' + (Number(sIdx) + 1) }}{{ stg.name ? ' · ' + stg.name : '' }}</span>
                                           </div>
                                           <button
                                             type="button"
-                                            class="btn btn-sm btn-link text-secondary p-0 text-decoration-none d-flex align-items-center"
+                                            class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs text-primary hover:underline bg-transparent px-2 text-text-secondary p-0 no-underline flex"
                                             @click="toggleStageCriteria(stg, Number(idx), Number(sIdx))"
                                             title="Colapsar Criterios"
                                           >
-                                            <iconify-icon icon="solar:alt-arrow-up-linear" class="fs-4 fw-bold"></iconify-icon>
+                                            <AppIcon icon="solar:alt-arrow-up-linear" class="text-base font-bold" />
                                           </button>
                                         </div>
 
                                         <!-- Selector para añadir criterios en el orden en que se aplicarán -->
-                                        <div class="d-flex align-items-center gap-2 mb-2" style="max-width: 460px;">
+                                        <div class="flex items-center gap-2 mb-2" style="max-width: 460px;">
                                           <select
-                                            class="form-select form-select-sm"
+                                            class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none"
                                             @change="addCriterionToStageDirect(stg, $event)"
                                           >
                                             <option value="" selected>
@@ -4043,17 +3459,17 @@
                                         </div>
 
                                         <!-- Lista ordenada de criterios jerárquicos (#1, #2, #3...) con botones subir/bajar -->
-                                        <div v-if="stg.tieBreakerCriteria && stg.tieBreakerCriteria.length" class="d-flex flex-column gap-1">
+                                        <div v-if="stg.tieBreakerCriteria && stg.tieBreakerCriteria.length" class="flex flex-col gap-1">
                                           <div
                                             v-for="(c, cIdx) in stg.tieBreakerCriteria"
                                             :key="c.criterionId || c.id || cIdx"
-                                            class="d-flex align-items-center justify-content-between gap-2 px-2 py-1 rounded-2 bg-dark-subtle border border-info-subtle"
+                                            class="flex items-center justify-between gap-2 px-2 py-1 rounded-2 bg-app border border-border-subtle border-info-subtle"
                                           >
-                                            <div class="d-flex align-items-center gap-2 overflow-hidden">
-                                              <div class="btn-group btn-group-sm flex-shrink-0" role="group">
+                                            <div class="flex items-center gap-2 overflow-hidden">
+                                              <div class="inline-flex items-center gap-1 inline-flex items-center gap-1 shrink-0" role="group">
                                                 <button
                                                   type="button"
-                                                  class="btn btn-sm btn-outline-secondary py-0 px-1"
+                                                  class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app py-0 px-1"
                                                   style="font-size: 0.68rem; line-height: 1.2;"
                                                   :disabled="Number(cIdx) === 0"
                                                   @click="moveStageCriterionUp(stg, Number(cIdx))"
@@ -4063,7 +3479,7 @@
                                                 </button>
                                                 <button
                                                   type="button"
-                                                  class="btn btn-sm btn-outline-secondary py-0 px-1"
+                                                  class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app py-0 px-1"
                                                   style="font-size: 0.68rem; line-height: 1.2;"
                                                   :disabled="Number(cIdx) === stg.tieBreakerCriteria.length - 1"
                                                   @click="moveStageCriterionDown(stg, Number(cIdx))"
@@ -4072,19 +3488,19 @@
                                                   ▼
                                                 </button>
                                               </div>
-                                              <span class="badge bg-primary text-white font-monospace py-0.5 px-1.5 fs-1 flex-shrink-0">
+                                              <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary text-white text-text-primary font-mono px-1.5 shrink-0">
                                                 {{ c.order || (Number(cIdx) + 1) }}°
                                               </span>
-                                              <span class="small fw-semibold text-truncate text-body-emphasis" :title="c.description">
+                                              <span class="text-xs font-semibold truncate text-text-primary" :title="c.description">
                                                 {{ c.description }}
                                               </span>
-                                              <span v-if="c.code" class="badge bg-secondary-subtle text-secondary font-monospace py-0 px-1 fs-1 flex-shrink-0">
+                                              <span v-if="c.code" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono py-0 px-1 shrink-0">
                                                 {{ c.code }}
                                               </span>
                                             </div>
                                             <button
                                               type="button"
-                                              class="btn btn-sm btn-link text-danger p-0 px-1 text-decoration-none flex-shrink-0"
+                                              class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs text-primary hover:underline bg-transparent px-2 text-danger p-0 px-1 no-underline shrink-0"
                                               @click="removeStageCriterion(stg, Number(cIdx))"
                                               title="Quitar criterio"
                                             >
@@ -4092,7 +3508,7 @@
                                             </button>
                                           </div>
                                         </div>
-                                        <div v-else class="text-secondary small fst-italic">
+                                        <div v-else class="text-text-secondary text-xs italic">
                                           Selecciona los criterios en el orden en que se aplicarán (1°, 2°, 3°...)
                                         </div>
                                       </div>
@@ -4107,10 +3523,10 @@
                             <div class="mt-2 pt-1">
                               <button
                                 type="button"
-                                class="btn btn-sm btn-link text-primary text-decoration-none fw-semibold d-inline-flex align-items-center gap-1 p-0"
+                                class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs text-primary hover:underline bg-transparent px-2 no-underline font-semibold gap-1 p-0"
                                 @click="addStageToCategoryDirect(item)"
                               >
-                                <iconify-icon icon="solar:add-circle-bold" class="fs-5"></iconify-icon>
+                                <AppIcon icon="solar:add-circle-bold" class="text-base" />
                                 <span>+ Agregar</span>
                               </button>
                             </div>
@@ -4126,54 +3542,54 @@
             <!-- ======================================================== -->
             <!-- SECCIÓN MAESTRO-DETALLE: ETAPAS DE LA PLANTILLA         -->
             <!-- ======================================================== -->
-            <div v-if="activeTab === 'stages'" class="card p-3 mt-4 border rounded-3 bg-body-tertiary">
-              <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-2">
-                  <iconify-icon icon="solar:diagram-up-bold-duotone" class="fs-4 text-primary"></iconify-icon>
+            <div v-if="activeTab === 'stages'" class="rounded-xl border border-border-subtle bg-surface p-3 mt-4 rounded-lg bg-app">
+              <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                <div class="flex items-center gap-2">
+                  <AppIcon icon="solar:diagram-up-bold-duotone" class="text-base text-primary" />
                   <div>
-                    <h6 class="fw-bold mb-0 text-body-emphasis">Detalle de Etapas y Fases de la Plantilla</h6>
-                    <small class="text-muted">Define las fases secuenciales que componen esta plantilla (orden, nombre, tipo de competencia, vueltas y desempate).</small>
+                    <h6 class="font-bold mb-0 text-text-primary">Detalle de Etapas y Fases de la Plantilla</h6>
+                    <small class="text-text-secondary">Define las fases secuenciales que componen esta plantilla (orden, nombre, tipo de competencia, vueltas y desempate).</small>
                   </div>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 fw-semibold">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 px-3 py-2 font-semibold">
                     {{ templateStagesDetail.length }} Etapa(s) en la Plantilla
                   </span>
                 </div>
               </div>
 
               <!-- Formulario interactivo para agregar etapa a la plantilla -->
-              <div class="card p-3 mb-3 border rounded-3 bg-body shadow-xs">
-                <h6 class="fw-bold mb-3 text-body-emphasis d-flex align-items-center gap-2">
-                  <iconify-icon icon="solar:add-circle-bold" class="fs-5 text-primary"></iconify-icon>
+              <div class="rounded-xl border border-border-subtle bg-surface p-3 mb-3 rounded-lg shadow-xs">
+                <h6 class="font-bold mb-3 text-text-primary flex items-center gap-2">
+                  <AppIcon icon="solar:add-circle-bold" class="text-base text-primary" />
                   <span>Agregar Nueva Etapa o Fase a la Plantilla</span>
                 </h6>
-                <div class="row g-3 align-items-end">
-                  <div class="col-md-2">
-                    <label class="form-label small fw-semibold text-secondary">Orden <span class="text-danger">*</span></label>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3 items-end">
+                  <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Orden <span class="text-danger">*</span></label>
                     <input
                       type="number"
                       v-model.number="formTemplateStage.stageOrder"
-                      class="form-control form-control-sm font-monospace text-center"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono text-center"
                       min="1"
                       placeholder="1"
                     />
                   </div>
 
-                  <div class="col-md-5">
-                    <label class="form-label small fw-semibold text-secondary">Nombre de la Etapa / Fase <span class="text-danger">*</span></label>
+                  <div class="md:col-span-5">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Nombre de la Etapa / Fase <span class="text-danger">*</span></label>
                     <input
                       type="text"
                       v-model="formTemplateStage.name"
-                      class="form-control form-control-sm"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                       placeholder="Ej. Primera Etapa - Clasificatoria"
                       @keyup.enter.prevent="addTemplateStageRecord"
                     />
                   </div>
 
-                  <div class="col-md-5">
-                    <label class="form-label small fw-semibold text-secondary">Tipo Principal de Competencia <span class="text-danger">*</span></label>
-                    <AppSelect2
+                  <div class="md:col-span-5">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Tipo Principal de Competencia <span class="text-danger">*</span></label>
+                    <SearchableSelect
                       v-model="formTemplateStage.competitionTypeId"
                       :options="competitionTypeOptions"
                       placeholder="Seleccionar tipo de competencia..."
@@ -4181,9 +3597,9 @@
                     />
                   </div>
 
-                  <div class="col-md-6">
-                    <label class="form-label small fw-semibold text-secondary">Vueltas / Modalidad <span class="text-danger">*</span></label>
-                    <AppSelect2
+                  <div class="md:col-span-6">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Vueltas / Modalidad <span class="text-danger">*</span></label>
+                    <SearchableSelect
                       v-model="formTemplateStage.competitionLapId"
                       :options="competitionLapOptions"
                       placeholder="Seleccionar modalidad de vueltas..."
@@ -4191,9 +3607,9 @@
                     />
                   </div>
 
-                  <div class="col-md-6">
-                    <label class="form-label small fw-semibold text-secondary">Criterio de Desempate</label>
-                    <AppSelect2
+                  <div class="md:col-span-6">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Criterio de Desempate</label>
+                    <SearchableSelect
                       v-model="formTemplateStage.tieBreakerCriterionId"
                       :options="tieBreakerCriteriaOptions"
                       placeholder="Seleccionar criterio (opcional)..."
@@ -4202,13 +3618,13 @@
                     />
                   </div>
 
-                  <div class="col-12 text-end mt-2">
+                  <div class="col-span-12 text-right mt-2">
                     <button
                       type="button"
-                      class="btn btn-primary btn-sm fw-semibold px-4 d-inline-flex align-items-center gap-1 shadow-sm"
+                      class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 h-8 px-2.5 text-xs font-semibold px-4 gap-1 shadow-sm"
                       @click="addTemplateStageRecord"
                     >
-                      <iconify-icon icon="solar:add-circle-bold" class="fs-5"></iconify-icon>
+                      <AppIcon icon="solar:add-circle-bold" class="text-base" />
                       <span>+ Agregar Etapa a la Plantilla</span>
                     </button>
                   </div>
@@ -4216,60 +3632,60 @@
               </div>
 
               <!-- Tabla de Etapas de la Plantilla -->
-              <div class="table-responsive border rounded-3 bg-body shadow-sm">
-                <table class="table table-hover table-sm align-middle mb-0 app-table">
-                  <thead class="table-primary fs-1 text-uppercase">
+              <div class="overflow-x-auto border border-border-subtle rounded-lg bg-surface shadow-sm">
+                <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 text-xs mb-0 w-full border-collapse text-left text-sm">
+                  <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                     <tr>
-                      <th class="ps-3 text-center" style="width: 75px;">Orden</th>
+                      <th class="pl-3 text-center" style="width: 75px;">Orden</th>
                       <th>Nombre de la Etapa / Fase</th>
                       <th>Tipo de Competencia</th>
                       <th>Vueltas / Modalidad</th>
                       <th>Criterio de Desempate</th>
-                      <th class="text-end pe-3" style="width: 60px;">Acción</th>
+                      <th class="text-right pe-3" style="width: 60px;">Acción</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-if="templateStagesDetail.length === 0">
-                      <td colspan="6" class="text-center py-4 text-muted">
-                        <iconify-icon icon="solar:info-circle-line-duotone" class="fs-2 text-secondary mb-1 d-block"></iconify-icon>
+                      <td colspan="6" class="text-center py-4 text-text-secondary">
+                        <AppIcon icon="solar:info-circle-line-duotone" class="text-xs text-text-secondary mb-1 block" />
                         Aún no se han agregado etapas a esta plantilla. Utiliza el formulario superior para añadir la primera fase.
                       </td>
                     </tr>
                     <tr v-for="(stg, sIdx) in templateStagesDetail" :key="stg._uid || sIdx">
-                      <td class="text-center ps-3">
-                        <span class="badge bg-secondary-subtle text-body font-monospace px-2 py-1 fs-2">
+                      <td class="text-center pl-3">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-primary font-mono py-1">
                           #{{ stg.stageOrder || (sIdx + 1) }}
                         </span>
                       </td>
                       <td>
-                        <span class="fw-bold text-body-emphasis">
+                        <span class="font-bold text-text-primary">
                           🏆 {{ stg.name }}
                         </span>
                       </td>
                       <td>
-                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 py-1">
                           {{ getCompetitionTypeDescById(stg.competitionTypeId) || 'Todos contra Todos' }}
                         </span>
                       </td>
                       <td>
-                        <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle py-1">
                           {{ getCompetitionLapDescById(stg.competitionLapId) || '1 Vuelta' }}
                         </span>
                       </td>
                       <td>
-                        <span v-if="stg.tieBreakerCriterionId" class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1">
+                        <span v-if="stg.tieBreakerCriterionId" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-warning/15 text-warning border border-border-subtle border-warning-subtle py-1">
                           ⚖️ {{ getTieBreakerCriterionDescById(stg.tieBreakerCriterionId) }}
                         </span>
-                        <span v-else class="text-muted small">Sin criterio</span>
+                        <span v-else class="text-text-secondary text-xs">Sin criterio</span>
                       </td>
-                      <td class="text-end pe-3">
+                      <td class="text-right pe-3">
                         <button
                           type="button"
-                          class="btn btn-link text-danger p-0 border-0"
+                          class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 text-primary hover:underline bg-transparent px-2 text-danger p-0 border-0"
                           title="Eliminar Etapa de la Plantilla"
                           @click="removeTemplateStageRecord(sIdx)"
                         >
-                          <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5"></iconify-icon>
+                          <AppIcon icon="solar:trash-bin-trash-line-duotone" class="text-base" />
                         </button>
                       </td>
                     </tr>
@@ -4282,10 +3698,10 @@
           </div>
 
           <!-- PIE DE ACCIONES DEL FORMULARIO ESTANDARIZADO -->
-          <div class="border-top border-secondary-subtle pt-3 mt-4 pb-2 px-2 d-flex align-items-center justify-content-end gap-3">
+          <div class="border-t border-border-subtle pt-3 mt-4 pb-2 px-2 flex items-center justify-end gap-3">
             <button
               type="button"
-              class="btn btn-outline-secondary px-4"
+              class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app px-4"
               style="height: 40px;"
               @click="closeForm"
             >
@@ -4294,24 +3710,24 @@
             <button
               v-if="activeTab === 'schedules'"
               type="button"
-              class="btn btn-primary px-4 fw-semibold d-flex align-items-center gap-2 shadow-sm"
+              class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 px-4 font-semibold flex shadow-sm"
               style="height: 40px;"
               :disabled="savingSchedule"
               @click="saveScheduleConfig"
             >
-              <span v-if="savingSchedule" class="spinner-grow spinner-grow-sm text-white" role="status" aria-hidden="true"></span>
-              <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
+              <span v-if="savingSchedule" class="inline-block h-3 w-3 animate-pulse rounded-full bg-current spinner-grow-sm text-text-primary" role="status" aria-hidden="true"></span>
+              <AppIcon v-else icon="solar:check-circle-line-duotone" class="text-base" />
               <span>{{ savingSchedule ? 'Guardando...' : 'Guardar Horarios' }}</span>
             </button>
             <button
               v-else
               type="submit"
-              class="btn btn-primary px-4 fw-semibold d-flex align-items-center gap-2 shadow-sm"
+              class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 px-4 font-semibold flex shadow-sm"
               style="height: 40px;"
               :disabled="saving"
             >
-              <span v-if="saving" class="spinner-grow spinner-grow-sm text-white" role="status" aria-hidden="true"></span>
-              <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
+              <span v-if="saving" class="inline-block h-3 w-3 animate-pulse rounded-full bg-current spinner-grow-sm text-text-primary" role="status" aria-hidden="true"></span>
+              <AppIcon v-else icon="solar:check-circle-line-duotone" class="text-base" />
               <span>{{ saving ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : (activeTab === 'playerTransfers' ? 'Generar Orden de Transferencia' : 'Registrar ' + activeTabLabel)) }}</span>
             </button>
           </div>
@@ -4322,78 +3738,78 @@
     <!-- ========================================== -->
     <!-- MODAL: GENERAR FIXTURE (solo los partidos de la etapa en proceso) -->
     <!-- ========================================== -->
-    <div v-if="showFixtureModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0, 0, 0, 0.7); z-index: 1055;">
-      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow app-modal">
-          <div class="modal-header bg-primary text-white app-modal-header">
-            <h5 class="modal-title fw-bold text-white d-flex align-items-center gap-2 app-modal-title">
-              <iconify-icon icon="solar:calendar-add-bold" class="fs-4"></iconify-icon>
+    <div v-if="showFixtureModal" class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4" tabindex="-1">
+      <div class="w-full max-w-4xl max-w-3xl my-auto max-h-[90vh] overflow-hidden">
+        <div class="w-full rounded-xl border border-border-subtle bg-surface shadow-xl overflow-hidden border-0 shadow-sm app-modal">
+          <div class="flex items-center justify-between border-b border-border-subtle px-6 py-4 bg-primary text-white text-text-primary app-modal-header">
+            <h5 class="text-base font-bold text-text-primary m-0 flex items-center gap-2 app-modal-title">
+              <AppIcon icon="solar:calendar-add-bold" class="text-base" />
               <span>Generar Fixture</span>
             </h5>
-            <button type="button" class="btn-close btn-close-white" @click="showFixtureModal = false"></button>
+            <button type="button" class="h-8 w-8 rounded-lg border border-border-subtle text-text-secondary hover:bg-app btn-close-white" @click="showFixtureModal = false"></button>
           </div>
           <form @submit.prevent="generateFixture">
-            <div class="modal-body p-4 app-modal-body">
+            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto p-4 app-modal-body">
               <div v-if="loadingFixtureOptions" class="text-center py-4">
-                <span class="spinner-border spinner-border-sm text-primary me-2" role="status"></span>
-                <span class="text-secondary small">Cargando los campeonatos iniciados...</span>
+                <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent h-3.5 w-3.5 text-primary mr-2" role="status"></span>
+                <span class="text-text-secondary text-xs">Cargando los campeonatos iniciados...</span>
               </div>
 
-              <div v-else-if="fixtureEditions.length === 0" class="alert alert-warning mb-0 d-flex align-items-start gap-2">
-                <iconify-icon icon="solar:danger-triangle-bold" class="fs-4 text-warning"></iconify-icon>
+              <div v-else-if="fixtureEditions.length === 0" class="rounded-lg border px-4 py-3 text-xs border-warning/30 bg-warning/10 text-warning mb-0 flex items-start gap-2">
+                <AppIcon icon="solar:danger-triangle-bold" class="text-base text-warning" />
                 <span>
                   No hay campeonatos iniciados. Inicia el campeonato de cada categoría desde <strong>Ediciones de Torneo → Acciones → Iniciar Campeonato</strong> y vuelve a generar el fixture.
                 </span>
               </div>
 
               <template v-else>
-                <label class="form-label fw-semibold small">
+                <label class="block text-xs font-semibold text-text-secondary mb-1.5">
                   Edición del Torneo <span class="text-danger">*</span>
-                  <span class="text-secondary fw-normal">(puedes seleccionar varias)</span>
+                  <span class="text-text-secondary font-normal">(puedes seleccionar varias)</span>
                 </label>
-                <div class="border rounded-3 p-2 mb-3">
-                  <div v-for="ed in fixtureEditions" :key="ed.id" class="form-check py-1">
-                    <input class="form-check-input" type="checkbox" :id="'fixture_ed_' + ed.id" :value="ed.id" v-model="selectedFixtureEditionIds" />
-                    <label class="form-check-label fw-medium" :for="'fixture_ed_' + ed.id">
+                <div class="border border-border-subtle rounded-lg p-2 mb-3">
+                  <div v-for="ed in fixtureEditions" :key="ed.id" class="flex items-center gap-2 py-1">
+                    <input class="h-4 w-4 rounded border-border-subtle text-primary cursor-pointer" type="checkbox" :id="'fixture_ed_' + ed.id" :value="ed.id" v-model="selectedFixtureEditionIds" />
+                    <label class="text-sm text-text-primary cursor-pointer font-medium" :for="'fixture_ed_' + ed.id">
                       {{ ed.name }}
-                      <span class="badge bg-info-subtle text-info border border-info-subtle ms-1">{{ ed.stages.length }} etapa(s) en proceso</span>
+                      <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle ml-1">{{ ed.stages.length }} etapa(s) en proceso</span>
                     </label>
                   </div>
                 </div>
 
                 <!-- Informativo: etapas en proceso y categorías de cada edición seleccionada -->
-                <div v-for="ed in selectedFixtureEditions" :key="'info_' + ed.id" class="card p-3 mb-3 rounded-4 border border-secondary-subtle">
-                  <h6 class="fw-bold mb-2 d-flex align-items-center gap-2">
-                    <iconify-icon icon="solar:cup-star-bold-duotone" class="fs-5 text-primary"></iconify-icon>
+                <div v-for="ed in selectedFixtureEditions" :key="'info_' + ed.id" class="rounded-xl border border-border-subtle bg-surface p-3 mb-3">
+                  <h6 class="font-bold mb-2 flex items-center gap-2">
+                    <AppIcon icon="solar:cup-star-bold-duotone" class="text-base text-primary" />
                     <span>{{ ed.name }}</span>
                   </h6>
-                  <div v-if="ed.stages.length === 0" class="text-secondary small">Esta edición no tiene etapas en proceso.</div>
-                  <div v-else class="table-responsive">
-                    <table class="table table-sm align-middle mb-0 app-table app-table-framed">
-                      <thead class="table-primary fs-2">
+                  <div v-if="ed.stages.length === 0" class="text-text-secondary text-xs">Esta edición no tiene etapas en proceso.</div>
+                  <div v-else class="overflow-x-auto">
+                    <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 text-xs mb-0 w-full border-collapse text-left text-sm app-table-framed">
+                      <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                         <tr>
-                          <th class="fw-semibold">Etapa en proceso</th>
-                          <th class="fw-semibold">Categoría</th>
-                          <th class="text-center fw-semibold">Equipos aprobados</th>
-                          <th class="text-center fw-semibold">Partidos</th>
-                          <th class="fw-semibold">Fixture</th>
+                          <th class="font-semibold">Etapa en proceso</th>
+                          <th class="font-semibold">Categoría</th>
+                          <th class="text-center font-semibold">Equipos aprobados</th>
+                          <th class="text-center font-semibold">Partidos</th>
+                          <th class="font-semibold">Fixture</th>
                         </tr>
                       </thead>
                       <tbody>
                         <tr v-for="st in ed.stages" :key="st.id">
                           <td>
-                            <span class="fw-semibold">{{ st.name }}</span>
-                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle ms-1">En proceso</span>
+                            <span class="font-semibold">{{ st.name }}</span>
+                            <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-warning/15 text-warning border border-border-subtle border-warning-subtle ml-1">En proceso</span>
                           </td>
                           <td>{{ st.categoryName || '-' }}</td>
-                          <td class="text-center font-monospace">
+                          <td class="text-center font-mono">
                             {{ st.teamsCount }}
-                            <small v-if="st.pendingTeamsCount > 0" class="text-warning d-block">{{ st.pendingTeamsCount }} pendiente(s)</small>
+                            <small v-if="st.pendingTeamsCount > 0" class="text-warning block">{{ st.pendingTeamsCount }} pendiente(s)</small>
                           </td>
-                          <td class="text-center font-monospace">{{ st.matchesCount }}</td>
+                          <td class="text-center font-mono">{{ st.matchesCount }}</td>
                           <td>
-                            <span v-if="st.canGenerate" class="badge bg-success-subtle text-success border border-success-subtle">Listo para generar</span>
-                            <small v-else class="text-secondary">{{ st.reason }}</small>
+                            <span v-if="st.canGenerate" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle">Listo para generar</span>
+                            <small v-else class="text-text-secondary">{{ st.reason }}</small>
                           </td>
                         </tr>
                       </tbody>
@@ -4402,22 +3818,22 @@
                 </div>
               </template>
 
-              <small class="text-secondary d-block mt-2">
+              <small class="text-text-secondary block mt-2">
                 El fixture solo genera los partidos de cada categoría; los días, horarios y canchas se programan después.
               </small>
             </div>
 
-            <div class="modal-footer bg-light app-modal-footer">
-              <button type="button" class="btn btn-outline-secondary px-4" @click="showFixtureModal = false">
+            <div class="flex items-center justify-end gap-3 border-t border-border-subtle px-6 py-4 bg-app app-modal-footer">
+              <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app px-4" @click="showFixtureModal = false">
                 Cancelar
               </button>
               <button
                 type="submit"
-                class="btn btn-primary px-4 fw-semibold d-flex align-items-center gap-2"
+                class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 px-4 font-semibold flex"
                 :disabled="generatingFixture || fixtureReadyStages === 0"
               >
-                <span v-if="generatingFixture" class="spinner-grow spinner-grow-sm text-white"></span>
-                <iconify-icon v-else icon="solar:check-circle-line-duotone" class="fs-4"></iconify-icon>
+                <span v-if="generatingFixture" class="inline-block h-3 w-3 animate-pulse rounded-full bg-current spinner-grow-sm text-text-primary"></span>
+                <AppIcon v-else icon="solar:check-circle-line-duotone" class="text-base" />
                 <span>{{ generatingFixture ? 'Generando Fixture...' : 'Generar Fixture' }}</span>
               </button>
             </div>
@@ -4429,78 +3845,78 @@
     <!-- ========================================== -->
     <!-- MODAL: DETALLE DE LA ORDEN DE PAGO         -->
     <!-- ========================================== -->
-    <div v-if="showPaymentOrderModal && selectedPaymentOrder" class="modal fade show d-block" tabindex="-1" style="background: rgba(0, 0, 0, 0.7); z-index: 1055;">
-      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow app-modal">
-          <div class="modal-header bg-primary text-white app-modal-header">
-            <h5 class="modal-title fw-bold text-white d-flex align-items-center gap-2 app-modal-title">
-              <iconify-icon icon="solar:wallet-money-bold-duotone" class="fs-4"></iconify-icon>
+    <div v-if="showPaymentOrderModal && selectedPaymentOrder" class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4" tabindex="-1">
+      <div class="w-full max-w-4xl max-w-3xl my-auto max-h-[90vh] overflow-hidden">
+        <div class="w-full rounded-xl border border-border-subtle bg-surface shadow-xl overflow-hidden border-0 shadow-sm app-modal">
+          <div class="flex items-center justify-between border-b border-border-subtle px-6 py-4 bg-primary text-white text-text-primary app-modal-header">
+            <h5 class="text-base font-bold text-text-primary m-0 flex items-center gap-2 app-modal-title">
+              <AppIcon icon="solar:wallet-money-bold-duotone" class="text-base" />
               <span>Orden de Pago ORD-{{ String(selectedPaymentOrder.id).padStart(6, '0') }}</span>
             </h5>
-            <button type="button" class="btn-close btn-close-white" @click="showPaymentOrderModal = false"></button>
+            <button type="button" class="h-8 w-8 rounded-lg border border-border-subtle text-text-secondary hover:bg-app btn-close-white" @click="showPaymentOrderModal = false"></button>
           </div>
 
-          <div class="modal-body p-4 app-modal-body">
-            <div class="row g-3 mb-4">
-              <div class="col-md-6">
-                <small class="text-secondary d-block">Equipo</small>
-                <span class="fw-semibold">{{ selectedPaymentOrder.teamName }}</span>
+          <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto p-4 app-modal-body">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3 mb-4">
+              <div class="md:col-span-6">
+                <small class="text-text-secondary block">Equipo</small>
+                <span class="font-semibold">{{ selectedPaymentOrder.teamName }}</span>
               </div>
-              <div class="col-md-6">
-                <small class="text-secondary d-block">Edición del Torneo</small>
-                <span class="fw-semibold">{{ selectedPaymentOrder.editionName }}</span>
+              <div class="md:col-span-6">
+                <small class="text-text-secondary block">Edición del Torneo</small>
+                <span class="font-semibold">{{ selectedPaymentOrder.editionName }}</span>
               </div>
-              <div class="col-md-4">
-                <small class="text-secondary d-block">Estado</small>
-                <span v-if="selectedPaymentOrder.status === 'PAID'" class="badge bg-success-subtle text-success border border-success-subtle">🟢 Pagada</span>
-                <span v-else-if="selectedPaymentOrder.status === 'CANCELLED'" class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">⛔ Anulada</span>
-                <span v-else class="badge bg-warning-subtle text-warning border border-warning-subtle">⏳ Pendiente de Pago</span>
+              <div class="md:col-span-4">
+                <small class="text-text-secondary block">Estado</small>
+                <span v-if="selectedPaymentOrder.status === 'PAID'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle">🟢 Pagada</span>
+                <span v-else-if="selectedPaymentOrder.status === 'CANCELLED'" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary border border-border-subtle">⛔ Anulada</span>
+                <span v-else class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-warning/15 text-warning border border-border-subtle border-warning-subtle">⏳ Pendiente de Pago</span>
               </div>
-              <div class="col-md-4">
-                <small class="text-secondary d-block">Fecha de la orden</small>
-                <span class="fw-semibold">{{ selectedPaymentOrder.createdAt ? new Date(selectedPaymentOrder.createdAt).toLocaleDateString() : '-' }}</span>
+              <div class="md:col-span-4">
+                <small class="text-text-secondary block">Fecha de la orden</small>
+                <span class="font-semibold">{{ selectedPaymentOrder.createdAt ? new Date(selectedPaymentOrder.createdAt).toLocaleDateString() : '-' }}</span>
               </div>
-              <div class="col-md-4">
-                <small class="text-secondary d-block">Valor total</small>
-                <span class="fw-bold font-monospace fs-5">${{ Number(selectedPaymentOrder.totalAmount || 0).toFixed(2) }}</span>
+              <div class="md:col-span-4">
+                <small class="text-text-secondary block">Valor total</small>
+                <span class="font-bold font-mono text-base">${{ Number(selectedPaymentOrder.totalAmount || 0).toFixed(2) }}</span>
               </div>
             </div>
 
-            <div class="table-responsive">
-              <table class="table table-sm align-middle mb-0 app-table app-table-framed">
-                <thead class="table-primary fs-2">
+            <div class="overflow-x-auto">
+              <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 text-xs mb-0 w-full border-collapse text-left text-sm app-table-framed">
+                <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                   <tr>
-                    <th class="fw-semibold">Categoría / Concepto</th>
-                    <th class="text-end fw-semibold" style="width: 140px;">Valor ($)</th>
+                    <th class="font-semibold">Categoría / Concepto</th>
+                    <th class="text-right font-semibold" style="width: 140px;">Valor ($)</th>
                   </tr>
                 </thead>
                 <tbody>
                   <template v-for="d in (selectedPaymentOrder.details || [])" :key="d.id">
                     <tr class="table-active">
-                      <td class="fw-semibold">⚽ {{ d.categoryName }}</td>
-                      <td class="text-end fw-semibold font-monospace">${{ Number(d.subtotal || 0).toFixed(2) }}</td>
+                      <td class="font-semibold">⚽ {{ d.categoryName }}</td>
+                      <td class="text-right font-semibold font-mono">${{ Number(d.subtotal || 0).toFixed(2) }}</td>
                     </tr>
                     <tr v-for="(c, cIdx) in (d.concepts || [])" :key="d.id + '_' + cIdx">
-                      <td class="ps-4 text-secondary">{{ c.description }}</td>
-                      <td class="text-end font-monospace">${{ Number(c.amount || 0).toFixed(2) }}</td>
+                      <td class="pl-4 text-text-secondary">{{ c.description }}</td>
+                      <td class="text-right font-mono">${{ Number(c.amount || 0).toFixed(2) }}</td>
                     </tr>
                   </template>
                   <tr v-if="!selectedPaymentOrder.details || selectedPaymentOrder.details.length === 0">
-                    <td colspan="2" class="text-center py-3 text-muted">La orden no tiene categorías.</td>
+                    <td colspan="2" class="text-center py-3 text-text-secondary">La orden no tiene categorías.</td>
                   </tr>
                 </tbody>
                 <tfoot>
                   <tr>
-                    <td class="text-end fw-bold">Valor total</td>
-                    <td class="text-end fw-bold font-monospace">${{ Number(selectedPaymentOrder.totalAmount || 0).toFixed(2) }}</td>
+                    <td class="text-right font-bold">Valor total</td>
+                    <td class="text-right font-bold font-mono">${{ Number(selectedPaymentOrder.totalAmount || 0).toFixed(2) }}</td>
                   </tr>
                 </tfoot>
               </table>
             </div>
           </div>
 
-          <div class="modal-footer bg-light app-modal-footer">
-            <button type="button" class="btn btn-outline-secondary px-4" @click="showPaymentOrderModal = false">Cerrar</button>
+          <div class="flex items-center justify-end gap-3 border-t border-border-subtle px-6 py-4 bg-app app-modal-footer">
+            <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app px-4" @click="showPaymentOrderModal = false">Cerrar</button>
           </div>
         </div>
       </div>
@@ -4512,100 +3928,99 @@
     <Teleport to="body">
       <div
         v-if="showCarnetModal && selectedCarnet"
-        class="modal fade show d-block"
+        class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4"
         tabindex="-1"
-        style="background: rgba(0, 0, 0, 0.75); z-index: 2050; backdrop-filter: blur(4px);"
         role="dialog"
         aria-modal="true"
         @click.self="showCarnetModal = false"
       >
-        <div class="modal-dialog modal-md modal-dialog-centered">
-          <div class="modal-content bg-navy-card border border-secondary-subtle rounded-4 shadow-lg overflow-hidden">
-            <div class="modal-header border-bottom border-secondary-subtle px-4 py-3 d-flex justify-content-between align-items-center">
-              <div class="d-flex align-items-center gap-3">
-                <span class="p-2 rounded-3 bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-                  <iconify-icon icon="solar:card-2-bold-duotone" class="fs-3"></iconify-icon>
+        <div class="w-full max-w-4xl modal-md my-auto">
+          <div class="w-full rounded-xl border border-border-subtle bg-surface shadow-xl overflow-hidden shadow-lg">
+            <div class="flex items-center justify-between border-b border-border-subtle px-6 py-4 px-4 py-3">
+              <div class="flex items-center gap-3">
+                <span class="p-2 rounded-lg bg-warning/15 text-warning flex items-center justify-center" style="width: 44px; height: 44px;">
+                  <AppIcon icon="solar:card-2-bold-duotone" class="text-sm" />
                 </span>
                 <div>
-                  <h5 class="modal-title fw-bold text-body-emphasis mb-0">
+                  <h5 class="text-base font-bold text-text-primary m-0 mb-0">
                     Credencial Deportiva Oficial
                   </h5>
-                  <small class="text-secondary font-monospace">
+                  <small class="text-text-secondary font-mono">
                     Carnet: {{ selectedCarnet.carnetCode || selectedCarnet.player?.code || selectedCarnet.carnetNumber }}
                   </small>
                 </div>
               </div>
               <button
                 type="button"
-                class="btn btn-sm btn-outline-secondary px-3 py-1 d-inline-flex align-items-center gap-1"
+                class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app px-3 py-1 gap-1"
                 @click="showCarnetModal = false"
               >
-                <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
+                <AppIcon icon="solar:close-circle-line-duotone" class="text-base" />
                 <span>Cerrar</span>
               </button>
             </div>
-            <div class="modal-body p-4 text-center">
+            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto p-4 text-center">
               <!-- Credencial Estilo PVC de Cancha -->
               <div
                 id="printableCarnet"
-                class="card shadow-sm border-2 border-primary mx-auto position-relative overflow-hidden"
+                class="rounded-xl border border-border-subtle bg-surface shadow-sm border-2 border-primary mx-auto relative overflow-hidden"
                 style="max-width: 380px; border-radius: 1.25rem; background: linear-gradient(145deg, #ffffff 0%, #f0f4f8 100%); text-align: left;"
               >
                 <!-- Cabecera de la credencial -->
-                <div class="bg-primary text-white p-3 text-center">
-                  <span class="badge bg-white text-primary fw-bold font-monospace mb-1">LIGA & TORNEO DEPORTIVO</span>
-                  <h6 class="fw-bold mb-0 text-white text-uppercase tracking-wide">CARNET DE JUGADOR</h6>
+                <div class="bg-primary text-white text-text-primary p-3 text-center">
+                  <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-white text-primary font-bold font-mono mb-1">LIGA & TORNEO DEPORTIVO</span>
+                  <h6 class="font-bold mb-0 text-text-primary uppercase tracking-wide">CARNET DE JUGADOR</h6>
                 </div>
 
                 <div class="p-3">
-                  <div class="row align-items-center g-3">
+                  <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center gap-3">
                     <!-- Foto del Jugador -->
-                    <div class="col-4 text-center">
+                    <div class="col-span-4 text-center">
                       <img
                         v-if="selectedCarnet.photo || selectedCarnet.player?.photo"
                         :src="selectedCarnet.photo || selectedCarnet.player?.photo"
-                        class="rounded-3 border border-2 border-primary shadow-sm"
+                        class="rounded-lg border border-border-subtle border-2 border-primary shadow-sm"
                         style="width: 90px; height: 110px; object-fit: cover;"
                       />
                       <div
                         v-else
-                        class="rounded-3 border border-2 border-secondary bg-light d-flex align-items-center justify-content-center mx-auto"
+                        class="rounded-lg border border-border-subtle border-2 border-secondary bg-app flex items-center justify-center mx-auto"
                         style="width: 90px; height: 110px;"
                       >
-                        <iconify-icon icon="solar:user-bold" class="fs-1 text-secondary"></iconify-icon>
+                        <AppIcon icon="solar:user-bold" class="text-xs text-text-secondary" />
                       </div>
-                      <span class="badge bg-dark text-white font-monospace mt-2 d-block">
+                      <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-surface text-text-primary font-mono mt-2 block">
                         DORSAL #{{ selectedCarnet.dorsalNumber || selectedCarnet.player?.jerseyNumber || 'S/N' }}
                       </span>
                     </div>
 
                     <!-- Datos del Jugador -->
-                    <div class="col-8">
-                      <h5 class="fw-bold mb-1 text-dark">
+                    <div class="col-span-8">
+                      <h5 class="font-bold mb-1 text-text-primary">
                         {{ selectedCarnet.player?.name || 'Nombre' }} {{ selectedCarnet.player?.lastName || '' }}
                       </h5>
-                      <p class="mb-1 text-muted small font-monospace">
+                      <p class="mb-1 text-text-secondary text-xs font-mono">
                         Doc: <strong>{{ selectedCarnet.player?.identification || 'Sin Cédula' }}</strong>
                       </p>
-                      <div class="mb-1 d-flex align-items-center gap-1">
+                      <div class="mb-1 flex items-center gap-1">
                         <img
                           v-if="selectedCarnet.team?.logo || selectedCarnet.teamLogo"
                           :src="selectedCarnet.team?.logo || selectedCarnet.teamLogo"
-                          class="rounded-circle shadow-sm border"
+                          class="rounded-full shadow-sm border border-border-subtle"
                           style="width: 20px; height: 20px; object-fit: cover;"
                         />
-                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-2">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30">
                           Club: {{ selectedCarnet.team?.name || selectedCarnet.teamName || 'Equipo' }}
                         </span>
                       </div>
                       <div class="mb-1">
-                        <span class="badge bg-info-subtle text-info border border-info-subtle fs-1">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle">
                           Posición: {{ selectedCarnet.player?.demarcation?.name || 'Deportista' }}
                         </span>
                       </div>
                       <div>
                         <span
-                          class="badge"
+                          class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium"
                           :class="selectedCarnet.status === 'ELIGIBLE' || selectedCarnet.status === 'APPROVED' || selectedCarnet.status === 'ACTIVE' || selectedCarnet.isActive ? 'bg-success text-white' : 'bg-warning text-dark'"
                         >
                           ● HABILITADO PARA CANCHA
@@ -4615,28 +4030,28 @@
                   </div>
 
                   <!-- Código QR de Validación en Cancha -->
-                  <div class="border-top border-2 border-dark-subtle mt-3 pt-3 text-center">
-                    <div class="d-flex align-items-center justify-content-center gap-3">
+                  <div class="border-t border-border-subtle border-2 mt-3 pt-3 text-center">
+                    <div class="flex items-center justify-center gap-3">
                       <img
                         :src="`https://api.qrserver.com/v1/create-qr-code/?size=90x90&data=${encodeURIComponent('JUGADOR:' + (selectedCarnet.player?.identification || selectedCarnet.id) + '|CARNET:' + (selectedCarnet.carnetCode || selectedCarnet.player?.code || selectedCarnet.carnetNumber) + '|CLUB:' + (selectedCarnet.team?.name || ''))}`"
                         alt="QR Carnet"
                         style="width: 80px; height: 80px;"
-                        class="border rounded p-1 bg-white"
+                        class="border border-border-subtle rounded p-1 bg-white"
                       />
-                      <div class="text-start">
-                        <small class="d-block text-muted font-monospace fs-1">CÓDIGO DE CARNET</small>
-                        <small class="fw-bold font-monospace text-dark">{{ selectedCarnet.carnetCode || selectedCarnet.player?.code || selectedCarnet.carnetNumber || String(selectedCarnet.id ?? '').padStart(8, '0') }}</small>
-                        <small class="d-block text-muted fs-1 mt-1">Escanee para verificar habilitación en mesa</small>
+                      <div class="text-left">
+                        <small class="block text-text-secondary font-mono text-xs">CÓDIGO DE CARNET</small>
+                        <small class="font-bold font-mono text-text-primary">{{ selectedCarnet.carnetCode || selectedCarnet.player?.code || selectedCarnet.carnetNumber || String(selectedCarnet.id ?? '').padStart(8, '0') }}</small>
+                        <small class="block text-text-secondary text-xs mt-1">Escanee para verificar habilitación en mesa</small>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-            <div class="modal-footer border-top border-secondary-subtle px-4 py-3 d-flex justify-content-end gap-2">
+            <div class="flex items-center justify-end gap-3 border-t border-border-subtle px-6 py-4 bg-app px-4 py-3 gap-2">
               <button
                 type="button"
-                class="btn btn-outline-secondary px-4"
+                class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app px-4"
                 style="height: 38px;"
                 @click="showCarnetModal = false"
               >
@@ -4644,11 +4059,11 @@
               </button>
               <button
                 type="button"
-                class="btn btn-primary px-4 fw-semibold d-inline-flex align-items-center gap-2 shadow-sm"
+                class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 px-4 font-semibold shadow-sm"
                 style="height: 38px;"
                 @click="printCarnet"
               >
-                <iconify-icon icon="solar:printer-line-duotone" class="fs-5"></iconify-icon>
+                <AppIcon icon="solar:printer-line-duotone" class="text-base" />
                 <span>Imprimir Credencial</span>
               </button>
             </div>
@@ -4662,89 +4077,88 @@
     <!-- ========================================================= -->
     <div
       v-if="showTeamCategoryModal"
-      class="modal fade show d-block"
+      class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4"
       tabindex="-1"
-      style="background: rgba(0, 0, 0, 0.65); z-index: 1060;"
     >
-      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow-lg app-modal">
-          <div class="modal-header bg-primary text-white app-modal-header">
-            <div class="d-flex align-items-center gap-2">
-              <iconify-icon icon="solar:history-bold-duotone" class="fs-3"></iconify-icon>
+      <div class="w-full max-w-4xl max-w-3xl my-auto max-h-[90vh] overflow-hidden">
+        <div class="w-full rounded-xl border border-border-subtle bg-surface shadow-xl overflow-hidden border-0 shadow-lg app-modal">
+          <div class="flex items-center justify-between border-b border-border-subtle px-6 py-4 bg-primary text-white text-text-primary app-modal-header">
+            <div class="flex items-center gap-2">
+              <AppIcon icon="solar:history-bold-duotone" class="text-sm" />
               <div>
-                <h5 class="modal-title fw-bold text-white mb-0 app-modal-title">
+                <h5 class="text-base font-bold text-text-primary m-0 mb-0 app-modal-title">
                   Historial de Categorías · {{ selectedTeamForHistory?.name }}
                 </h5>
-                <small class="text-white-50">Registro por campeonatos anuales (ej: 2026 Máxima, 2027 Primera)</small>
+                <small class="text-text-secondary">Registro por campeonatos anuales (ej: 2026 Máxima, 2027 Primera)</small>
               </div>
             </div>
 
             
-            <button type="button" class="btn-close btn-close-white" @click="showTeamCategoryModal = false"></button>
+            <button type="button" class="h-8 w-8 rounded-lg border border-border-subtle text-text-secondary hover:bg-app btn-close-white" @click="showTeamCategoryModal = false"></button>
           </div>
 
-          <div class="modal-body p-4 app-modal-body">
+          <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto p-4 app-modal-body">
             <!-- Nota informativa de sincronización transaccional -->
-            <div class="alert alert-primary d-flex align-items-center gap-2 py-2 mb-3">
-              <iconify-icon icon="solar:info-circle-bold" class="fs-4 text-primary"></iconify-icon>
+            <div class="rounded-lg border px-4 py-3 text-xs alert-primary flex items-center gap-2 py-2 mb-3">
+              <AppIcon icon="solar:info-circle-bold" class="text-base text-primary" />
               <small class="mb-0">
                 Este historial registra y audita automáticamente cada campeonato y categoría en la que participa el club mediante <strong>Inscripción de Equipos</strong>.
               </small>
             </div>
 
             <!-- Formulario para agregar nuevo período/categoría -->
-            <div class="card p-3 mb-4 border rounded-3 bg-body-tertiary">
-              <h6 class="fw-bold mb-2 text-body-emphasis d-flex align-items-center gap-2">
-                <iconify-icon icon="solar:add-circle-bold" class="fs-4 text-primary"></iconify-icon>
+            <div class="rounded-xl border border-border-subtle bg-surface p-3 mb-4 rounded-lg bg-app">
+              <h6 class="font-bold mb-2 text-text-primary flex items-center gap-2">
+                <AppIcon icon="solar:add-circle-bold" class="text-base text-primary" />
                 <span>Asignar Nueva Categoría al Equipo</span>
               </h6>
               <form @submit.prevent="saveTeamCategoryRecord">
-                <div class="row g-3">
-                  <div class="col-md-6">
-                    <label class="form-label text-secondary small fw-semibold">Categoría (Búsqueda en BD)</label>
-                    <AppSelect2
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3">
+                  <div class="md:col-span-6">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Categoría (Búsqueda en BD)</label>
+                    <SearchableSelect
                       v-model="formTeamCategory.categoryId"
                       :fetch-options="fetchCategoriesOptions"
                       placeholder="Seleccionar categoría..."
                       search-placeholder="Buscar categoría..."
                     />
                   </div>
-                  <div class="col-md-3">
-                    <label class="form-label text-secondary small fw-semibold">Año / Temporada</label>
+                  <div class="md:col-span-3">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Año / Temporada</label>
                     <input
                       type="number"
                       v-model.number="formTeamCategory.seasonYear"
-                      class="form-control"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                       placeholder="2026"
                       required
                     />
                   </div>
-                  <div class="col-md-3">
-                    <label class="form-label text-secondary small fw-semibold">Estado</label>
-                    <select v-model="formTeamCategory.status" class="form-select">
+                  <div class="md:col-span-3">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Estado</label>
+                    <select v-model="formTeamCategory.status" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none">
                       <option value="ACTIVE">Activa</option>
                       <option value="PROMOTED">Ascendido</option>
                       <option value="RELEGATED">Descendido</option>
                       <option value="HISTORIC">Histórico</option>
                     </select>
                   </div>
-                  <div class="col-md-9">
-                    <label class="form-label text-secondary small fw-semibold">Notas / Motivo (Opcional)</label>
+                  <div class="md:col-span-9">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Notas / Motivo (Opcional)</label>
                     <input
                       type="text"
                       v-model="formTeamCategory.notes"
-                      class="form-control"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                       placeholder="Ej. Ascenso por quedar campeón en 2025"
                     />
                   </div>
-                  <div class="col-md-3 d-flex align-items-end">
+                  <div class="md:col-span-3 flex items-end">
                     <button
                       type="submit"
-                      class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-1"
+                      class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 w-full flex gap-1"
                       :disabled="savingTeamCategoryHistory"
                     >
-                      <span v-if="savingTeamCategoryHistory" class="spinner-border spinner-border-sm"></span>
-                      <iconify-icon v-else icon="solar:check-circle-bold" class="fs-5"></iconify-icon>
+                      <span v-if="savingTeamCategoryHistory" class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent h-3.5 w-3.5"></span>
+                      <AppIcon v-else icon="solar:check-circle-bold" class="text-base" />
                       <span>Guardar</span>
                     </button>
                   </div>
@@ -4753,59 +4167,59 @@
             </div>
 
             <!-- Tabla de Historial -->
-            <h6 class="fw-bold mb-2 text-body-emphasis">Recorrido Histórico por Temporadas</h6>
-            <div class="table-responsive border rounded-3">
-              <table class="table table-hover align-middle mb-0 app-table">
-                <thead class="table-light">
+            <h6 class="font-bold mb-2 text-text-primary">Recorrido Histórico por Temporadas</h6>
+            <div class="overflow-x-auto border border-border-subtle rounded-lg">
+              <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 mb-0 w-full border-collapse text-left text-sm">
+                <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                   <tr>
-                    <th class="ps-3">Año / Temporada</th>
+                    <th class="pl-3">Año / Temporada</th>
                     <th>Categoría</th>
                     <th>Estado</th>
                     <th>Fecha Asignación</th>
                     <th>Notas</th>
-                    <th class="text-end pe-3">Acción</th>
+                    <th class="text-right pe-3">Acción</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-if="loadingTeamCategoryHistory">
-                    <td colspan="6" class="text-center py-4 text-muted">
-                      <span class="spinner-border spinner-border-sm me-2"></span> Cargando historial...
+                    <td colspan="6" class="text-center py-4 text-text-secondary">
+                      <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent h-3.5 w-3.5 mr-2"></span> Cargando historial...
                     </td>
                   </tr>
                   <tr v-else-if="teamCategoryHistoryList.length === 0">
-                    <td colspan="6" class="text-center py-4 text-muted">
+                    <td colspan="6" class="text-center py-4 text-text-secondary">
                       No hay registros históricos de categoría para este equipo.
                     </td>
                   </tr>
                   <tr v-for="hist in teamCategoryHistoryList" :key="hist.id">
-                    <td class="ps-3">
-                      <span class="badge bg-secondary-subtle text-secondary font-monospace fs-2">
+                    <td class="pl-3">
+                      <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono">
                         📅 {{ hist.seasonYear }}
                       </span>
                     </td>
                     <td>
-                      <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+                      <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono py-1">
                         🏆 {{ hist.category?.name || 'Categoría' }}
                       </span>
                     </td>
                     <td>
                       <span
-                        class="badge"
-                        :class="hist.status === 'ACTIVE' ? 'bg-success-subtle text-success' : (hist.status === 'PROMOTED' ? 'bg-info-subtle text-info' : 'bg-warning-subtle text-warning')"
+                        class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium"
+                        :class="hist.status === 'ACTIVE' ? 'bg-success/10 text-success' : (hist.status === 'PROMOTED' ? 'bg-primary/10 text-primary' : 'bg-warning/15 text-warning')"
                       >
                         {{ hist.status === 'ACTIVE' ? 'Activa' : (hist.status === 'PROMOTED' ? 'Ascenso' : (hist.status === 'RELEGATED' ? 'Descenso' : 'Histórico')) }}
                       </span>
                     </td>
-                    <td><small class="text-muted font-monospace">{{ hist.assignedDate ? new Date(hist.assignedDate).toLocaleDateString() : '-' }}</small></td>
-                    <td><small class="text-muted">{{ hist.notes || '-' }}</small></td>
-                    <td class="text-end pe-3">
+                    <td><small class="text-text-secondary font-mono">{{ hist.assignedDate ? new Date(hist.assignedDate).toLocaleDateString() : '-' }}</small></td>
+                    <td><small class="text-text-secondary">{{ hist.notes || '-' }}</small></td>
+                    <td class="text-right pe-3">
                       <button
                         type="button"
-                        class="btn btn-sm btn-outline-danger"
+                        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-danger/30 bg-surface text-danger hover:bg-danger/10"
                         @click="deleteTeamCategoryRecord(hist.id)"
                         title="Eliminar registro histórico"
                       >
-                        <iconify-icon icon="solar:trash-bin-trash-line-duotone"></iconify-icon>
+                        <AppIcon icon="solar:trash-bin-trash-line-duotone" />
                       </button>
                     </td>
                   </tr>
@@ -4814,8 +4228,8 @@
             </div>
           </div>
 
-          <div class="modal-footer bg-light app-modal-footer">
-            <button type="button" class="btn btn-secondary px-4" @click="showTeamCategoryModal = false">
+          <div class="flex items-center justify-end gap-3 border-t border-border-subtle px-6 py-4 bg-app app-modal-footer">
+            <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 text-sm font-medium text-text-primary hover:bg-app transition-colors cursor-pointer" @click="showTeamCategoryModal = false">
               Cerrar
             </button>
           </div>
@@ -4829,102 +4243,101 @@
     <Teleport to="body">
       <div
         v-if="teamRegModal"
-        class="modal fade show d-block"
+        class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4"
         tabindex="-1"
-        style="background: rgba(0, 0, 0, 0.75); z-index: 2050; backdrop-filter: blur(4px);"
         role="dialog"
         aria-modal="true"
         @click.self="teamRegModal = null"
       >
-        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-          <div class="modal-content bg-navy-card border border-secondary-subtle rounded-4 shadow-lg overflow-hidden app-modal">
+        <div class="w-full max-w-4xl max-w-5xl my-auto max-h-[90vh] overflow-hidden">
+          <div class="w-full rounded-xl border border-border-subtle bg-surface shadow-xl overflow-hidden shadow-lg app-modal">
             <!-- Cabecera del Modal Estandarizada -->
-            <div class="modal-header border-bottom border-secondary-subtle px-4 py-3 d-flex justify-content-between align-items-center app-modal-header">
-              <div class="d-flex align-items-center gap-3">
+            <div class="flex items-center justify-between border-b border-border-subtle px-6 py-4 px-4 py-3 app-modal-header">
+              <div class="flex items-center gap-3">
                 <span
-                  class="p-2 rounded-3 d-flex align-items-center justify-content-center"
-                  :class="teamRegModal.mode === 'categories' ? 'bg-info-subtle text-info' : 'bg-primary-subtle text-primary'"
+                  class="p-2 rounded-lg flex items-center justify-center"
+                  :class="teamRegModal.mode === 'categories' ? 'bg-primary/10 text-primary' : 'bg-primary/10 text-primary'"
                   style="width: 44px; height: 44px;"
                 >
-                  <iconify-icon
+                  <AppIcon
                     :icon="teamRegModal.mode === 'categories' ? 'solar:medal-star-bold-duotone' : 'solar:shield-bold-duotone'"
-                    class="fs-3"
-                  ></iconify-icon>
+                    class="text-sm"
+                   />
                 </span>
                 <div>
-                  <h5 class="modal-title fw-bold text-body-emphasis mb-0 app-modal-title">
+                  <h5 class="text-base font-bold text-text-primary m-0 mb-0 app-modal-title">
                     {{ teamRegModal.mode === 'categories' ? 'Categorías del Torneo' : 'Equipos Inscritos' }} · {{ teamRegModal.row.categoryEdition?.name }}
                   </h5>
-                  <small class="text-secondary">
+                  <small class="text-text-secondary">
                     {{ teamRegModal.mode === 'categories' ? teamRegModal.row.categories.length + ' categoría(s) configurada(s) en esta edición' : teamRegModal.row.teams.length + ' equipo(s) inscrito(s) en esta edición' }}
                   </small>
                 </div>
               </div>
               <button
                 type="button"
-                class="btn btn-sm btn-outline-secondary px-3 py-1 d-inline-flex align-items-center gap-1"
+                class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app px-3 py-1 gap-1"
                 @click="teamRegModal = null"
               >
-                <iconify-icon icon="solar:close-circle-line-duotone" class="fs-5"></iconify-icon>
+                <AppIcon icon="solar:close-circle-line-duotone" class="text-base" />
                 <span>Cerrar</span>
               </button>
             </div>
 
-            <div class="modal-body p-4 app-modal-body">
+            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto p-4 app-modal-body">
               <!-- Categorías de la edición -->
-              <div v-if="teamRegModal.mode === 'categories'" class="table-responsive border border-secondary-subtle rounded-3">
-                <table class="table table-hover align-middle mb-0 crud-table app-table">
-                  <thead class="table-primary">
+              <div v-if="teamRegModal.mode === 'categories'" class="overflow-x-auto border border-border-subtle rounded-lg">
+                <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 mb-0 w-full border-collapse text-left text-sm">
+                  <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                     <tr>
                       <th style="width: 60px;" class="text-center">#</th>
                       <th>Categoría del Torneo</th>
                       <th>Vigencia (Inicio - Fin)</th>
-                      <th class="text-end">Costo Inscripción</th>
+                      <th class="text-right">Costo Inscripción</th>
                       <th class="text-center">Cupo Máx. Jug.</th>
                       <th class="text-center">Equipos Inscritos</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-if="teamRegModal.row.categories.length === 0">
-                      <td colspan="6" class="text-center text-secondary py-5">
-                        <iconify-icon icon="solar:box-minimalistic-line-duotone" class="fs-1 text-secondary d-block mx-auto mb-2"></iconify-icon>
+                      <td colspan="6" class="text-center text-text-secondary py-10">
+                        <AppIcon icon="solar:box-minimalistic-line-duotone" class="text-xs text-text-secondary block mx-auto mb-2" />
                         Esta edición no tiene categorías configuradas.
                       </td>
                     </tr>
                     <tr v-for="(cat, idx) in teamRegModal.row.categories" :key="cat.categoryId || idx">
-                      <td class="text-center fw-bold font-monospace text-secondary">{{ Number(idx) + 1 }}</td>
+                      <td class="text-center font-bold font-mono text-text-secondary">{{ Number(idx) + 1 }}</td>
                       <td>
-                        <div class="d-flex align-items-center gap-2">
-                          <div class="p-2 rounded-2 bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 34px; height: 34px;">
-                            <iconify-icon icon="solar:cup-bold" class="fs-5"></iconify-icon>
+                        <div class="flex items-center gap-2">
+                          <div class="p-2 rounded-2 bg-primary/10 text-primary flex items-center justify-center shrink-0" style="width: 34px; height: 34px;">
+                            <AppIcon icon="solar:cup-bold" class="text-base" />
                           </div>
                           <div>
-                            <span class="fw-bold text-body-emphasis d-block">{{ cat.name }}</span>
-                            <div class="d-flex align-items-center gap-1 mt-0.5">
-                              <span v-if="cat.acronyms" class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-0.5">{{ cat.acronyms }}</span>
-                              <span v-if="cat.gender" class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-0.5">
+                            <span class="font-bold text-text-primary block">{{ cat.name }}</span>
+                            <div class="flex items-center gap-1 mt-0.5">
+                              <span v-if="cat.acronyms" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono">{{ cat.acronyms }}</span>
+                              <span v-if="cat.gender" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary border border-border-subtle">
                                 {{ cat.gender === 'FEMALE' ? 'Femenino' : cat.gender === 'MIXED' ? 'Mixto' : cat.gender === 'MALE' ? 'Masculino' : cat.gender }}
                               </span>
                             </div>
                           </div>
                         </div>
                       </td>
-                      <td class="font-monospace small text-secondary">
+                      <td class="font-mono text-xs text-text-secondary">
                         <template v-if="cat.startDate || cat.endDate">📅 {{ String(cat.startDate || '').slice(0, 10) || 'N/A' }} → {{ String(cat.endDate || '').slice(0, 10) || 'N/A' }}</template>
                         <template v-else>Según edición general</template>
                       </td>
-                      <td class="text-end">
-                        <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace px-2 py-1">
+                      <td class="text-right">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle font-mono py-1">
                           ${{ Number(cat.registrationFee || 0).toFixed(2) }}
                         </span>
                       </td>
                       <td class="text-center">
-                        <span class="badge bg-secondary-subtle text-secondary font-monospace px-2 py-1">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono py-1">
                           👥 Máx. {{ cat.maxPlayers || 25 }} jug.
                         </span>
                       </td>
                       <td class="text-center">
-                        <span class="badge rounded-pill px-3 py-1" :class="cat.teamsCount > 0 ? 'bg-primary-subtle text-primary border border-primary-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium rounded-full px-3 py-1" :class="cat.teamsCount > 0 ? 'bg-primary/10 text-primary border border-primary/30' : 'bg-app text-secondary border border-secondary-subtle'">
                           🛡️ {{ cat.teamsCount }} equipo(s)
                         </span>
                       </td>
@@ -4934,9 +4347,9 @@
               </div>
 
               <!-- Equipos inscritos en la edición -->
-              <div v-else class="table-responsive border border-secondary-subtle rounded-3">
-                <table class="table table-hover align-middle mb-0 crud-table app-table">
-                  <thead class="table-primary">
+              <div v-else class="overflow-x-auto border border-border-subtle rounded-lg">
+                <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 mb-0 w-full border-collapse text-left text-sm">
+                  <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                     <tr>
                       <th style="width: 60px;" class="text-center">#</th>
                       <th>Equipo / Club</th>
@@ -4948,59 +4361,59 @@
                   </thead>
                   <tbody>
                     <tr v-if="teamRegModal.row.teams.length === 0">
-                      <td colspan="6" class="text-center text-secondary py-5">
-                        <iconify-icon icon="solar:box-minimalistic-line-duotone" class="fs-1 text-secondary d-block mx-auto mb-2"></iconify-icon>
+                      <td colspan="6" class="text-center text-text-secondary py-10">
+                        <AppIcon icon="solar:box-minimalistic-line-duotone" class="text-xs text-text-secondary block mx-auto mb-2" />
                         No hay equipos inscritos en esta edición.
                       </td>
                     </tr>
                     <tr v-for="(tm, idx) in teamRegModal.row.teams" :key="tm.id">
-                      <td class="text-center fw-bold font-monospace text-secondary">{{ Number(idx) + 1 }}</td>
+                      <td class="text-center font-bold font-mono text-text-secondary">{{ Number(idx) + 1 }}</td>
                       <td>
-                        <div class="d-flex align-items-center gap-2">
+                        <div class="flex items-center gap-2">
                           <img
                             v-if="tm.logo"
                             :src="tm.logo"
-                            class="rounded-circle shadow-xs border border-secondary-subtle flex-shrink-0"
+                            class="rounded-full shadow-xs border border-border-subtle shrink-0"
                             style="width: 32px; height: 32px; object-fit: cover;"
                           />
                           <div
                             v-else
-                            class="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center flex-shrink-0"
+                            class="rounded-full bg-app text-text-secondary flex items-center justify-center shrink-0"
                             style="width: 32px; height: 32px;"
                           >
-                            <iconify-icon icon="solar:shield-bold-duotone" class="fs-5 text-primary"></iconify-icon>
+                            <AppIcon icon="solar:shield-bold-duotone" class="text-base text-primary" />
                           </div>
                           <div>
-                            <span class="fw-bold text-body-emphasis d-block">{{ tm.name || tm.shortName || '-' }}</span>
-                            <span v-if="tm.acronyms" class="badge bg-secondary-subtle text-secondary font-monospace px-1.5 py-0 fs-1">{{ tm.acronyms }}</span>
+                            <span class="font-bold text-text-primary block">{{ tm.name || tm.shortName || '-' }}</span>
+                            <span v-if="tm.acronyms" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono px-1.5 py-0">{{ tm.acronyms }}</span>
                           </div>
                         </div>
                       </td>
                       <td>
-                        <span v-if="tm.categoryName" class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1">
+                        <span v-if="tm.categoryName" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono py-1">
                           ⚽ {{ tm.categoryName }}
                         </span>
-                        <span v-else class="text-muted small">-</span>
+                        <span v-else class="text-text-secondary text-xs">-</span>
                       </td>
                       <td>
-                        <span class="badge border px-2 py-1" :class="teamRegStatusMeta[tm.status]?.cls || 'bg-secondary-subtle text-secondary'">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium border border-border-subtle py-1" :class="teamRegStatusMeta[tm.status]?.cls || 'bg-app text-secondary'">
                           {{ teamRegStatusMeta[tm.status]?.label || tm.status || '-' }}
                         </span>
                       </td>
                       <td>
-                        <span class="badge border px-2 py-1" :class="teamRegPaymentMeta[tm.paymentStatus]?.cls || 'bg-secondary-subtle text-secondary'">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium border border-border-subtle py-1" :class="teamRegPaymentMeta[tm.paymentStatus]?.cls || 'bg-app text-secondary'">
                           {{ teamRegPaymentMeta[tm.paymentStatus]?.label || tm.paymentStatus || '-' }}
                         </span>
                       </td>
                       <td class="text-center">
                         <button
                           type="button"
-                          class="btn btn-sm btn-outline-info rounded-2 p-1 d-inline-flex align-items-center justify-content-center"
+                          class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app rounded-2 p-1"
                           style="width: 30px; height: 30px;"
                           title="Ver Plantilla del Club"
                           @click="openRosterFromTeamRegModal(tm.id)"
                         >
-                          <iconify-icon icon="solar:clipboard-list-bold-duotone" class="fs-5"></iconify-icon>
+                          <AppIcon icon="solar:clipboard-list-bold-duotone" class="text-base" />
                         </button>
                       </td>
                     </tr>
@@ -5009,10 +4422,10 @@
               </div>
             </div>
 
-            <div class="modal-footer border-top border-secondary-subtle px-4 py-3 d-flex justify-content-end gap-2 app-modal-footer">
+            <div class="flex items-center justify-end gap-3 border-t border-border-subtle px-6 py-4 bg-app px-4 py-3 gap-2 app-modal-footer">
               <button
                 type="button"
-                class="btn btn-outline-secondary px-4"
+                class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app px-4"
                 style="height: 38px;"
                 @click="teamRegModal = null"
               >
@@ -5020,11 +4433,11 @@
               </button>
               <button
                 type="button"
-                class="btn btn-primary px-4 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-sm"
+                class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 px-4 font-semibold gap-1.5 shadow-sm"
                 style="height: 38px;"
                 @click="() => { const r = teamRegModal?.row; teamRegModal = null; if (r) openEditForm(r); }"
               >
-                <iconify-icon icon="solar:pen-new-square-line-duotone" class="fs-5"></iconify-icon>
+                <AppIcon icon="solar:pen-new-square-line-duotone" class="text-base" />
                 <span>Editar Inscripciones</span>
               </button>
             </div>
@@ -5039,54 +4452,53 @@
     <Teleport to="body">
       <div
         v-if="showTeamManagementModal && selectedTeamForManagement"
-        class="modal fade show d-block"
+        class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4"
         tabindex="-1"
-        style="background: rgba(0, 0, 0, 0.75); z-index: 2050;"
         role="dialog"
         aria-modal="true"
       >
-      <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow-lg app-modal">
-          <div class="modal-header bg-dark text-white app-modal-header">
-            <div class="d-flex align-items-center gap-3">
+      <div class="w-full max-w-4xl max-w-5xl my-auto max-h-[90vh] overflow-hidden">
+        <div class="w-full rounded-xl border border-border-subtle bg-surface shadow-xl overflow-hidden border-0 shadow-lg app-modal">
+          <div class="flex items-center justify-between border-b border-border-subtle px-6 py-4 bg-surface text-text-primary app-modal-header">
+            <div class="flex items-center gap-3">
               <img
                 v-if="selectedTeamForManagement.logo"
                 :src="selectedTeamForManagement.logo"
-                class="rounded-circle border border-2 border-white shadow-sm"
+                class="rounded-full border border-border-subtle border-2 border-white shadow-sm"
                 style="width: 38px; height: 38px; object-fit: cover;"
               />
               <div
                 v-else
-                class="rounded-circle bg-secondary d-flex align-items-center justify-content-center"
+                class="rounded-full bg-app text-text-secondary flex items-center justify-center"
                 style="width: 38px; height: 38px;"
               >
-                <iconify-icon icon="solar:shield-bold-duotone" class="fs-4 text-white"></iconify-icon>
+                <AppIcon icon="solar:shield-bold-duotone" class="text-base text-text-primary" />
               </div>
               <div>
-                <h5 class="modal-title fw-bold text-white mb-0 app-modal-title">
+                <h5 class="text-base font-bold text-text-primary m-0 mb-0 app-modal-title">
                   Directorio del Club · {{ selectedTeamForManagement.name }}
                 </h5>
-                <small class="text-white-50">Cargos oficiales del directorio del club deportivo</small>
+                <small class="text-text-secondary">Cargos oficiales del directorio del club deportivo</small>
               </div>
             </div>
 
             
-            <button type="button" class="btn-close btn-close-white" @click="showTeamManagementModal = false"></button>
+            <button type="button" class="h-8 w-8 rounded-lg border border-border-subtle text-text-secondary hover:bg-app btn-close-white" @click="showTeamManagementModal = false"></button>
           </div>
 
-          <div class="modal-body p-4 app-modal-body">
+          <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto p-4 app-modal-body">
             <!-- Formulario para agregar directivo -->
-            <div class="card p-3 mb-4 border rounded-3 bg-body-tertiary">
-              <h6 class="fw-bold mb-3 text-body-emphasis d-flex align-items-center gap-2">
-                <iconify-icon icon="solar:user-plus-bold" class="fs-4 text-warning"></iconify-icon>
+            <div class="rounded-xl border border-border-subtle bg-surface p-3 mb-4 rounded-lg bg-app">
+              <h6 class="font-bold mb-3 text-text-primary flex items-center gap-2">
+                <AppIcon icon="solar:user-plus-bold" class="text-base text-warning" />
                 <span>Registrar Directivo en el Club</span>
               </h6>
               <form @submit.prevent="saveTeamManagementRecord">
-                <div class="row g-3">
-                  <!-- Select2 quemado con los cargos oficiales -->
-                  <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Cargo Oficial <span class="text-danger">*</span></label>
-                    <select v-model="formTeamManagement.roleTitle" class="form-select" required>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3">
+                  <!-- searchable-select quemado con los cargos oficiales -->
+                  <div class="md:col-span-4">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Cargo Oficial <span class="text-danger">*</span></label>
+                    <select v-model="formTeamManagement.roleTitle" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none" required>
                       <option value="Presidente">Presidente</option>
                       <option value="Vicepresidente">Vicepresidente</option>
                       <option value="Secretario/a">Secretario/a</option>
@@ -5096,42 +4508,42 @@
                       <option value="Vocal 4">Vocal 4</option>
                     </select>
                   </div>
-                  <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Nombres <span class="text-danger">*</span></label>
+                  <div class="md:col-span-4">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Nombres <span class="text-danger">*</span></label>
                     <input
                       type="text"
                       v-model="formTeamManagement.name"
-                      class="form-control"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                       placeholder="Ej. Juan Carlos"
                       required
                     />
                   </div>
-                  <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Apellidos <span class="text-danger">*</span></label>
+                  <div class="md:col-span-4">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Apellidos <span class="text-danger">*</span></label>
                     <input
                       type="text"
                       v-model="formTeamManagement.lastName"
-                      class="form-control"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                       placeholder="Ej. Pérez Gómez"
                       required
                     />
                   </div>
-                  <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Cédula / Identificación <span class="text-danger">*</span></label>
+                  <div class="md:col-span-4">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Cédula / Identificación <span class="text-danger">*</span></label>
                     <input
                       type="text"
                       v-model="formTeamManagement.identification"
-                      class="form-control font-monospace"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono"
                       placeholder="1712345678"
                       required
                     />
                   </div>
-                  <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Teléfono / Celular</label>
+                  <div class="md:col-span-4">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Teléfono / Celular</label>
                     <input
                       type="text"
                       v-model="formTeamManagement.cellphone"
-                      class="form-control"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                       placeholder="0991234567"
                       maxlength="10"
                       inputmode="numeric"
@@ -5139,23 +4551,23 @@
                       @input="(e: any) => { const clean = e.target.value.replace(/\D/g, '').slice(0, 10); e.target.value = clean; formTeamManagement.cellphone = clean; }"
                     />
                   </div>
-                  <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">Correo Electrónico</label>
+                  <div class="md:col-span-4">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Correo Electrónico</label>
                     <input
                       type="email"
                       v-model="formTeamManagement.email"
-                      class="form-control"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                       placeholder="directivo@correo.com"
                     />
                   </div>
-                  <div class="col-12 text-end mt-3">
+                  <div class="col-span-12 text-right mt-3">
                     <button
                       type="submit"
-                      class="btn btn-warning text-dark fw-semibold px-4 d-inline-flex align-items-center gap-2"
+                      class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg bg-warning px-4 text-sm font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
                       :disabled="savingTeamManagement"
                     >
-                      <span v-if="savingTeamManagement" class="spinner-grow spinner-grow-sm" role="status"></span>
-                      <iconify-icon v-else icon="solar:check-circle-bold" class="fs-5"></iconify-icon>
+                      <span v-if="savingTeamManagement" class="inline-block h-3 w-3 animate-pulse rounded-full bg-current spinner-grow-sm" role="status"></span>
+                      <AppIcon v-else icon="solar:check-circle-bold" class="text-base" />
                       <span>{{ savingTeamManagement ? 'Registrando...' : 'Registrar en Directorio' }}</span>
                     </button>
                   </div>
@@ -5164,79 +4576,79 @@
             </div>
 
             <!-- Tabla de directivos ya registrados en este club -->
-            <div class="card border rounded-3 bg-body">
-              <div class="card-header bg-body-tertiary d-flex align-items-center justify-content-between py-2 px-3">
-                <span class="fw-bold small text-body-emphasis">Directivos Registrados ({{ teamManagementList.length }})</span>
+            <div class="rounded-xl border border-border-subtle bg-surface rounded-lg">
+              <div class="card-header bg-app flex items-center justify-between py-2 px-3">
+                <span class="font-bold text-xs text-text-primary">Directivos Registrados ({{ teamManagementList.length }})</span>
                 <button
                   type="button"
-                  class="btn btn-sm btn-outline-secondary px-2 py-0 d-flex align-items-center gap-1"
+                  class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app px-2 py-0 flex gap-1"
                   @click="loadTeamManagement(selectedTeamForManagement.id)"
                   :disabled="loadingTeamManagement"
                 >
-                  <iconify-icon icon="solar:refresh-line-duotone" :class="{ 'spin': loadingTeamManagement }"></iconify-icon>
+                  <AppIcon icon="solar:refresh-line-duotone" :class="{ 'spin': loadingTeamManagement }" />
                   <span>Refrescar</span>
                 </button>
               </div>
-              <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 app-table">
-                  <thead class="table-light">
+              <div class="overflow-x-auto">
+                <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 mb-0 w-full border-collapse text-left text-sm">
+                  <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                     <tr>
                       <th style="width: 50px;">#</th>
                       <th>Cargo</th>
                       <th>Nombre Completo</th>
                       <th>Identificación</th>
                       <th>Contacto</th>
-                      <th class="text-end" style="width: 90px;">Acciones</th>
+                      <th class="text-right" style="width: 90px;">Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="(tm, idx) in teamManagementList" :key="tm.id">
-                      <td class="fw-bold text-muted">{{ idx + 1 }}</td>
+                      <td class="font-bold text-text-secondary">{{ idx + 1 }}</td>
                       <td>
                         <span
-                          class="badge font-monospace px-2 py-1"
+                          class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium font-mono py-1"
                           :class="getRoleBadgeClass(tm.roleTitle)"
                         >
                           🎖️ {{ tm.roleTitle || tm.position?.name || 'Directivo' }}
                         </span>
                       </td>
-                      <td class="fw-bold text-body-emphasis">
+                      <td class="font-bold text-text-primary">
                         {{ tm.name }} {{ tm.lastName }}
                       </td>
-                      <td class="font-monospace small">
+                      <td class="font-mono text-xs">
                         {{ tm.identification }}
                       </td>
                       <td>
-                        <div class="small">
-                          <span v-if="tm.cellphone" class="d-block text-secondary">
+                        <div class="text-xs">
+                          <span v-if="tm.cellphone" class="block text-text-secondary">
                             📞 {{ tm.cellphone }}
                           </span>
-                          <span v-if="tm.email" class="d-block text-muted">
+                          <span v-if="tm.email" class="block text-text-secondary">
                             ✉️ {{ tm.email }}
                           </span>
-                          <span v-if="!tm.cellphone && !tm.email" class="text-muted">-</span>
+                          <span v-if="!tm.cellphone && !tm.email" class="text-text-secondary">-</span>
                         </div>
                       </td>
-                      <td class="text-end">
+                      <td class="text-right">
                         <button
                           type="button"
-                          class="btn btn-sm btn-outline-danger rounded-circle p-1"
+                          class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-danger/30 bg-surface text-danger hover:bg-danger/10 rounded-full p-1"
                           @click="deleteTeamManagementRecord(tm.id)"
                           title="Eliminar del directorio"
                         >
-                          <iconify-icon icon="solar:trash-bin-trash-line-duotone" class="fs-5"></iconify-icon>
+                          <AppIcon icon="solar:trash-bin-trash-line-duotone" class="text-base" />
                         </button>
                       </td>
                     </tr>
                     <tr v-if="teamManagementList.length === 0 && !loadingTeamManagement">
-                      <td colspan="6" class="text-center py-4 text-muted">
-                        <iconify-icon icon="solar:users-group-two-rounded-bold-duotone" class="fs-2 text-secondary d-block mb-1"></iconify-icon>
+                      <td colspan="6" class="text-center py-4 text-text-secondary">
+                        <AppIcon icon="solar:users-group-two-rounded-bold-duotone" class="text-xs text-text-secondary block mb-1" />
                         No hay directivos registrados aún para este club.
                       </td>
                     </tr>
                     <tr v-if="loadingTeamManagement">
-                      <td colspan="6" class="text-center py-4 text-muted">
-                        <span class="spinner-border spinner-border-sm text-primary me-2"></span>
+                      <td colspan="6" class="text-center py-4 text-text-secondary">
+                        <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent h-3.5 w-3.5 text-primary mr-2"></span>
                         Cargando directorio...
                       </td>
                     </tr>
@@ -5248,8 +4660,8 @@
             
           </div>
 
-            <div class="modal-footer bg-body-tertiary app-modal-footer">
-              <button type="button" class="btn btn-secondary px-4" @click="showTeamManagementModal = false">
+            <div class="flex items-center justify-end gap-3 border-t border-border-subtle px-6 py-4 bg-app app-modal-footer">
+              <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 text-sm font-medium text-text-primary hover:bg-app transition-colors cursor-pointer" @click="showTeamManagementModal = false">
                 Cerrar
               </button>
             </div>
@@ -5263,32 +4675,31 @@
     <!-- ========================================================= -->
     <div
       v-if="showTransferModal"
-      class="modal fade show d-block"
+      class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4"
       tabindex="-1"
-      style="background: rgba(0, 0, 0, 0.65); z-index: 1060;"
     >
-      <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg app-modal">
-          <div class="modal-header bg-info text-white app-modal-header">
-            <div class="d-flex align-items-center gap-2">
-              <iconify-icon icon="solar:transfer-horizontal-bold-duotone" class="fs-3 text-white"></iconify-icon>
+      <div class="w-full max-w-4xl max-w-3xl my-auto">
+        <div class="w-full rounded-xl border border-border-subtle bg-surface shadow-xl overflow-hidden border-0 shadow-lg app-modal">
+          <div class="flex items-center justify-between border-b border-border-subtle px-6 py-4 bg-info text-text-primary app-modal-header">
+            <div class="flex items-center gap-2">
+              <AppIcon icon="solar:transfer-horizontal-bold-duotone" class="text-sm text-text-primary" />
               <div>
-                <h5 class="modal-title fw-bold text-white mb-0 app-modal-title">
+                <h5 class="text-base font-bold text-text-primary m-0 mb-0 app-modal-title">
                   Transferir Jugador · {{ selectedPlayerForTransfer?.name }} {{ selectedPlayerForTransfer?.lastName }}
                 </h5>
-                <small class="text-white-50">DNI: {{ selectedPlayerForTransfer?.identification || 'Sin cédula' }}</small>
+                <small class="text-text-secondary">DNI: {{ selectedPlayerForTransfer?.identification || 'Sin cédula' }}</small>
               </div>
             </div>
 
             
-            <button type="button" class="btn-close btn-close-white" @click="showTransferModal = false"></button>
+            <button type="button" class="h-8 w-8 rounded-lg border border-border-subtle text-text-secondary hover:bg-app btn-close-white" @click="showTransferModal = false"></button>
           </div>
 
           <form @submit.prevent="processTransfer">
-            <div class="modal-body p-4 app-modal-body">
+            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto p-4 app-modal-body">
               <!-- Información actual del jugador -->
-              <div class="alert alert-info d-flex align-items-center gap-3 py-2 mb-4">
-                <iconify-icon icon="solar:info-circle-bold" class="fs-2 text-info"></iconify-icon>
+              <div class="rounded-lg border px-4 py-3 text-xs border-primary/30 bg-primary/10 text-text-primary flex items-center gap-3 py-2 mb-4">
+                <AppIcon icon="solar:info-circle-bold" class="text-xs text-primary" />
                 <div>
                   <strong>Club Actual:</strong> {{ selectedPlayerForTransfer?.currentTeam?.name || 'Agente Libre (Sin club)' }}
                   <span class="mx-2">|</span>
@@ -5296,18 +4707,18 @@
                 </div>
               </div>
 
-              <div class="row g-3">
-                <div class="col-md-12">
-                  <label class="form-label text-secondary small fw-semibold">Edición del Campeonato *</label>
-                  <select v-model="formTransfer.editionId" class="form-select" required>
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3">
+                <div class="md:col-span-12">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5">Edición del Campeonato *</label>
+                  <select v-model="formTransfer.editionId" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none" required>
                     <option value="" disabled>Seleccionar edición...</option>
                     <option v-for="ed in categoryEditionsList" :key="ed.id" :value="ed.id">{{ ed.name }}</option>
                   </select>
                 </div>
 
-                <div class="col-md-6">
-                  <label class="form-label text-secondary small fw-semibold">Club de Destino (Nuevo Equipo) *</label>
-                  <AppSelect2
+                <div class="md:col-span-6">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5">Club de Destino (Nuevo Equipo) *</label>
+                  <SearchableSelect
                     v-model="formTransfer.destinationTeamId"
                     :fetch-options="fetchTeamsOptions"
                     placeholder="Seleccionar nuevo club..."
@@ -5315,20 +4726,20 @@
                   />
                 </div>
 
-                <div class="col-md-6">
-                  <label class="form-label text-secondary small fw-semibold">Año / Temporada *</label>
+                <div class="md:col-span-6">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5">Año / Temporada *</label>
                   <input
                     type="number"
                     v-model.number="formTransfer.seasonYear"
-                    class="form-control"
+                    class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                     placeholder="2026"
                     required
                   />
                 </div>
 
-                <div class="col-md-6">
-                  <label class="form-label text-secondary small fw-semibold">Tipo de Transferencia</label>
-                  <select v-model="formTransfer.transferType" class="form-select">
+                <div class="md:col-span-6">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5">Tipo de Transferencia</label>
+                  <select v-model="formTransfer.transferType" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none">
                     <option value="DEFINITIVE">Venta / Pase Definitivo</option>
                     <option value="LOAN">Préstamo Temporal (Cesión)</option>
                     <option value="FREE_AGENT">Llegada como Jugador Libre</option>
@@ -5336,40 +4747,40 @@
                   </select>
                 </div>
 
-                <div class="col-md-6">
-                  <label class="form-label text-secondary small fw-semibold">Propiedad del Pase tras Transferencia</label>
-                  <select v-model="formTransfer.passOwnerType" class="form-select">
+                <div class="md:col-span-6">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5">Propiedad del Pase tras Transferencia</label>
+                  <select v-model="formTransfer.passOwnerType" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none">
                     <option value="PLAYER">👤 El jugador sigue siendo dueño de su pase</option>
                     <option value="TEAM">🛡️ El club de destino adquiere el pase</option>
                   </select>
                 </div>
 
-                <div class="col-md-6">
-                  <label class="form-label text-secondary small fw-semibold">Valor / Costo del Pase o Transferencia ($)</label>
+                <div class="md:col-span-6">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5">Valor / Costo del Pase o Transferencia ($)</label>
                   <input
                     type="number"
                     step="0.01"
                     v-model.number="formTransfer.transferFee"
-                    class="form-control"
+                    class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                     placeholder="0.00"
                   />
                 </div>
 
-                <div class="col-md-6">
-                  <label class="form-label text-secondary small fw-semibold">Fecha de Transferencia</label>
+                <div class="md:col-span-6">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5">Fecha de Transferencia</label>
                   <input
                     type="date"
                     v-model="formTransfer.transferDate"
-                    class="form-control"
+                    class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                     required
                   />
                 </div>
 
-                <div class="col-12">
-                  <label class="form-label text-secondary small fw-semibold">Observaciones / Cláusulas del Pase</label>
+                <div class="col-span-12">
+                  <label class="block text-xs font-semibold text-text-secondary mb-1.5">Observaciones / Cláusulas del Pase</label>
                   <textarea
                     v-model="formTransfer.observations"
-                    class="form-control"
+                    class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                     rows="2"
                     placeholder="Ej. Transferencia con opción de compra o acuerdo entre clubes"
                   ></textarea>
@@ -5379,17 +4790,17 @@
 
             
 
-            <div class="modal-footer bg-light app-modal-footer">
-              <button type="button" class="btn btn-secondary px-4" @click="showTransferModal = false">
+            <div class="flex items-center justify-end gap-3 border-t border-border-subtle px-6 py-4 bg-app app-modal-footer">
+              <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 text-sm font-medium text-text-primary hover:bg-app transition-colors cursor-pointer" @click="showTransferModal = false">
                 Cancelar
               </button>
               <button
                 type="submit"
-                class="btn btn-info text-white px-4 fw-semibold d-flex align-items-center gap-2"
+                class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:opacity-90 transition-colors cursor-pointer disabled:opacity-50"
                 :disabled="savingTransfer"
               >
-                <span v-if="savingTransfer" class="spinner-border spinner-border-sm"></span>
-                <iconify-icon v-else icon="solar:check-circle-bold" class="fs-5"></iconify-icon>
+                <span v-if="savingTransfer" class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent h-3.5 w-3.5"></span>
+                <AppIcon v-else icon="solar:check-circle-bold" class="text-base" />
                 <span>Procesar Transferencia</span>
               </button>
             </div>
@@ -5403,33 +4814,32 @@
     <!-- ========================================================= -->
     <div
       v-if="showPlayerTransfersModal"
-      class="modal fade show d-block"
+      class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4"
       tabindex="-1"
-      style="background: rgba(0, 0, 0, 0.65); z-index: 1060;"
     >
-      <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow-lg app-modal">
-          <div class="modal-header bg-primary text-white app-modal-header">
-            <div class="d-flex align-items-center gap-2">
-              <iconify-icon icon="solar:history-bold-duotone" class="fs-3"></iconify-icon>
+      <div class="w-full max-w-4xl max-w-5xl my-auto max-h-[90vh] overflow-hidden">
+        <div class="w-full rounded-xl border border-border-subtle bg-surface shadow-xl overflow-hidden border-0 shadow-lg app-modal">
+          <div class="flex items-center justify-between border-b border-border-subtle px-6 py-4 bg-primary text-white text-text-primary app-modal-header">
+            <div class="flex items-center gap-2">
+              <AppIcon icon="solar:history-bold-duotone" class="text-sm" />
               <div>
-                <h5 class="modal-title fw-bold text-white mb-0 app-modal-title">
+                <h5 class="text-base font-bold text-text-primary m-0 mb-0 app-modal-title">
                   Historial de Pases y Transferencias · {{ selectedPlayerForTransfersHistory?.name }} {{ selectedPlayerForTransfersHistory?.lastName }}
                 </h5>
-                <small class="text-white-50">Trayectoria de clubes y traspasos a lo largo de las temporadas</small>
+                <small class="text-text-secondary">Trayectoria de clubes y traspasos a lo largo de las temporadas</small>
               </div>
             </div>
 
             
-            <button type="button" class="btn-close btn-close-white" @click="showPlayerTransfersModal = false"></button>
+            <button type="button" class="h-8 w-8 rounded-lg border border-border-subtle text-text-secondary hover:bg-app btn-close-white" @click="showPlayerTransfersModal = false"></button>
           </div>
 
-          <div class="modal-body p-4 app-modal-body">
-            <div class="table-responsive border rounded-3">
-              <table class="table table-hover align-middle mb-0 app-table">
-                <thead class="table-light">
+          <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto p-4 app-modal-body">
+            <div class="overflow-x-auto border border-border-subtle rounded-lg">
+              <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 mb-0 w-full border-collapse text-left text-sm">
+                <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                   <tr>
-                    <th class="ps-3">Temporada</th>
+                    <th class="pl-3">Temporada</th>
                     <th>Club Origen</th>
                     <th>Club Destino</th>
                     <th>Tipo Traspaso</th>
@@ -5437,58 +4847,58 @@
                     <th>Costo ($)</th>
                     <th>Fecha</th>
                     <th>Observaciones</th>
-                    <th class="text-end pe-3">Acción</th>
+                    <th class="text-right pe-3">Acción</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-if="loadingPlayerTransfers">
-                    <td colspan="9" class="text-center py-4 text-muted">
-                      <span class="spinner-border spinner-border-sm me-2"></span> Cargando transferencias...
+                    <td colspan="9" class="text-center py-4 text-text-secondary">
+                      <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent h-3.5 w-3.5 mr-2"></span> Cargando transferencias...
                     </td>
                   </tr>
                   <tr v-else-if="playerTransfersList.length === 0">
-                    <td colspan="9" class="text-center py-4 text-muted">
+                    <td colspan="9" class="text-center py-4 text-text-secondary">
                       No se registran transferencias previas para este jugador.
                     </td>
                   </tr>
                   <tr v-for="tr in playerTransfersList" :key="tr.id">
-                    <td class="ps-3">
-                      <span class="badge bg-secondary-subtle text-secondary font-monospace fs-2">
+                    <td class="pl-3">
+                      <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono">
                         📅 {{ tr.seasonYear }}
                       </span>
                     </td>
                     <td>
-                      <span v-if="tr.originTeam" class="text-body-emphasis fw-medium">
+                      <span v-if="tr.originTeam" class="text-text-primary font-medium">
                         🛡️ {{ tr.originTeam.name }}
                       </span>
-                      <span v-else class="badge bg-light text-muted">Jugador Libre</span>
+                      <span v-else class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary">Jugador Libre</span>
                     </td>
                     <td>
-                      <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
+                      <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono py-1">
                         ⚽ {{ tr.destinationTeam?.name || 'Club' }}
                       </span>
                     </td>
                     <td>
-                      <span class="badge bg-info-subtle text-info font-monospace">
+                      <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary font-mono">
                         {{ tr.transferType === 'DEFINITIVE' ? 'Definitiva' : (tr.transferType === 'LOAN' ? 'Préstamo' : (tr.transferType === 'FREE_AGENT' ? 'Libre' : tr.transferType)) }}
                       </span>
                     </td>
                     <td>
-                      <span class="badge" :class="tr.passOwnerType === 'TEAM' ? 'bg-info-subtle text-info' : 'bg-success-subtle text-success'">
+                      <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium" :class="tr.passOwnerType === 'TEAM' ? 'bg-primary/10 text-primary' : 'bg-success/10 text-success'">
                         {{ tr.passOwnerType === 'TEAM' ? 'Club Dueño' : 'Pase Libre' }}
                       </span>
                     </td>
-                    <td><span class="font-monospace fw-semibold">${{ Number(tr.transferFee || 0).toFixed(2) }}</span></td>
-                    <td><small class="text-muted font-monospace">{{ tr.transferDate ? new Date(tr.transferDate).toLocaleDateString() : '-' }}</small></td>
-                    <td><small class="text-muted">{{ tr.observations || '-' }}</small></td>
-                    <td class="text-end pe-3">
+                    <td><span class="font-mono font-semibold">${{ Number(tr.transferFee || 0).toFixed(2) }}</span></td>
+                    <td><small class="text-text-secondary font-mono">{{ tr.transferDate ? new Date(tr.transferDate).toLocaleDateString() : '-' }}</small></td>
+                    <td><small class="text-text-secondary">{{ tr.observations || '-' }}</small></td>
+                    <td class="text-right pe-3">
                       <button
                         type="button"
-                        class="btn btn-sm btn-outline-danger"
+                        class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-danger/30 bg-surface text-danger hover:bg-danger/10"
                         @click="deletePlayerTransferRecord(tr.id)"
                         title="Eliminar registro"
                       >
-                        <iconify-icon icon="solar:trash-bin-trash-line-duotone"></iconify-icon>
+                        <AppIcon icon="solar:trash-bin-trash-line-duotone" />
                       </button>
                     </td>
                   </tr>
@@ -5497,8 +4907,8 @@
             </div>
           </div>
 
-          <div class="modal-footer bg-light app-modal-footer">
-            <button type="button" class="btn btn-secondary px-4" @click="showPlayerTransfersModal = false">
+          <div class="flex items-center justify-end gap-3 border-t border-border-subtle px-6 py-4 bg-app app-modal-footer">
+            <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 text-sm font-medium text-text-primary hover:bg-app transition-colors cursor-pointer" @click="showPlayerTransfersModal = false">
               Cerrar
             </button>
           </div>
@@ -5512,37 +4922,36 @@
     <Teleport to="body">
       <div
         v-if="showCategoryClassificationsModal && selectedCategoryForClassifications"
-        class="modal fade show d-block"
+        class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4"
         tabindex="-1"
-        style="background: rgba(0, 0, 0, 0.75); z-index: 2050;"
         role="dialog"
         aria-modal="true"
       >
-        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-          <div class="modal-content border-0 shadow-lg app-modal">
-            <div class="modal-header bg-primary text-white app-modal-header">
-              <h5 class="modal-title fw-bold text-white d-flex align-items-center gap-2 app-modal-title">
-                <iconify-icon icon="solar:user-check-bold-duotone" class="fs-4"></iconify-icon>
+        <div class="w-full max-w-4xl max-w-3xl my-auto max-h-[90vh] overflow-hidden">
+          <div class="w-full rounded-xl border border-border-subtle bg-surface shadow-xl overflow-hidden border-0 shadow-lg app-modal">
+            <div class="flex items-center justify-between border-b border-border-subtle px-6 py-4 bg-primary text-white text-text-primary app-modal-header">
+              <h5 class="text-base font-bold text-text-primary m-0 flex items-center gap-2 app-modal-title">
+                <AppIcon icon="solar:user-check-bold-duotone" class="text-base" />
                 <span>Clasificación de Futbolistas · Categoría: {{ selectedCategoryForClassifications.categoryDescription || getCategoryNameById(selectedCategoryForClassifications.categoryId) }}</span>
               </h5>
-              <button type="button" class="btn-close btn-close-white" @click="showCategoryClassificationsModal = false"></button>
+              <button type="button" class="h-8 w-8 rounded-lg border border-border-subtle text-text-secondary hover:bg-app btn-close-white" @click="showCategoryClassificationsModal = false"></button>
             </div>
-            <div class="modal-body p-4 app-modal-body">
+            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto p-4 app-modal-body">
               <!-- Barra de progreso y resumen de cupos -->
-              <div class="card p-3 mb-4 border rounded-3 bg-body-tertiary">
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+              <div class="rounded-xl border border-border-subtle bg-surface p-3 mb-4 rounded-lg bg-app">
+                <div class="flex justify-between items-center flex-wrap gap-2 mb-2">
                   <div>
-                    <h6 class="fw-bold mb-0 text-body-emphasis">Distribución del Límite de Jugadores por Equipo</h6>
-                    <small class="text-muted">
+                    <h6 class="font-bold mb-0 text-text-primary">Distribución del Límite de Jugadores por Equipo</h6>
+                    <small class="text-text-secondary">
                       Máximo de jugadores inscritos en esta categoría: <strong>{{ selectedCategoryForClassifications.maxPlayers || 25 }} futbolistas</strong>
                     </small>
                   </div>
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-primary fs-3 font-monospace">
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary text-white text-sm font-mono">
                       {{ currentCategoryClassificationsTotal }} asignados
                     </span>
                     <span
-                      class="badge font-monospace fs-3"
+                      class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium font-mono text-sm"
                       :class="(selectedCategoryForClassifications.maxPlayers || 25) - currentCategoryClassificationsTotal >= 0 ? 'bg-success' : 'bg-danger'"
                     >
                       {{ (selectedCategoryForClassifications.maxPlayers || 25) - currentCategoryClassificationsTotal }} libres
@@ -5561,8 +4970,8 @@
                 </div>
 
                 <!-- Alerta si la suma supera el máximo -->
-                <div v-if="currentCategoryClassificationsTotal > (selectedCategoryForClassifications.maxPlayers || 25)" class="alert alert-danger d-flex align-items-center gap-2 mt-3 py-2 mb-0">
-                  <iconify-icon icon="solar:danger-triangle-bold" class="fs-4 text-danger"></iconify-icon>
+                <div v-if="currentCategoryClassificationsTotal > (selectedCategoryForClassifications.maxPlayers || 25)" class="rounded-lg border px-4 py-3 text-xs border-danger/30 bg-danger/10 text-danger flex items-center gap-2 mt-3 py-2 mb-0">
+                  <AppIcon icon="solar:danger-triangle-bold" class="text-base text-danger" />
                   <small class="mb-0">
                     <strong>¡Atención!</strong> La suma de las clasificaciones ({{ currentCategoryClassificationsTotal }}) no puede superar el máximo de jugadores inscritos ({{ selectedCategoryForClassifications.maxPlayers || 25 }}).
                   </small>
@@ -5570,15 +4979,15 @@
               </div>
 
               <!-- Formulario para agregar una clasificación a la categoría -->
-              <form @submit.prevent="addCategoryClassificationRecord" class="card p-3 mb-4 border rounded-3 bg-body">
-                <h6 class="fw-bold mb-3 text-body-emphasis d-flex align-items-center gap-2">
-                  <iconify-icon icon="solar:add-circle-bold" class="fs-4 text-primary"></iconify-icon>
+              <form @submit.prevent="addCategoryClassificationRecord" class="rounded-xl border border-border-subtle bg-surface p-3 mb-4 rounded-lg">
+                <h6 class="font-bold mb-3 text-text-primary flex items-center gap-2">
+                  <AppIcon icon="solar:add-circle-bold" class="text-base text-primary" />
                   <span>Asignar Clasificación y Cupo a la Categoría</span>
                 </h6>
-                <div class="row g-3 align-items-end">
-                  <div :class="isExprofessionalSelected || isJuvenileSelected ? 'col-md-4' : 'col-md-6'">
-                    <label class="form-label small fw-semibold text-secondary">Clasificación de Futbolista <span class="text-danger">*</span></label>
-                    <select v-model="formCategoryClassification.playerClassificationId" class="form-select form-select-sm" required>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3 items-end">
+                  <div :class="isExprofessionalSelected || isJuvenileSelected ? 'md:col-span-4' : 'md:col-span-6'">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Clasificación de Futbolista <span class="text-danger">*</span></label>
+                    <select v-model="formCategoryClassification.playerClassificationId" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none" required>
                       <option value="" disabled>Seleccione una clasificación...</option>
                       <option
                         v-for="pc in availableClassificationsForCurrentCategory"
@@ -5590,13 +4999,13 @@
                     </select>
                   </div>
 
-                  <div :class="isExprofessionalSelected || isJuvenileSelected ? 'col-md-3' : 'col-md-4'">
-                    <label class="form-label small fw-semibold text-secondary">Cupo Máximo x Equipo <span class="text-danger">*</span></label>
-                    <div class="input-group input-group-sm">
+                  <div :class="isExprofessionalSelected || isJuvenileSelected ? 'md:col-span-3' : 'md:col-span-4'">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Cupo Máximo x Equipo <span class="text-danger">*</span></label>
+                    <div class="flex items-center gap-2 input-group-sm">
                       <input
                         type="number"
                         v-model.number="formCategoryClassification.maxPlayers"
-                        class="form-control font-monospace"
+                        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono"
                         min="1"
                         placeholder="Ej. 10"
                         required
@@ -5606,16 +5015,16 @@
                   </div>
 
                   <!-- Campo adicional para Exprofesional: Cantidad máxima de meses de inactividad en el fútbol profesional -->
-                  <div v-if="isExprofessionalSelected" class="col-md-5">
-                    <label class="form-label small fw-semibold text-warning d-flex align-items-center gap-1">
-                      <iconify-icon icon="solar:clock-circle-bold"></iconify-icon>
+                  <div v-if="isExprofessionalSelected" class="md:col-span-5">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5 text-warning flex items-center gap-1">
+                      <AppIcon icon="solar:clock-circle-bold" />
                       <span>Cantidad Máxima de Meses de Inactividad en el Fútbol Profesional <span class="text-danger">*</span></span>
                     </label>
-                    <div class="input-group input-group-sm">
+                    <div class="flex items-center gap-2 input-group-sm">
                       <input
                         type="number"
                         v-model.number="formCategoryClassification.maxInactivityMonths"
-                        class="form-control font-monospace"
+                        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono"
                         min="1"
                         placeholder="Ej. 12"
                         required
@@ -5625,16 +5034,16 @@
                   </div>
 
                   <!-- Campo extra para Juvenil: Cantidad máxima de meses -->
-                  <div v-if="isJuvenileSelected" class="col-md-5">
-                    <label class="form-label small fw-semibold text-info d-flex align-items-center gap-1">
-                      <iconify-icon icon="solar:calendar-bold"></iconify-icon>
+                  <div v-if="isJuvenileSelected" class="md:col-span-5">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5 text-primary flex items-center gap-1">
+                      <AppIcon icon="solar:calendar-bold" />
                       <span>Cantidad Máxima de Meses <span class="text-danger">*</span></span>
                     </label>
-                    <div class="input-group input-group-sm">
+                    <div class="flex items-center gap-2 input-group-sm">
                       <input
                         type="number"
                         v-model.number="formCategoryClassification.maxMonths"
-                        class="form-control font-monospace"
+                        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono"
                         min="1"
                         placeholder="Ej. 216 meses (18 años)"
                         required
@@ -5643,13 +5052,13 @@
                     </div>
                   </div>
 
-                  <div :class="isExprofessionalSelected || isJuvenileSelected ? 'col-12 text-end mt-2' : 'col-md-2'">
+                  <div :class="isExprofessionalSelected || isJuvenileSelected ? 'col-span-12 text-right mt-2' : 'md:col-span-2'">
                     <button
                       type="submit"
-                      class="btn btn-primary btn-sm fw-semibold px-4 d-inline-flex align-items-center justify-content-center gap-1 shadow-sm"
+                      class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 h-8 px-2.5 text-xs font-semibold px-4 gap-1 shadow-sm"
                       :class="{ 'w-100': !isExprofessionalSelected && !isJuvenileSelected }"
                     >
-                      <iconify-icon icon="solar:check-circle-bold" class="fs-5"></iconify-icon>
+                      <AppIcon icon="solar:check-circle-bold" class="text-base" />
                       <span>Asignar</span>
                     </button>
                   </div>
@@ -5657,58 +5066,58 @@
               </form>
 
               <!-- Tabla de clasificaciones configuradas para esta categoría -->
-              <div class="table-responsive border border-secondary-subtle rounded-3">
-                <table class="table table-sm table-hover mb-0 align-middle crud-table app-table">
-                  <thead class="table-primary">
+              <div class="overflow-x-auto border border-border-subtle rounded-lg">
+                <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 text-xs mb-0 w-full border-collapse text-left text-sm">
+                  <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                     <tr>
-                      <th class="ps-3">Clasificación</th>
+                      <th class="pl-3">Clasificación</th>
                       <th class="text-center">Código</th>
                       <th class="text-center">Cantidad Máxima x Equipo</th>
                       <th class="text-center">Condición / Parámetro Especial</th>
-                      <th class="text-end pe-3">Acciones</th>
+                      <th class="text-right pe-3">Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-if="!selectedCategoryForClassifications.classifications || selectedCategoryForClassifications.classifications.length === 0">
-                      <td colspan="5" class="text-center py-4 text-muted">
+                      <td colspan="5" class="text-center py-4 text-text-secondary">
                         No hay clasificaciones específicas configuradas para esta categoría. El registro de jugadores se regirá únicamente por el límite de jugadores inscritos ({{ selectedCategoryForClassifications.maxPlayers || 25 }}).
                       </td>
                     </tr>
                     <tr v-for="(item, idx) in (selectedCategoryForClassifications.classifications || [])" :key="idx">
-                      <td class="ps-3">
-                        <span class="fw-bold text-body-emphasis">
+                      <td class="pl-3">
+                        <span class="font-bold text-text-primary">
                           🏷️ {{ item.playerClassification?.description || getPlayerClassificationDescById(item.playerClassificationId) }}
                         </span>
                       </td>
                       <td class="text-center">
-                        <span class="badge bg-secondary-subtle text-secondary font-monospace">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-secondary font-mono">
                           {{ item.playerClassification?.code || getPlayerClassificationCodeById(item.playerClassificationId) || '-' }}
                         </span>
                       </td>
                       <td class="text-center">
-                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-3 py-1 fs-3">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono px-3 py-1 text-sm">
                           👥 Máx. {{ item.maxPlayers }} jugadores
                         </span>
                       </td>
                       <td class="text-center">
-                        <span v-if="item.maxInactivityMonths" class="badge bg-warning-subtle text-warning border border-warning-subtle font-monospace px-2 py-1">
+                        <span v-if="item.maxInactivityMonths" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-warning/15 text-warning border border-border-subtle border-warning-subtle font-mono py-1">
                           ⏱️ Inactividad: máx. {{ item.maxInactivityMonths }} meses
                         </span>
-                        <span v-else-if="item.maxMonths" class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2 py-1">
+                        <span v-else-if="item.maxMonths" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle font-mono py-1">
                           📅 Límite: máx. {{ item.maxMonths }} meses
                         </span>
-                        <span v-else class="text-muted small">
+                        <span v-else class="text-text-secondary text-xs">
                           -
                         </span>
                       </td>
-                      <td class="text-end pe-3">
+                      <td class="text-right pe-3">
                         <button
                           type="button"
-                          class="btn btn-outline-danger btn-sm px-2 py-1"
+                          class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-danger/30 bg-surface text-danger hover:bg-danger/10 h-8 px-2.5 text-xs px-2 py-1"
                           @click="removeCategoryClassificationRecord(Number(idx))"
                           title="Eliminar clasificación de esta categoría"
                         >
-                          <iconify-icon icon="solar:trash-bin-trash-bold" class="fs-5"></iconify-icon>
+                          <AppIcon icon="solar:trash-bin-trash-bold" class="text-base" />
                         </button>
                       </td>
                     </tr>
@@ -5718,8 +5127,8 @@
             </div>
 
             
-            <div class="modal-footer border-top border-secondary-subtle app-modal-footer">
-              <button type="button" class="btn btn-primary px-4 fw-semibold" @click="showCategoryClassificationsModal = false">
+            <div class="flex items-center justify-end gap-3 border-t border-border-subtle px-6 py-4 bg-app app-modal-footer">
+              <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 px-4 font-semibold" @click="showCategoryClassificationsModal = false">
                 Listo / Aceptar
               </button>
             </div>
@@ -5730,41 +5139,40 @@
       <!-- MODAL PARA CONFIGURACIÓN DE ETAPAS Y FASES POR CATEGORÍA -->
       <div
         v-if="showCategoryStagesModal && selectedCategoryForStages"
-        class="modal fade show d-block"
+        class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4"
         tabindex="-1"
-        style="background: rgba(0, 0, 0, 0.75); z-index: 2050;"
         role="dialog"
         aria-modal="true"
       >
-        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-          <div class="modal-content border-0 shadow-lg app-modal">
-            <div class="modal-header bg-primary text-white app-modal-header">
-              <h5 class="modal-title fw-bold text-white d-flex align-items-center gap-2 app-modal-title">
-                <iconify-icon icon="solar:diagram-up-bold-duotone" class="fs-4"></iconify-icon>
+        <div class="w-full max-w-4xl max-w-5xl my-auto max-h-[90vh] overflow-hidden">
+          <div class="w-full rounded-xl border border-border-subtle bg-surface shadow-xl overflow-hidden border-0 shadow-lg app-modal">
+            <div class="flex items-center justify-between border-b border-border-subtle px-6 py-4 bg-primary text-white text-text-primary app-modal-header">
+              <h5 class="text-base font-bold text-text-primary m-0 flex items-center gap-2 app-modal-title">
+                <AppIcon icon="solar:diagram-up-bold-duotone" class="text-base" />
                 <span>Configuración de Etapas y Fases · Categoría: {{ selectedCategoryForStages.categoryDescription || getCategoryNameById(selectedCategoryForStages.categoryId) }}</span>
               </h5>
-              <button type="button" class="btn-close btn-close-white" @click="showCategoryStagesModal = false"></button>
+              <button type="button" class="h-8 w-8 rounded-lg border border-border-subtle text-text-secondary hover:bg-app btn-close-white" @click="showCategoryStagesModal = false"></button>
             </div>
-            <div class="modal-body p-4 app-modal-body">
+            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto p-4 app-modal-body">
               <!-- Información orientativa -->
-              <div class="alert alert-info py-2 px-3 d-flex align-items-center gap-2 mb-3">
-                <iconify-icon icon="solar:info-circle-line-duotone" class="fs-4 text-info"></iconify-icon>
+              <div class="rounded-lg border px-4 py-3 text-xs border-primary/30 bg-primary/10 text-text-primary py-2 px-3 flex items-center gap-2 mb-3">
+                <AppIcon icon="solar:info-circle-line-duotone" class="text-base text-primary" />
                 <small>
                   Configura las etapas competitivas de esta categoría (ej. <strong>Fase Inicial</strong>, <strong>Liguilla</strong> o <strong>Play-offs</strong>), asignando el orden, tipo principal de competencia, modalidad de vueltas y criterios de desempate.
                 </small>
               </div>
 
               <!-- Barra de aplicación de plantilla rápida -->
-              <div v-if="stagesList && stagesList.length > 0" class="card p-2 px-3 mb-3 border rounded-3 bg-body-tertiary d-flex flex-row align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-2">
-                  <iconify-icon icon="solar:diagram-up-bold-duotone" class="fs-4 text-primary"></iconify-icon>
+              <div v-if="stagesList && stagesList.length > 0" class="rounded-xl border border-border-subtle bg-surface p-2 px-3 mb-3 rounded-lg bg-app flex flex-row items-center justify-between flex-wrap gap-2">
+                <div class="flex items-center gap-2">
+                  <AppIcon icon="solar:diagram-up-bold-duotone" class="text-base text-primary" />
                   <div>
-                    <span class="small fw-bold text-body-emphasis">Cargar formato desde Plantilla:</span>
-                    <span class="small text-muted ms-1">Aplica una estructura predefinida de etapas y fases a esta categoría.</span>
+                    <span class="text-xs font-bold text-text-primary">Cargar formato desde Plantilla:</span>
+                    <span class="text-xs text-text-secondary ml-1">Aplica una estructura predefinida de etapas y fases a esta categoría.</span>
                   </div>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                  <select class="form-select form-select-sm" style="min-width: 260px;" @change="applyStageTemplateToCategory($event)">
+                <div class="flex items-center gap-2">
+                  <select class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none" style="min-width: 260px;" @change="applyStageTemplateToCategory($event)">
                     <option value="">-- Seleccionar Plantilla Predefinida --</option>
                     <option v-for="tpl in stagesList" :key="tpl.id" :value="tpl.id">
                       {{ tpl.name }} ({{ (tpl.details || []).length }} etapas)
@@ -5774,49 +5182,49 @@
               </div>
 
               <!-- Formulario para agregar una Etapa / Fase -->
-              <form @submit.prevent="addCategoryStageRecord" class="card p-3 mb-4 border rounded-3 bg-body shadow-xs">
-                <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                  <h6 class="fw-bold mb-0 text-body-emphasis d-flex align-items-center gap-2">
-                    <iconify-icon :icon="editingCategoryStageIndex !== null ? 'solar:pen-bold' : 'solar:add-circle-bold'" class="fs-4 text-primary"></iconify-icon>
+              <form @submit.prevent="addCategoryStageRecord" class="rounded-xl border border-border-subtle bg-surface p-3 mb-4 rounded-lg shadow-xs">
+                <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                  <h6 class="font-bold mb-0 text-text-primary flex items-center gap-2">
+                    <AppIcon :icon="editingCategoryStageIndex !== null ? 'solar:pen-bold' : 'solar:add-circle-bold'" class="text-base text-primary" />
                     <span>{{ editingCategoryStageIndex !== null ? 'Modificar Etapa o Fase' : 'Agregar Nueva Etapa o Fase' }}</span>
                   </h6>
                   <button
                     v-if="editingCategoryStageIndex !== null"
                     type="button"
-                    class="btn btn-outline-secondary btn-sm px-3 py-1 d-inline-flex align-items-center gap-1"
+                    class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app h-8 px-2.5 text-xs px-3 py-1 gap-1"
                     @click="cancelEditCategoryStage"
                   >
-                    <iconify-icon icon="solar:close-circle-bold" class="fs-6"></iconify-icon>
+                    <AppIcon icon="solar:close-circle-bold" class="text-lg" />
                     <span>Cancelar Edición</span>
                   </button>
                 </div>
-                <div class="row g-3 align-items-end">
-                  <div class="col-md-2">
-                    <label class="form-label small fw-semibold text-secondary">Orden <span class="text-danger">*</span></label>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3 items-end">
+                  <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Orden <span class="text-danger">*</span></label>
                     <input
                       type="number"
                       v-model.number="formCategoryStage.stageOrder"
-                      class="form-control form-control-sm font-monospace text-center"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none font-mono text-center"
                       min="1"
                       placeholder="1"
                       required
                     />
                   </div>
 
-                  <div class="col-md-5">
-                    <label class="form-label small fw-semibold text-secondary">Nombre de la Etapa / Fase <span class="text-danger">*</span></label>
+                  <div class="md:col-span-5">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Nombre de la Etapa / Fase <span class="text-danger">*</span></label>
                     <input
                       type="text"
                       v-model="formCategoryStage.name"
-                      class="form-control form-control-sm"
+                      class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                       placeholder="Ej. Primera Etapa - Todos contra Todos"
                       required
                     />
                   </div>
 
-                  <div class="col-md-5">
-                    <label class="form-label small fw-semibold text-secondary">Tipo Principal de Competencia <span class="text-danger">*</span></label>
-                    <AppSelect2
+                  <div class="md:col-span-5">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Tipo Principal de Competencia <span class="text-danger">*</span></label>
+                    <SearchableSelect
                       v-model="formCategoryStage.competitionTypeId"
                       :options="competitionTypeOptions"
                       placeholder="Seleccionar tipo de competencia..."
@@ -5825,9 +5233,9 @@
                     />
                   </div>
 
-                  <div class="col-md-12">
-                    <label class="form-label small fw-semibold text-secondary">Vueltas / Modalidad <span class="text-danger">*</span></label>
-                    <AppSelect2
+                  <div class="md:col-span-12">
+                    <label class="block text-xs font-semibold text-text-secondary mb-1.5">Vueltas / Modalidad <span class="text-danger">*</span></label>
+                    <SearchableSelect
                       v-model="formCategoryStage.competitionLapId"
                       :options="competitionLapOptions"
                       placeholder="Seleccionar modalidad de vueltas..."
@@ -5837,30 +5245,30 @@
                   </div>
 
                   <!-- TABLA DETALLE DE CRITERIOS DE DESEMPATE JERÁRQUICOS -->
-                  <div class="col-12 mt-2">
-                    <div class="card p-3 border rounded-3 bg-body-tertiary">
-                      <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
-                        <div class="d-flex align-items-center gap-2">
-                          <iconify-icon icon="solar:sort-by-time-bold-duotone" class="fs-4 text-primary"></iconify-icon>
+                  <div class="col-span-12 mt-2">
+                    <div class="rounded-xl border border-border-subtle bg-surface p-3 rounded-lg bg-app">
+                      <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+                        <div class="flex items-center gap-2">
+                          <AppIcon icon="solar:sort-by-time-bold-duotone" class="text-base text-primary" />
                           <div>
-                            <span class="small fw-bold text-body-emphasis">Criterios de Desempate (Prioridad Jerárquica)</span>
-                            <span class="d-block small text-muted" style="font-size: 0.8rem;">
+                            <span class="text-xs font-bold text-text-primary">Criterios de Desempate (Prioridad Jerárquica)</span>
+                            <span class="block text-xs text-text-secondary" style="font-size: 0.8rem;">
                               Define y ordena los criterios de desempate de esta etapa. El orden de prioridad determina cuál criterio se aplica primero (#1, luego #2, etc.).
                             </span>
                           </div>
                         </div>
-                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 font-monospace">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 py-1 font-mono">
                           {{ formCategoryStageCriteria.length }} criterio(s)
                         </span>
                       </div>
 
                       <!-- Selector para agregar criterio a la lista -->
-                      <div class="row g-2 align-items-end mb-3">
-                        <div class="col-md-9 col-sm-8">
-                          <label class="form-label small fw-semibold text-secondary mb-1">
+                      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-2 items-end mb-3">
+                        <div class="md:col-span-9 sm:col-span-8">
+                          <label class="block text-xs font-semibold text-text-secondary mb-1.5 mb-1">
                             Seleccionar Criterio para Añadir
                           </label>
-                          <AppSelect2
+                          <SearchableSelect
                             v-model="selectedCriterionToAdd"
                             :options="availableTieBreakerOptions"
                             placeholder="Buscar y seleccionar criterio de desempate..."
@@ -5868,89 +5276,89 @@
                             allow-clear
                           />
                         </div>
-                        <div class="col-md-3 col-sm-4">
+                        <div class="md:col-span-3 sm:col-span-4">
                           <button
                             type="button"
-                            class="btn btn-outline-primary btn-sm w-100 fw-semibold py-1 d-inline-flex align-items-center justify-content-center gap-1 shadow-sm"
+                            class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app h-8 px-2.5 text-xs w-full font-semibold py-1 gap-1 shadow-sm"
                             :disabled="!selectedCriterionToAdd"
                             @click="addCriterionToStage"
                           >
-                            <iconify-icon icon="solar:add-circle-bold" class="fs-5"></iconify-icon>
+                            <AppIcon icon="solar:add-circle-bold" class="text-base" />
                             <span>+ Añadir Criterio</span>
                           </button>
                         </div>
                       </div>
 
                       <!-- Tabla detalle de criterios con acciones Subir / Bajar / Eliminar -->
-                      <div class="table-responsive border border-secondary-subtle rounded-3 bg-body">
-                        <table class="table table-sm table-hover mb-0 align-middle crud-table app-table">
-                          <thead class="table-primary fs-1 text-uppercase">
+                      <div class="overflow-x-auto border border-border-subtle rounded-lg bg-surface">
+                        <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 text-xs mb-0 w-full border-collapse text-left text-sm">
+                          <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                             <tr>
-                              <th class="ps-3 text-center" style="width: 80px;">Prioridad</th>
+                              <th class="pl-3 text-center" style="width: 80px;">Prioridad</th>
                               <th>Criterio de Desempate</th>
                               <th style="width: 110px;">Código</th>
                               <th>Observación / Regla Reglamentaria</th>
-                              <th class="text-end pe-3" style="width: 140px;">Acciones</th>
+                              <th class="text-right pe-3" style="width: 140px;">Acciones</th>
                             </tr>
                           </thead>
                           <tbody>
                             <tr v-if="formCategoryStageCriteria.length === 0">
-                              <td colspan="5" class="text-center py-3 text-muted small">
-                                <iconify-icon icon="solar:info-circle-line-duotone" class="fs-5 text-secondary me-1 align-middle"></iconify-icon>
+                              <td colspan="5" class="text-center py-3 text-text-secondary text-xs">
+                                <AppIcon icon="solar:info-circle-line-duotone" class="text-base text-text-secondary mr-1" />
                                 No se han configurado criterios de desempate para esta etapa. Selecciona un criterio arriba y haz clic en <strong>+ Añadir Criterio</strong>.
                               </td>
                             </tr>
                             <tr v-for="(crit, cIdx) in formCategoryStageCriteria" :key="crit.criterionId || crit.id || cIdx">
-                              <td class="text-center ps-3">
-                                <span class="badge bg-primary text-white font-monospace px-2 py-1 rounded-pill" style="font-size: 0.8rem;">
+                              <td class="text-center pl-3">
+                                <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary text-white text-text-primary font-mono py-1 rounded-full" style="font-size: 0.8rem;">
                                   #{{ cIdx + 1 }}
                                 </span>
                               </td>
                               <td>
-                                <span class="fw-semibold text-body-emphasis">
+                                <span class="font-semibold text-text-primary">
                                   {{ crit.description }}
                                 </span>
                               </td>
                               <td>
-                                <span class="badge bg-secondary-subtle text-body border px-2 py-1 font-monospace">
+                                <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-primary border border-border-subtle py-1 font-mono">
                                   {{ crit.code || '-' }}
                                 </span>
                               </td>
                               <td>
-                                <span class="text-muted small">
+                                <span class="text-text-secondary text-xs">
                                   {{ crit.observation || 'Evaluación reglamentaria de torneo' }}
                                 </span>
                               </td>
-                              <td class="text-end pe-3">
-                                <div class="d-inline-flex align-items-center gap-1">
+                              <td class="text-right pe-3">
+                                <div class="inline-flex items-center gap-1">
                                   <button
                                     type="button"
-                                    class="btn btn-sm btn-outline-secondary rounded-circle p-1 d-inline-flex align-items-center justify-content-center"
+                                    class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app rounded-full p-1"
                                     style="width: 28px; height: 28px;"
                                     :disabled="cIdx === 0"
                                     @click="moveCriterionUp(cIdx)"
                                     title="Subir prioridad (mayor relevancia)"
                                   >
-                                    <iconify-icon icon="solar:arrow-up-bold" class="fs-6"></iconify-icon>
+                                    <AppIcon icon="solar:arrow-up-bold" class="text-lg" />
                                   </button>
                                   <button
                                     type="button"
-                                    class="btn btn-sm btn-outline-secondary rounded-circle p-1 d-inline-flex align-items-center justify-content-center"
+                                    class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-border-subtle bg-surface text-text-primary hover:bg-app rounded-full p-1"
                                     style="width: 28px; height: 28px;"
                                     :disabled="cIdx === formCategoryStageCriteria.length - 1"
                                     @click="moveCriterionDown(cIdx)"
                                     title="Bajar prioridad (menor relevancia)"
                                   >
-                                    <iconify-icon icon="solar:arrow-down-bold" class="fs-6"></iconify-icon>
+                                    <AppIcon icon="solar:arrow-down-bold" class="text-lg" />
                                   </button>
                                   <button
                                     type="button"
-                                    class="btn btn-sm btn-outline-danger rounded-circle p-1 d-inline-flex align-items-center justify-content-center ms-1"
+                                    class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 h-8 px-2.5 text-xs border border-danger/30 bg-surface text-danger hover:bg-danger/10 rounded-full p-1 ml-1"
                                     style="width: 28px; height: 28px;"
                                     @click="removeCriterionFromStage(cIdx)"
                                     title="Eliminar criterio"
                                   >
-                                    <iconify-icon icon="solar:trash-bin-trash-bold" class="fs-6"></iconify-icon>
+                                    <AppIcon icon="solar:trash-bin-trash-bold" class="text-lg" />
                                   </button>
                                 </div>
                               </td>
@@ -5961,12 +5369,12 @@
                     </div>
                   </div>
 
-                  <div class="col-12 text-end mt-3">
+                  <div class="col-span-12 text-right mt-3">
                     <button
                       type="submit"
-                      class="btn btn-primary btn-sm fw-semibold px-4 d-inline-flex align-items-center gap-1 shadow-sm"
+                      class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 h-8 px-2.5 text-xs font-semibold px-4 gap-1 shadow-sm"
                     >
-                      <iconify-icon :icon="editingCategoryStageIndex !== null ? 'solar:check-circle-bold' : 'solar:add-circle-bold'" class="fs-5"></iconify-icon>
+                      <AppIcon :icon="editingCategoryStageIndex !== null ? 'solar:check-circle-bold' : 'solar:add-circle-bold'" class="text-base" />
                       <span>{{ editingCategoryStageIndex !== null ? 'Guardar Cambios de la Etapa' : 'Agregar Etapa a la Categoría' }}</span>
                     </button>
                   </div>
@@ -5974,82 +5382,82 @@
               </form>
 
               <!-- Tabla de Etapas configuradas para esta categoría -->
-              <div class="table-responsive border border-secondary-subtle rounded-3 bg-body">
-                <table class="table table-sm table-hover mb-0 align-middle crud-table app-table">
-                  <thead class="table-primary fs-1 text-uppercase">
+              <div class="overflow-x-auto border border-border-subtle rounded-lg bg-surface">
+                <table class="[&_th]:p-3 [&_td]:p-3 [&_tbody_tr]:border-b [&_tbody_tr]:border-border-subtle [&_tbody_tr:hover]:bg-app/60 text-xs mb-0 w-full border-collapse text-left text-sm">
+                  <thead class="border-b border-border-subtle text-xs font-semibold uppercase text-text-secondary">
                     <tr>
-                      <th class="ps-3 text-center" style="width: 75px;">Orden</th>
+                      <th class="pl-3 text-center" style="width: 75px;">Orden</th>
                       <th>Nombre de la Etapa / Fase</th>
                       <th>Tipo de Competencia</th>
                       <th>Vueltas / Modalidad</th>
                       <th>Criterios de Desempate (Jerarquía)</th>
-                      <th class="text-end pe-3" style="width: 100px;">Acciones</th>
+                      <th class="text-right pe-3" style="width: 100px;">Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-if="!selectedCategoryForStages.stages || selectedCategoryForStages.stages.length === 0">
-                      <td colspan="6" class="text-center py-4 text-muted">
-                        <iconify-icon icon="solar:info-circle-line-duotone" class="fs-2 text-secondary mb-1 d-block"></iconify-icon>
+                      <td colspan="6" class="text-center py-4 text-text-secondary">
+                        <AppIcon icon="solar:info-circle-line-duotone" class="text-xs text-text-secondary mb-1 block" />
                         No se han configurado etapas para esta categoría todavía. Agrega la primera etapa arriba.
                       </td>
                     </tr>
                     <tr v-for="(stg, sIdx) in (selectedCategoryForStages.stages || [])" :key="sIdx">
-                      <td class="text-center ps-3">
-                        <span class="badge bg-secondary-subtle text-body font-monospace px-2 py-1 fs-2">
+                      <td class="text-center pl-3">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-app text-text-primary font-mono py-1">
                           #{{ stg.stageOrder || (Number(sIdx) + 1) }}
                         </span>
                       </td>
                       <td>
-                        <span class="fw-bold text-body-emphasis">
+                        <span class="font-bold text-text-primary">
                           🏆 {{ stg.name }}
                         </span>
                       </td>
                       <td>
-                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 py-1">
                           {{ stg.competitionTypeDescription || getCompetitionTypeDescById(stg.competitionTypeId) || 'Todos contra Todos' }}
                         </span>
                       </td>
                       <td>
-                        <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 font-monospace">
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-info-subtle py-1 font-mono">
                           🔄 {{ stg.competitionLapDescription || getCompetitionLapDescById(stg.competitionLapId) || '1 Vuelta' }}
                         </span>
                       </td>
                       <td>
-                        <div v-if="stg.tieBreakerCriteria && stg.tieBreakerCriteria.length > 0" class="d-flex flex-wrap gap-1 align-items-center">
+                        <div v-if="stg.tieBreakerCriteria && stg.tieBreakerCriteria.length > 0" class="flex flex-wrap gap-1 items-center">
                           <span
                             v-for="(crit, cIdx) in stg.tieBreakerCriteria"
                             :key="cIdx"
-                            class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 d-inline-flex align-items-center gap-1 shadow-2xs"
+                            class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle py-1 shadow-2xs"
                             :title="crit.description + (crit.observation ? ': ' + crit.observation : '')"
                           >
-                            <span class="badge bg-success text-white rounded-pill px-1" style="font-size: 0.65rem;">#{{ crit.order || (Number(cIdx) + 1) }}</span>
+                            <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success text-text-primary rounded-full px-1" style="font-size: 0.65rem;">#{{ crit.order || (Number(cIdx) + 1) }}</span>
                             <span>{{ crit.code || crit.description }}</span>
                           </span>
                         </div>
-                        <span v-else-if="stg.tieBreakerCriterionId || stg.tieBreakerCriterionDescription" class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                        <span v-else-if="stg.tieBreakerCriterionId || stg.tieBreakerCriterionDescription" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-success/10 text-success border border-border-subtle border-success-subtle py-1">
                           ⚖️ {{ stg.tieBreakerCriterionDescription || getTieBreakerCriterionDescById(stg.tieBreakerCriterionId) }}
                         </span>
-                        <span v-else class="text-muted small fst-italic">Sin criterios</span>
+                        <span v-else class="text-text-secondary text-xs italic">Sin criterios</span>
                       </td>
-                      <td class="text-end pe-3">
-                        <div class="d-inline-flex align-items-center gap-1">
+                      <td class="text-right pe-3">
+                        <div class="inline-flex items-center gap-1">
                           <button
                             type="button"
-                            class="btn btn-outline-primary btn-sm rounded-circle p-1 d-inline-flex align-items-center justify-content-center"
+                            class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-border-subtle bg-surface text-text-primary hover:bg-app h-8 px-2.5 text-xs rounded-full p-1"
                             style="width: 28px; height: 28px;"
                             @click="editCategoryStageRecord(Number(sIdx))"
                             title="Modificar etapa y criterios"
                           >
-                            <iconify-icon icon="solar:pen-bold" class="fs-6"></iconify-icon>
+                            <AppIcon icon="solar:pen-bold" class="text-lg" />
                           </button>
                           <button
                             type="button"
-                            class="btn btn-outline-danger btn-sm rounded-circle p-1 d-inline-flex align-items-center justify-content-center"
+                            class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 border border-danger/30 bg-surface text-danger hover:bg-danger/10 h-8 px-2.5 text-xs rounded-full p-1"
                             style="width: 28px; height: 28px;"
                             @click="removeCategoryStageRecord(Number(sIdx))"
                             title="Eliminar etapa"
                           >
-                            <iconify-icon icon="solar:trash-bin-trash-bold" class="fs-6"></iconify-icon>
+                            <AppIcon icon="solar:trash-bin-trash-bold" class="text-lg" />
                           </button>
                         </div>
                       </td>
@@ -6060,8 +5468,8 @@
             </div>
 
             
-            <div class="modal-footer bg-light app-modal-footer">
-              <button type="button" class="btn btn-primary px-4 fw-semibold" @click="showCategoryStagesModal = false">
+            <div class="flex items-center justify-end gap-3 border-t border-border-subtle px-6 py-4 bg-app app-modal-footer">
+              <button type="button" class="inline-flex h-9.5 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 bg-primary text-white hover:opacity-90 px-4 font-semibold" @click="showCategoryStagesModal = false">
                 Listo / Aceptar
               </button>
             </div>
@@ -6080,8 +5488,24 @@ import { CampeonatoApi, uploadTeamLogo, uploadPlayerPhoto, TeamManagementsServic
 import { useAuthStore } from '@/stores/auth.store';
 import { getSubModules } from '@/services/config.service';
 import { toast } from '@/utils/toastr';
-import AppSelect2 from '@/components/common/AppSelect2.vue';
-import ImageUpload from '@/components/common/ImageUpload.vue';
+import SearchableSelect from '@/components/ui/SearchableSelect.vue';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import ActionMenu, { type UiActionMenuItem } from '@/components/ui/ActionMenu.vue';
+import {
+  ArrowRightLeft,
+  Award,
+  ClipboardList,
+  FileText,
+  History,
+  Pencil,
+  PlayCircle,
+  Settings,
+  Shield,
+  Trash2,
+  Users,
+} from 'lucide-vue-next';
+import ImageUpload from '@/components/common/ImageUpload.vue'
+import CampeonatoStandingsPanel from './components/CampeonatoStandingsPanel.vue';
 
 interface TabConfig {
   id: string;
@@ -6114,15 +5538,15 @@ const tabs: TabConfig[] = [
       { key: 'isActive', label: 'Estado', type: 'boolean' },
     ],
     fields: [
-      { key: 'name', label: 'Nombre del Equipo', type: 'text', colClass: 'col-md-6' },
-      { key: 'shortName', label: 'Nombre Corto', type: 'text', colClass: 'col-md-6' },
-      { key: 'acronyms', label: 'Siglas', type: 'text', colClass: 'col-md-6' },
-      { key: 'color1', label: 'Color Principal', type: 'color', colClass: 'col-md-4', placeholder: '#FFFFFF' },
-      { key: 'color2', label: 'Color Secundario', type: 'color', colClass: 'col-md-4', placeholder: '#000000' },
-      { key: 'colorAlternate', label: 'Uniforme Alterno', type: 'color', colClass: 'col-md-4', placeholder: '#1E40AF' },
-      { key: 'dateOfFoundation', label: 'Fecha de Fundación', type: 'date', colClass: 'col-md-4' },
-      { key: 'email', label: 'Correo Oficial del Club', type: 'text', colClass: 'col-md-4' },
-      { key: 'representativePhone', label: 'Teléfono Rep.', type: 'text', colClass: 'col-md-4' },
+      { key: 'name', label: 'Nombre del Equipo', type: 'text', colClass: 'md:col-span-6' },
+      { key: 'shortName', label: 'Nombre Corto', type: 'text', colClass: 'md:col-span-6' },
+      { key: 'acronyms', label: 'Siglas', type: 'text', colClass: 'md:col-span-6' },
+      { key: 'color1', label: 'Color Principal', type: 'color', colClass: 'md:col-span-4', placeholder: '#FFFFFF' },
+      { key: 'color2', label: 'Color Secundario', type: 'color', colClass: 'md:col-span-4', placeholder: '#000000' },
+      { key: 'colorAlternate', label: 'Uniforme Alterno', type: 'color', colClass: 'md:col-span-4', placeholder: '#1E40AF' },
+      { key: 'dateOfFoundation', label: 'Fecha de Fundación', type: 'date', colClass: 'md:col-span-4' },
+      { key: 'email', label: 'Correo Oficial del Club', type: 'text', colClass: 'md:col-span-4' },
+      { key: 'representativePhone', label: 'Teléfono Rep.', type: 'text', colClass: 'md:col-span-4' },
     ],
   },
   {
@@ -6141,13 +5565,13 @@ const tabs: TabConfig[] = [
       { key: 'isActive', label: 'Estado', type: 'boolean' },
     ],
     fields: [
-      { key: 'birthDate', label: 'Fecha de Nacimiento *', type: 'date', colClass: 'col-md-4' },
-      { key: 'name', label: 'Nombres *', type: 'text', colClass: 'col-md-4' },
-      { key: 'lastName', label: 'Apellidos *', type: 'text', colClass: 'col-md-4' },
-      { key: 'ageYears', label: 'Edad en Años', type: 'number', colClass: 'col-md-3', placeholder: 'Autocalculado', readonly: true, disabled: true },
-      { key: 'ageMonths', label: 'Edad en Meses', type: 'number', colClass: 'col-md-3', placeholder: 'Autocalculado', readonly: true, disabled: true },
-      { key: 'demarcationId', label: 'Posición / Demarcación en Campo', type: 'select', colClass: 'col-md-3', options: [] },
-      { key: 'playerClassificationId', label: 'Clasificación de Futbolista', type: 'select', colClass: 'col-md-3', options: [] },
+      { key: 'birthDate', label: 'Fecha de Nacimiento *', type: 'date', colClass: 'md:col-span-4' },
+      { key: 'name', label: 'Nombres *', type: 'text', colClass: 'md:col-span-4' },
+      { key: 'lastName', label: 'Apellidos *', type: 'text', colClass: 'md:col-span-4' },
+      { key: 'ageYears', label: 'Edad en Años', type: 'number', colClass: 'md:col-span-3', placeholder: 'Autocalculado', readonly: true, disabled: true },
+      { key: 'ageMonths', label: 'Edad en Meses', type: 'number', colClass: 'md:col-span-3', placeholder: 'Autocalculado', readonly: true, disabled: true },
+      { key: 'demarcationId', label: 'Posición / Demarcación en Campo', type: 'select', colClass: 'md:col-span-3', options: [] },
+      { key: 'playerClassificationId', label: 'Clasificación de Futbolista', type: 'select', colClass: 'md:col-span-3', options: [] },
       {
         key: 'dominantFoot',
         label: 'Pie Dominante',
@@ -6157,7 +5581,7 @@ const tabs: TabConfig[] = [
           { label: 'Zurdo (Izquierdo)', value: 'LEFT' },
           { label: 'Ambidiestro', value: 'BOTH' },
         ],
-        colClass: 'col-md-3',
+        colClass: 'md:col-span-3',
       },
       {
         key: 'bloodType',
@@ -6173,13 +5597,13 @@ const tabs: TabConfig[] = [
           { label: 'AB Positivo (AB+)', value: 'AB+' },
           { label: 'AB Negativo (AB-)', value: 'AB-' },
         ],
-        colClass: 'col-md-3',
+        colClass: 'md:col-span-3',
       },
-      { key: 'phone', label: 'Teléfono Personal', type: 'text', colClass: 'col-md-3' },
-      { key: 'email', label: 'Correo Electrónico', type: 'text', colClass: 'col-md-3' },
-      { key: 'address', label: 'Dirección', type: 'text', colClass: 'col-md-6', placeholder: 'Dirección domiciliaria (calle principal, secundaria, sector)' },
-      { key: 'emergencyContactName', label: 'Contacto de Emergencia', type: 'text', colClass: 'col-md-6' },
-      { key: 'emergencyContactPhone', label: 'Teléfono de Emergencia', type: 'text', colClass: 'col-md-6' },
+      { key: 'phone', label: 'Teléfono Personal', type: 'text', colClass: 'md:col-span-3' },
+      { key: 'email', label: 'Correo Electrónico', type: 'text', colClass: 'md:col-span-3' },
+      { key: 'address', label: 'Dirección', type: 'text', colClass: 'md:col-span-6', placeholder: 'Dirección domiciliaria (calle principal, secundaria, sector)' },
+      { key: 'emergencyContactName', label: 'Contacto de Emergencia', type: 'text', colClass: 'md:col-span-6' },
+      { key: 'emergencyContactPhone', label: 'Teléfono de Emergencia', type: 'text', colClass: 'md:col-span-6' },
     ],
   },
   {
@@ -6200,14 +5624,14 @@ const tabs: TabConfig[] = [
         label: 'Grupo de División *',
         type: 'select',
         options: [],
-        colClass: 'col-md-4',
+        colClass: 'md:col-span-4',
         placeholder: 'Seleccionar grupo de división...',
       },
-      { key: 'name', label: 'Nombre de la Categoría *', type: 'text', colClass: 'col-md-4', placeholder: 'Ej. Máxima, Primera, Juvenil' },
-      { key: 'acronyms', label: 'Siglas de la Categoría', type: 'text', colClass: 'col-md-4', placeholder: 'Ej. MAX, PRI, JUV' },
-      { key: 'minAge', label: 'Edad Mínima', type: 'number', colClass: 'col-md-4' },
-      { key: 'maxAge', label: 'Edad Máxima', type: 'number', colClass: 'col-md-4' },
-      { key: 'code', label: 'Código Secuencial de Categoría', type: 'text', colClass: 'col-md-4', placeholder: 'Autogenerado ej. CAT-001', readonly: true, disabled: true },
+      { key: 'name', label: 'Nombre de la Categoría *', type: 'text', colClass: 'md:col-span-4', placeholder: 'Ej. Máxima, Primera, Juvenil' },
+      { key: 'acronyms', label: 'Siglas de la Categoría', type: 'text', colClass: 'md:col-span-4', placeholder: 'Ej. MAX, PRI, JUV' },
+      { key: 'minAge', label: 'Edad Mínima', type: 'number', colClass: 'md:col-span-4' },
+      { key: 'maxAge', label: 'Edad Máxima', type: 'number', colClass: 'md:col-span-4' },
+      { key: 'code', label: 'Código Secuencial de Categoría', type: 'text', colClass: 'md:col-span-4', placeholder: 'Autogenerado ej. CAT-001', readonly: true, disabled: true },
     ],
   },
   {
@@ -6222,8 +5646,8 @@ const tabs: TabConfig[] = [
       { key: 'status', label: 'Estado' },
     ],
     fields: [
-      { key: 'name', label: 'Nombre / Descripción de la Edición', type: 'text', colClass: 'col-md-8', placeholder: 'Ej. Campeonato Oficial 2026' },
-      { key: 'description', label: 'Observaciones Adicionales', type: 'text', colClass: 'col-md-4', placeholder: 'Detalles u observaciones...' },
+      { key: 'name', label: 'Nombre / Descripción de la Edición', type: 'text', colClass: 'md:col-span-8', placeholder: 'Ej. Campeonato Oficial 2026' },
+      { key: 'description', label: 'Observaciones Adicionales', type: 'text', colClass: 'md:col-span-4', placeholder: 'Detalles u observaciones...' },
     ],
   },
   {
@@ -6239,8 +5663,8 @@ const tabs: TabConfig[] = [
       { key: 'isActive', label: 'Estado' },
     ],
     fields: [
-      { key: 'name', label: 'Nombre de la Plantilla *', type: 'text', colClass: 'col-md-6', placeholder: 'Ej. Formato Oficial Barrial - 2 Etapas' },
-      { key: 'description', label: 'Descripción de la Plantilla', type: 'text', colClass: 'col-md-6', placeholder: 'Observaciones o resumen del formato...' },
+      { key: 'name', label: 'Nombre de la Plantilla *', type: 'text', colClass: 'md:col-span-6', placeholder: 'Ej. Formato Oficial Barrial - 2 Etapas' },
+      { key: 'description', label: 'Descripción de la Plantilla', type: 'text', colClass: 'md:col-span-6', placeholder: 'Observaciones o resumen del formato...' },
     ],
   },
   {
@@ -6256,7 +5680,7 @@ const tabs: TabConfig[] = [
       { key: 'isActive', label: 'Activo', type: 'boolean' },
     ],
     fields: [
-      { key: 'name', label: 'Nombre del Escenario', type: 'text', colClass: 'col-md-6', placeholder: 'Ej. Cancha Central San José de Cangahua' },
+      { key: 'name', label: 'Nombre del Escenario', type: 'text', colClass: 'md:col-span-6', placeholder: 'Ej. Cancha Central San José de Cangahua' },
       {
         key: 'surfaceType',
         label: 'Tipo de Superficie',
@@ -6267,7 +5691,7 @@ const tabs: TabConfig[] = [
           { label: 'Tierra', value: 'DIRT' },
           { label: 'Parquet / Cemento', value: 'PARQUET_CONCRETE' },
         ],
-        colClass: 'col-md-6',
+        colClass: 'md:col-span-6',
       },
     ],
   },
@@ -6320,8 +5744,8 @@ const tabs: TabConfig[] = [
       { key: 'order', label: 'Orden' },
     ],
     fields: [
-      { key: 'name', label: 'Nombre de la Demarcación', type: 'text', colClass: 'col-md-6', placeholder: 'Ej. Delantero Centro' },
-      { key: 'code', label: 'Código Único', type: 'text', colClass: 'col-md-6', placeholder: 'Ej. DEL, ARQ, DEF' },
+      { key: 'name', label: 'Nombre de la Demarcación', type: 'text', colClass: 'md:col-span-6', placeholder: 'Ej. Delantero Centro' },
+      { key: 'code', label: 'Código Único', type: 'text', colClass: 'md:col-span-6', placeholder: 'Ej. DEL, ARQ, DEF' },
       {
         key: 'zone',
         label: 'Zona de Juego',
@@ -6332,16 +5756,16 @@ const tabs: TabConfig[] = [
           { label: 'Mediocampista / Volante', value: 'MIDFIELDER' },
           { label: 'Delantero / Atacante', value: 'FORWARD' },
         ],
-        colClass: 'col-md-6',
+        colClass: 'md:col-span-6',
       },
       {
         key: 'maxPlayers',
         label: 'Límite Máximo de Inscritos por Equipo',
         type: 'number',
-        colClass: 'col-md-3',
+        colClass: 'md:col-span-3',
         placeholder: 'Ej. 5 (0 = Sin límite)',
       },
-      { key: 'order', label: 'Orden', type: 'number', colClass: 'col-md-3' },
+      { key: 'order', label: 'Orden', type: 'number', colClass: 'md:col-span-3' },
     ],
   },
   {
@@ -6359,12 +5783,12 @@ const tabs: TabConfig[] = [
       { key: 'isActive', label: 'Estado', type: 'boolean' },
     ],
     fields: [
-      { key: 'identification', label: 'Número de Documento / Cédula *', type: 'text', colClass: 'col-md-6', placeholder: 'Ingrese documento y presione Consultar...' },
-      { key: 'guildId', label: 'Gremio / Núcleo Arbitral', type: 'select', colClass: 'col-md-6', options: [] },
-      { key: 'name', label: 'Nombres *', type: 'text', colClass: 'col-md-6' },
-      { key: 'lastName', label: 'Apellidos *', type: 'text', colClass: 'col-md-6' },
-      { key: 'phone', label: 'Teléfono Personal', type: 'text', colClass: 'col-md-6' },
-      { key: 'email', label: 'Correo Electrónico', type: 'text', colClass: 'col-md-6' },
+      { key: 'identification', label: 'Número de Documento / Cédula *', type: 'text', colClass: 'md:col-span-6', placeholder: 'Ingrese documento y presione Consultar...' },
+      { key: 'guildId', label: 'Gremio / Núcleo Arbitral', type: 'select', colClass: 'md:col-span-6', options: [] },
+      { key: 'name', label: 'Nombres *', type: 'text', colClass: 'md:col-span-6' },
+      { key: 'lastName', label: 'Apellidos *', type: 'text', colClass: 'md:col-span-6' },
+      { key: 'phone', label: 'Teléfono Personal', type: 'text', colClass: 'md:col-span-6' },
+      { key: 'email', label: 'Correo Electrónico', type: 'text', colClass: 'md:col-span-6' },
     ],
   },
   {
@@ -6379,9 +5803,9 @@ const tabs: TabConfig[] = [
       { key: 'isActive', label: 'Activo', type: 'boolean' },
     ],
     fields: [
-      { key: 'name', label: 'Nombres', type: 'text', colClass: 'col-md-4' },
-      { key: 'lastName', label: 'Apellidos', type: 'text', colClass: 'col-md-4' },
-      { key: 'identification', label: 'Identificación', type: 'text', colClass: 'col-md-4' },
+      { key: 'name', label: 'Nombres', type: 'text', colClass: 'md:col-span-4' },
+      { key: 'lastName', label: 'Apellidos', type: 'text', colClass: 'md:col-span-4' },
+      { key: 'identification', label: 'Identificación', type: 'text', colClass: 'md:col-span-4' },
     ],
   },
   {
@@ -6398,14 +5822,14 @@ const tabs: TabConfig[] = [
       { key: 'status', label: 'Estado' },
     ],
     fields: [
-      { key: 'stageId', label: 'ID Etapa', type: 'text', colClass: 'col-md-6' },
-      { key: 'scenaryId', label: 'ID Escenario', type: 'text', colClass: 'col-md-6' },
-      { key: 'localTeamId', label: 'ID Equipo Local', type: 'text', colClass: 'col-md-6' },
-      { key: 'awayTeamId', label: 'ID Equipo Visita', type: 'text', colClass: 'col-md-6' },
-      { key: 'date', label: 'Fecha y Hora', type: 'date', colClass: 'col-md-6' },
-      { key: 'roundNumber', label: 'Jornada / Fecha #', type: 'number', colClass: 'col-md-6' },
-      { key: 'homeGoals', label: 'Goles Local', type: 'number', colClass: 'col-md-6' },
-      { key: 'awayGoals', label: 'Goles Visita', type: 'number', colClass: 'col-md-6' },
+      { key: 'stageId', label: 'ID Etapa', type: 'text', colClass: 'md:col-span-6' },
+      { key: 'scenaryId', label: 'ID Escenario', type: 'text', colClass: 'md:col-span-6' },
+      { key: 'localTeamId', label: 'ID Equipo Local', type: 'text', colClass: 'md:col-span-6' },
+      { key: 'awayTeamId', label: 'ID Equipo Visita', type: 'text', colClass: 'md:col-span-6' },
+      { key: 'date', label: 'Fecha y Hora', type: 'date', colClass: 'md:col-span-6' },
+      { key: 'roundNumber', label: 'Jornada / Fecha #', type: 'number', colClass: 'md:col-span-6' },
+      { key: 'homeGoals', label: 'Goles Local', type: 'number', colClass: 'md:col-span-6' },
+      { key: 'awayGoals', label: 'Goles Visita', type: 'number', colClass: 'md:col-span-6' },
     ],
   },
   {
@@ -6421,8 +5845,8 @@ const tabs: TabConfig[] = [
       { key: 'status', label: 'Estado' },
     ],
     fields: [
-      { key: 'playerId', label: 'ID Jugador', type: 'text', colClass: 'col-md-6' },
-      { key: 'matchId', label: 'ID Partido (Opcional)', type: 'text', colClass: 'col-md-6' },
+      { key: 'playerId', label: 'ID Jugador', type: 'text', colClass: 'md:col-span-6' },
+      { key: 'matchId', label: 'ID Partido (Opcional)', type: 'text', colClass: 'md:col-span-6' },
       {
         key: 'type',
         label: 'Tipo de Sanción',
@@ -6435,11 +5859,11 @@ const tabs: TabConfig[] = [
           { label: 'Agresión Verbal', value: 'VERBAL_AGGRESSION' },
           { label: 'Infracción al Reglamento', value: 'REGULATION_INFRACTION' },
         ],
-        colClass: 'col-md-6',
+        colClass: 'md:col-span-6',
       },
-      { key: 'matchesSuspended', label: 'Partidos Suspendido', type: 'number', colClass: 'col-md-6' },
-      { key: 'fineAmount', label: 'Valor de Multa ($)', type: 'number', colClass: 'col-md-6' },
-      { key: 'description', label: 'Descripción', type: 'text', colClass: 'col-md-6' },
+      { key: 'matchesSuspended', label: 'Partidos Suspendido', type: 'number', colClass: 'md:col-span-6' },
+      { key: 'fineAmount', label: 'Valor de Multa ($)', type: 'number', colClass: 'md:col-span-6' },
+      { key: 'description', label: 'Descripción', type: 'text', colClass: 'md:col-span-6' },
     ],
   },
   {
@@ -6486,9 +5910,9 @@ const tabs: TabConfig[] = [
           { label: 'Carnetización', value: 'CARNET_ISSUANCE' },
           { label: 'Otro', value: 'OTHER' },
         ],
-        colClass: 'col-md-6',
+        colClass: 'md:col-span-6',
       },
-      { key: 'amount', label: 'Monto ($)', type: 'number', colClass: 'col-md-6' },
+      { key: 'amount', label: 'Monto ($)', type: 'number', colClass: 'md:col-span-6' },
       {
         key: 'paymentMethod',
         label: 'Método de Pago',
@@ -6499,10 +5923,10 @@ const tabs: TabConfig[] = [
           { label: 'Tarjeta de Crédito', value: 'CREDIT_CARD' },
           { label: 'Tarjeta de Débito', value: 'DEBIT_CARD' },
         ],
-        colClass: 'col-md-6',
+        colClass: 'md:col-span-6',
       },
-      { key: 'receiptNumber', label: 'Número de Recibo', type: 'text', colClass: 'col-md-6' },
-      { key: 'notes', label: 'Notas / Observaciones', type: 'text', colClass: 'col-md-12' },
+      { key: 'receiptNumber', label: 'Número de Recibo', type: 'text', colClass: 'md:col-span-6' },
+      { key: 'notes', label: 'Notas / Observaciones', type: 'text', colClass: 'md:col-span-12' },
     ],
   },
   {
@@ -6533,9 +5957,9 @@ const tabs: TabConfig[] = [
       { key: 'isActive', label: 'Estado', type: 'boolean' },
     ],
     fields: [
-      { key: 'description', label: 'Descripción o Nombre de Clasificación', type: 'text', colClass: 'col-md-8', placeholder: 'Ej. Foráneo, Juvenil, Nativo, Extranjero, Sub-20' },
-      { key: 'code', label: 'Código Abreviado', type: 'text', colClass: 'col-md-4', placeholder: 'Ej. FOR, JUV, NAT, EXT' },
-      { key: 'observation', label: 'Observación', type: 'text', colClass: 'col-md-12', placeholder: 'Notas u observaciones de la clasificación...' },
+      { key: 'description', label: 'Descripción o Nombre de Clasificación', type: 'text', colClass: 'md:col-span-8', placeholder: 'Ej. Foráneo, Juvenil, Nativo, Extranjero, Sub-20' },
+      { key: 'code', label: 'Código Abreviado', type: 'text', colClass: 'md:col-span-4', placeholder: 'Ej. FOR, JUV, NAT, EXT' },
+      { key: 'observation', label: 'Observación', type: 'text', colClass: 'md:col-span-12', placeholder: 'Notas u observaciones de la clasificación...' },
     ],
   },
   {
@@ -6549,8 +5973,8 @@ const tabs: TabConfig[] = [
       { key: 'enabled', label: 'Estado', type: 'boolean' },
     ],
     fields: [
-      { key: 'code', label: 'Código (Generado por el sistema)', type: 'text', colClass: 'col-md-4', disabled: true, readonly: true },
-      { key: 'description', label: 'Descripción', type: 'text', colClass: 'col-md-12', placeholder: 'Ej. Senior Masculino, Senior Femenino, Sub-40' },
+      { key: 'code', label: 'Código (Generado por el sistema)', type: 'text', colClass: 'md:col-span-4', disabled: true, readonly: true },
+      { key: 'description', label: 'Descripción', type: 'text', colClass: 'md:col-span-12', placeholder: 'Ej. Senior Masculino, Senior Femenino, Sub-40' },
     ],
   },
   {
@@ -7066,6 +6490,70 @@ const deleteSchedule = (item: ScheduleTableItem) => {
   localStorage.removeItem(`deskounta_camp_schedules_${companyId}_${item.editionId}`);
   courtSchedules.value = {};
   toast.success('Reglamento de horarios eliminado correctamente');
+};
+
+const getScheduleRowMenu = (item: ScheduleTableItem): UiActionMenuItem[] => [
+  { label: 'Editar Horarios', icon: Pencil, onClick: () => openEditSchedule(item) },
+  { divider: true },
+  { label: 'Eliminar Horarios', icon: Trash2, danger: true, onClick: () => deleteSchedule(item) },
+];
+
+const getMainRowMenu = (item: any): UiActionMenuItem[] => {
+  const menu: UiActionMenuItem[] = [];
+  if (isPaymentOrdersView.value) {
+    menu.push({ label: 'Ver Detalle de la Orden', icon: FileText, onClick: () => openPaymentOrderDetail(item) });
+  }
+  if (activeTab.value === 'playerTransfers') {
+    menu.push({ label: 'Ver Expediente / Firmas', icon: FileText, onClick: () => openTransferDetail(item) });
+    menu.push({ label: 'Historial Deportivo', icon: History, onClick: () => openSportsHistory(item.playerId || item.player?.id) });
+    menu.push({ divider: true });
+  }
+  if (activeTab.value === 'playerRegistrations') {
+    menu.push({ label: 'Agregar / Configurar Plantilla', icon: Users, onClick: () => openEditForm(item) });
+    if (item.categories?.[0]?.teamRegistrationId) {
+      menu.push({ label: 'Ver Plantilla del Club', icon: ClipboardList, onClick: () => openRosterForTeamReg(item.categories[0].teamRegistrationId) });
+    }
+  }
+  if (activeTab.value === 'teamRegistrations') {
+    menu.push({ label: 'Ver Categorías', icon: Award, onClick: () => openTeamRegModal('categories', item) });
+    menu.push({ label: 'Ver Equipos', icon: Shield, onClick: () => openTeamRegModal('teams', item) });
+    menu.push({ divider: true });
+  }
+  if (activeTab.value === 'categoryEditions') {
+    menu.push({ label: 'Reglas de Inscripción y Pases', icon: Settings, onClick: () => openTransferConfig(item) });
+    menu.push({ divider: true });
+    const pending = pendingStartCategories(item);
+    if (pending.length > 0) {
+      for (const det of pending) {
+        menu.push({
+          label: `Iniciar Campeonato: ${det.categoryDescription || det.category?.name || 'Categoría'}`,
+          icon: PlayCircle,
+          onClick: () => startEditionChampionship(item, det),
+        });
+      }
+      menu.push({ divider: true });
+    }
+  }
+  if (activeTab.value === 'teams') {
+    menu.push({ label: 'Directorio del Club', icon: Users, onClick: () => openTeamManagementModal(item) });
+    menu.push({ label: 'Historial de Categorías', icon: History, onClick: () => openTeamCategoryHistory(item) });
+    menu.push({ label: 'Inscribir en Torneo', icon: Award, onClick: () => inscribeTeamToTorneo(item) });
+    menu.push({ label: 'Ver Nómina y Carnets', icon: Users, onClick: () => viewTeamPlayers(item) });
+    menu.push({ divider: true });
+  }
+  if (activeTab.value === 'players') {
+    menu.push({ label: 'Transferir Jugador', icon: ArrowRightLeft, onClick: () => openTransferModal(item) });
+    menu.push({ label: 'Historial de Pases', icon: History, onClick: () => openPlayerTransfersModal(item) });
+    menu.push({ divider: true });
+  }
+  if (activeTab.value !== 'playerRegistrations' && activeTab.value !== 'playerTransfers' && !isPaymentOrdersView.value) {
+    menu.push({ label: 'Editar', icon: Pencil, onClick: () => openEditForm(item) });
+  }
+  if (activeTab.value !== 'teamRegistrations' && activeTab.value !== 'playerRegistrations' && !isPaymentOrdersView.value) {
+    menu.push({ divider: true });
+    menu.push({ label: 'Eliminar', icon: Trash2, danger: true, onClick: () => confirmDelete(item.id) });
+  }
+  return menu;
 };
 
 const loadScheduleConfig = () => {
@@ -9002,7 +8490,7 @@ const inscribeTeamToTorneo = async (team: any) => {
 };
 
 // =========================================================================
-// INSCRIPCIÓN DE EQUIPOS POR EDICIÓN (SELECT2) -> CATEGORÍAS -> EQUIPOS
+// INSCRIPCIÓN DE EQUIPOS POR EDICIÓN (searchable-select) -> CATEGORÍAS -> EQUIPOS
 // =========================================================================
 interface TeamRegTeamEntry {
   _uid: string;
@@ -9740,7 +9228,7 @@ const getContrastColor = (hexColor?: string) => {
 };
 
 // ==========================================
-// FUNCIONES REMOTAS PARA SELECT2
+// FUNCIONES REMOTAS PARA searchable-select
 // ==========================================
 const fetchCategoriesOptions = async (query: string) => {
   try {
@@ -11514,33 +11002,3 @@ const onGlobalResetView = () => {
   handleRouteTabChange(true);
 };
 </script>
-
-<style scoped>
-.campeonato-page {
-  padding-bottom: 2.5rem;
-  animation: crudFadeIn 0.25s ease-in-out;
-}
-
-@keyframes crudFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.crud-tabs-card {
-  background: var(--bg-surface);
-}
-
-.transition-all {
-  transition: all 0.2s ease-in-out;
-}
-
-.form-page {
-  animation: crudFadeIn 0.2s ease-in-out;
-}
-</style>

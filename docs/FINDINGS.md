@@ -1,0 +1,7 @@
+# Hallazgos y Observaciones (`FINDINGS.md`)
+
+1. **Paginación en `getBranches(companyId)`:** El endpoint `/branchCompany` devuelve `{ data: BranchItem[], ... }` y no un arreglo directo. Se corrigió el desempaquetado en `InvoiceView.vue`, `PurchaseLiquidationsView.vue` y `RetentionsView.vue` (commit `4540ef1`) para evitar falsos avisos de ausencia de sucursales.
+2. **Alias de tokens semánticos en `tailwind.css`:** Algunas vistas migradas usaban `--bg-surface` / `bg-surface` / `text-text-primary` mientras `tailwind.css` exponía `--ds-*`. Se agregaron todos los alias en `:root`, `.dark` y `@theme inline` (commit `739d27e`).
+3. **`src/utils/toastr.ts`:** Aunque conserva el nombre de archivo heredado, es código propio de 26 líneas que delega exclusivamente en `toastService` (`@/lib/services/toast`), sin dependencia de `toastr` CDN ni jQuery.
+4. **Uso de `any` en capa de servicios y vistas heredadas:** Existen 306 anotaciones `any` concentradas en `CampeonatoView.vue` (191), `campeonato.service.ts` (52), `sri-ride.ts` (25) y servicios REST (`services/*.ts`). Se documentan como deuda técnica de tipado para refactorización posterior sin alterar contratos actuales.
+5. **Vistas extensas (`> 300` líneas):** `CampeonatoView.vue` (11,253 líneas) concentra múltiples sub-módulos deportivos; se migró al Design System Tailwind v4 sin Bootstrap/Iconify/AppSelect2, quedando pendiente su división futura por pestaña si se requiere reducir su tamaño por archivo.
