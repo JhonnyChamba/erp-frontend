@@ -502,14 +502,14 @@ async function handleSubmit() {
 
           <!-- TAX -->
           <template v-else-if="kind === 'tax'">
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div class="grid grid-cols-1 gap-4" :class="isEditing ? 'md:grid-cols-3' : 'md:grid-cols-2'">
               <FormField label="Código SRI" required>
                 <Input v-model="formTax.code" placeholder="Ej. 4" required />
               </FormField>
               <FormField label="Porcentaje (%)" required>
                 <Input v-model.number="formTax.percentage" type="number" step="0.01" required />
               </FormField>
-              <FormField label="Estado">
+              <FormField v-if="isEditing" label="Estado">
                 <Select v-model="formTax.status" :options="statusOptions" />
               </FormField>
             </div>
@@ -536,11 +536,11 @@ async function handleSubmit() {
                 <Input v-model="formDocType.name" placeholder="Ej. Cédula de Identidad" required />
               </FormField>
             </div>
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4" :class="isEditing ? 'md:grid-cols-2' : ''">
               <FormField label="Aplica a">
                 <Select v-model="formDocType.type" :options="docTypeTargetOptions" />
               </FormField>
-              <FormField label="Estado">
+              <FormField v-if="isEditing" label="Estado">
                 <Select v-model="formDocType.status" :options="statusOptions" />
               </FormField>
             </div>
