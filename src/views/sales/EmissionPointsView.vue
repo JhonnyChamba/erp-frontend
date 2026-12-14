@@ -165,7 +165,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DataTable, { type DataTableColumn } from '@/components/ui/DataTable.vue'
 import Input from '@/components/ui/Input.vue'
 import Pagination from '@/components/ui/Pagination.vue'
-import type { SelectOption } from '@/components/ui/Select.vue'
+import type { SearchableSelectOption } from '@/components/ui/SearchableSelect.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import EmissionPointForm, { type EmissionPointFormState } from './components/EmissionPointForm.vue'
@@ -248,7 +248,7 @@ const activeBranches = computed(() =>
   branchesList.value.filter((b: BranchItem) => b.enabled !== false),
 )
 
-const branchSelectOptions = computed<SelectOption[]>(() =>
+const branchSelectOptions = computed<SearchableSelectOption[]>(() =>
   activeBranches.value.map((b) => ({
     value: b.id,
     label: `${b.code} - ${b.name}${b.isMatrix ? ' (Matriz)' : ''}`,

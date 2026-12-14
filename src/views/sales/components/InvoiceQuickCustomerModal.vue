@@ -2,7 +2,7 @@
 import Modal from '@/components/ui/Modal.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Button from '@/components/ui/Button.vue'
 
 export interface QuickCustomerFormState {
@@ -38,11 +38,12 @@ const emit = defineEmits<{
     <form id="quickCustomerForm" class="space-y-4" @submit.prevent="emit('save')">
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField label="Tipo Documento" required>
-          <Select v-model="form.tipo_documento" required>
-            <option v-for="opt in docTypeOptions" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </option>
-          </Select>
+          <SearchableSelect
+            v-model="form.tipo_documento"
+            :options="docTypeOptions"
+            :searchable="false"
+            required
+          />
         </FormField>
 
         <FormField label="RUC / Cédula" required>

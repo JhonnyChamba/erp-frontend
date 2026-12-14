@@ -6,7 +6,7 @@ import FormHeader from '@/components/layout/FormHeader.vue'
 import FormActions from '@/components/layout/FormActions.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption } from '@/components/ui/SearchableSelect.vue'
 import Button from '@/components/ui/Button.vue'
 import { formatMoney } from '@/lib/services/formatters'
 import { calculateDocumentTotals, calculateLineTotals } from '@/lib/services/tax-calculation'
@@ -56,6 +56,49 @@ const emit = defineEmits<{
   (e: 'select-provider', val: string | number): void
 }>()
 
+const providerOptions = computed<SearchableSelectOption[]>(() =>
+  props.providers.map((p) => ({
+    value: p.id,
+    label: p.razon_social,
+    subtitle: `RUC/C.I.: ${p.num_document}`,
+    avatarText: p.razon_social.slice(0, 2).toUpperCase(),
+  })),
+)
+
+const branchOptions = computed<SearchableSelectOption[]>(() =>
+  props.branches.map((b) => ({ value: b.id, label: `${b.name} (${b.code})` })),
+)
+
+const emissionPointOptions = computed<SearchableSelectOption[]>(() =>
+  props.emissionPoints.map((ep) => ({
+    value: ep.serie,
+    label: `${ep.serie} - ${ep.description || 'Caja'}`,
+  })),
+)
+
+const idTypeOptions: SearchableSelectOption[] = [
+  { value: '05', label: 'Cédula (05)' },
+  { value: '04', label: 'RUC (04)' },
+  { value: '06', label: 'Pasaporte (06)' },
+  { value: '08', label: 'ID Exterior (08)' },
+]
+
+const paymentMethodOptions: SearchableSelectOption[] = [
+  { value: '01', label: '01 - Sin utilización sistema financiero' },
+  { value: '20', label: '20 - Otros con utilización sist. financiero' },
+  { value: '19', label: '19 - Tarjeta de crédito' },
+  { value: '16', label: '16 - Tarjeta de débito' },
+]
+
+const liqTaxRateOptions: SearchableSelectOption[] = [
+  { value: 0, label: '0%' },
+  { value: 5, label: '5%' },
+  { value: 12, label: '12%' },
+  { value: 13, label: '13%' },
+  { value: 14, label: '14%' },
+  { value: 15, label: '15%' },
+]
+
 const totals = computed(() => calculateDocumentTotals(props.form.details, 0))
 
 const addDetailRow = () => {
@@ -92,35 +135,37 @@ const addDetailRow = () => {
 
           <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
             <FormField label="Proveedor Registrado (Opcional)" class="md:col-span-4">
-              <Select
+              <SearchableSelect
                 :model-value="selectedProviderId"
+                :options="providerOptions"
+                :disabled="isReadOnly"
+                placeholder="Buscar proveedor..."
+                search-placeholder="Buscar proveedor por nombre o RUC..."
+                allow-clear
                 @update:model-value="emit('select-provider', $event)"
-              >
-                <option value="">Buscar proveedor...</option>
-                <option v-for="p in providers" :key="p.id" :value="p.id">
-                  {{ p.razon_social }} ({{ p.num_document }})
-                </option>
-              </Select>
+              />
             </FormField>
 
             <FormField label="Sucursal" required class="md:col-span-3">
-              <Select v-model="form.branch_id" required @change="emit('branch-change')">
-                <option v-for="b in branches" :key="b.id" :value="b.id">
-                  {{ b.name }} ({{ b.code }})
-                </option>
-              </Select>
+              <SearchableSelect
+                v-model="form.branch_id"
+                :options="branchOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
+                required
+                @change="emit('branch-change')"
+              />
             </FormField>
 
             <FormField label="Punto de Emisión" required class="md:col-span-3">
-              <Select
+              <SearchableSelect
                 v-model="form.emission_point"
+                :options="emissionPointOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
                 required
                 @change="emit('refresh-sequential')"
-              >
-                <option v-for="ep in emissionPoints" :key="ep.id" :value="ep.serie">
-                  {{ ep.serie }} - {{ ep.description || 'Caja' }}
-                </option>
-              </Select>
+              />
               <div
                 v-if="nextSequentialPreview"
                 class="mt-1 font-mono text-xs text-[var(--text-secondary)]"
@@ -134,12 +179,13 @@ const addDetailRow = () => {
             </FormField>
 
             <FormField label="Tipo ID" required class="md:col-span-2">
-              <Select v-model="form.provider_id_type" required>
-                <option value="05">Cédula (05)</option>
-                <option value="04">RUC (04)</option>
-                <option value="06">Pasaporte (06)</option>
-                <option value="08">ID Exterior (08)</option>
-              </Select>
+              <SearchableSelect
+                v-model="form.provider_id_type"
+                :options="idTypeOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
+                required
+              />
             </FormField>
 
             <FormField label="Identificación Proveedor" required class="md:col-span-3">
@@ -151,12 +197,12 @@ const addDetailRow = () => {
             </FormField>
 
             <FormField label="Forma de Pago SRI" class="md:col-span-3">
-              <Select v-model="form.payment_method">
-                <option value="01">01 - Sin utilización sistema financiero</option>
-                <option value="20">20 - Otros con utilización sist. financiero</option>
-                <option value="19">19 - Tarjeta de crédito</option>
-                <option value="16">16 - Tarjeta de débito</option>
-              </Select>
+              <SearchableSelect
+                v-model="form.payment_method"
+                :options="paymentMethodOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
+              />
             </FormField>
 
             <FormField label="Correo Electrónico" class="md:col-span-4">
@@ -240,14 +286,13 @@ const addDetailRow = () => {
                     />
                   </td>
                   <td class="px-2 py-2">
-                    <Select v-model.number="row.tax_rate">
-                      <option :value="0">0%</option>
-                      <option :value="5">5%</option>
-                      <option :value="12">12%</option>
-                      <option :value="13">13%</option>
-                      <option :value="14">14%</option>
-                      <option :value="15">15%</option>
-                    </Select>
+                    <SearchableSelect
+                      :model-value="row.tax_rate"
+                      :options="liqTaxRateOptions"
+                      :searchable="false"
+                      :disabled="isReadOnly"
+                      @update:model-value="row.tax_rate = Number($event || 0)"
+                    />
                   </td>
                   <td class="px-3 py-2 text-right font-mono font-semibold text-[var(--text-primary)]">
                     {{ formatMoney(calculateLineTotals(row, 0).total) }}

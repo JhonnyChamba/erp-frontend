@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Info } from 'lucide-vue-next'
 import Card from '@/components/ui/Card.vue'
 import FormHeader from '@/components/layout/FormHeader.vue'
 import FormActions from '@/components/layout/FormActions.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption } from '@/components/ui/SearchableSelect.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import Checkbox from '@/components/ui/Checkbox.vue'
 import type {
@@ -18,7 +19,7 @@ import type {
   TaxOption,
 } from '../inventory.types'
 
-defineProps<{
+const props = defineProps<{
   showItemModal: boolean
   showServiceModal: boolean
   showSubcontractModal: boolean
@@ -42,6 +43,59 @@ defineProps<{
   taxSelectOptions: TaxOption[]
   extraTaxOptions: TaxOption[]
 }>()
+
+const hasSpecificExtraTax = (ids: number[]) =>
+  props.extraTaxOptions.some(
+    (opt) => ids.includes(opt.value) && opt.calculation_method === 'SPECIFIC_PER_UNIT',
+  )
+
+const itemUnitOptions: SearchableSelectOption[] = [
+  { value: 'UND', label: 'Unidad (UND)' },
+  { value: 'CAJA', label: 'Caja (CAJA)' },
+  { value: 'KG', label: 'Kilogramo (KG)' },
+  { value: 'LT', label: 'Litro (LT)' },
+  { value: 'MT', label: 'Metro (MT)' },
+  { value: 'M2', label: 'Metro Cuadrado (M2)' },
+  { value: 'KIT', label: 'Kit / Paquete (KIT)' },
+]
+
+const serviceUnitOptions: SearchableSelectOption[] = [
+  { value: 'SERV', label: 'Por Servicio (SERV)' },
+  { value: 'HORA', label: 'Por Hora (HORA)' },
+  { value: 'MENSUAL', label: 'Mensualidad (MENSUAL)' },
+  { value: 'ANUAL', label: 'Suscripción Anual (ANUAL)' },
+  { value: 'PROYECTO', label: 'Por Proyecto (PROYECTO)' },
+]
+
+const subcontractUnitOptions: SearchableSelectOption[] = [
+  { value: 'HORA_HOMBRE', label: 'Hora Hombre (HORA_HOMBRE)' },
+  { value: 'JORNAL', label: 'Jornal / Día (JORNAL)' },
+  { value: 'PUNTO', label: 'Por Punto Instalado (PUNTO)' },
+  { value: 'M2', label: 'Metro Cuadrado (M2)' },
+  { value: 'ML', label: 'Metro Lineal (ML)' },
+  { value: 'OBRA', label: 'Por Obra / Contrato Cerrado (OBRA)' },
+]
+
+const categoryTypeOptions: SearchableSelectOption[] = [
+  { value: 'PRODUCT', label: 'PRODUCT · Artículos y Productos Físicos (Control de Inventario)' },
+  { value: 'SERVICE', label: 'SERVICE · Servicios Profesionales y Comerciales' },
+  { value: 'LABOR', label: 'LABOR · Mano de Obra y Subcontratación' },
+  { value: 'ALL', label: 'ALL · Universal (Aplica a cualquier concepto)' },
+]
+
+const warehouseStatusOptions: SearchableSelectOption[] = [
+  { value: 'true', label: 'Habilitada' },
+  { value: 'false', label: 'Inactiva / Bloqueada' },
+]
+
+const vatSelectOptions = computed<SearchableSelectOption[]>(() =>
+  props.taxSelectOptions.map((o) => ({ value: o.value, label: o.label })),
+)
+
+const laborCatOptionsWithEmpty = computed<SearchableSelectOption[]>(() => [
+  { value: '', label: '-- Seleccionar categoría (opcional) --' },
+  ...props.laborCategoryOptions.map((o) => ({ value: o.value, label: o.label })),
+])
 
 const emit = defineEmits<{
   (e: 'close-item'): void
@@ -101,28 +155,24 @@ const emit = defineEmits<{
           </FormField>
 
           <FormField label="Categoría" required>
-            <Select
-              v-model="itemForm.categoryId"
+            <SearchableSelect
+              :model-value="itemForm.categoryId ?? ''"
+              :options="productCategoryOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+              placeholder="-- Seleccionar categoría obligatoria --"
               required
-              @change="emit('item-category-change')"
-            >
-              <option :value="null" disabled>-- Seleccionar categoría obligatoria --</option>
-              <option v-for="opt in productCategoryOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </Select>
+              @update:model-value="itemForm.categoryId = $event ? Number($event) : null; emit('item-category-change')"
+            />
           </FormField>
 
           <FormField label="Unidad de Medida">
-            <Select v-model="itemForm.unit">
-              <option value="UND">Unidad (UND)</option>
-              <option value="CAJA">Caja (CAJA)</option>
-              <option value="KG">Kilogramo (KG)</option>
-              <option value="LT">Litro (LT)</option>
-              <option value="MT">Metro (MT)</option>
-              <option value="M2">Metro Cuadrado (M2)</option>
-              <option value="KIT">Kit / Paquete (KIT)</option>
-            </Select>
+            <SearchableSelect
+              v-model="itemForm.unit"
+              :options="itemUnitOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+            />
           </FormField>
 
           <FormField label="Costo Referencial ($)" required>
@@ -146,14 +196,15 @@ const emit = defineEmits<{
           </FormField>
 
           <FormField label="Impuesto IVA" required>
-            <Select v-model.number="itemForm.vat_tax_id" required>
-              <option :value="null" disabled>
-                {{ taxSelectOptions.length ? 'Seleccione impuesto IVA...' : 'Sin impuestos IVA cargados' }}
-              </option>
-              <option v-for="opt in taxSelectOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </Select>
+            <SearchableSelect
+              :model-value="itemForm.vat_tax_id ?? ''"
+              :options="vatSelectOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+              :placeholder="taxSelectOptions.length ? 'Seleccione impuesto IVA...' : 'Sin impuestos IVA cargados'"
+              required
+              @update:model-value="itemForm.vat_tax_id = $event ? Number($event) : null"
+            />
           </FormField>
 
           <FormField
@@ -177,6 +228,19 @@ const emit = defineEmits<{
                 <span>{{ opt.label }}</span>
               </label>
             </div>
+          </FormField>
+
+          <FormField
+            v-if="hasSpecificExtraTax(itemForm.extra_tax_ids)"
+            label="Unidades tributables por unidad de venta"
+          >
+            <Input
+              v-model.number="itemForm.tax_units_per_unit"
+              type="number"
+              step="0.0001"
+              min="0.0001"
+              placeholder="Ej: 24 (botellas por caja)"
+            />
           </FormField>
 
           <FormField label="Stock Mínimo (Alerta de Reorden)">
@@ -250,16 +314,15 @@ const emit = defineEmits<{
           </FormField>
 
           <FormField label="Categoría del Servicio" required>
-            <Select
-              v-model="serviceForm.categoryId"
+            <SearchableSelect
+              :model-value="serviceForm.categoryId ?? ''"
+              :options="serviceCategoryOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+              placeholder="-- Seleccionar categoría obligatoria --"
               required
-              @change="emit('service-category-change')"
-            >
-              <option :value="null" disabled>-- Seleccionar categoría obligatoria --</option>
-              <option v-for="opt in serviceCategoryOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </Select>
+              @update:model-value="serviceForm.categoryId = $event ? Number($event) : null; emit('service-category-change')"
+            />
           </FormField>
 
           <FormField label="Nombre del Servicio" required class="md:col-span-2">
@@ -271,13 +334,12 @@ const emit = defineEmits<{
           </FormField>
 
           <FormField label="Unidad de Cobro">
-            <Select v-model="serviceForm.unit">
-              <option value="SERV">Por Servicio (SERV)</option>
-              <option value="HORA">Por Hora (HORA)</option>
-              <option value="MENSUAL">Mensualidad (MENSUAL)</option>
-              <option value="ANUAL">Suscripción Anual (ANUAL)</option>
-              <option value="PROYECTO">Por Proyecto (PROYECTO)</option>
-            </Select>
+            <SearchableSelect
+              v-model="serviceForm.unit"
+              :options="serviceUnitOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+            />
           </FormField>
 
           <FormField label="Duración Estimada / SLA">
@@ -302,14 +364,15 @@ const emit = defineEmits<{
           </FormField>
 
           <FormField label="Impuesto IVA" required>
-            <Select v-model.number="serviceForm.vat_tax_id" required>
-              <option :value="null" disabled>
-                {{ taxSelectOptions.length ? 'Seleccione impuesto IVA...' : 'Sin impuestos IVA cargados' }}
-              </option>
-              <option v-for="opt in taxSelectOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </Select>
+            <SearchableSelect
+              :model-value="serviceForm.vat_tax_id ?? ''"
+              :options="vatSelectOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+              :placeholder="taxSelectOptions.length ? 'Seleccione impuesto IVA...' : 'Sin impuestos IVA cargados'"
+              required
+              @update:model-value="serviceForm.vat_tax_id = $event ? Number($event) : null"
+            />
           </FormField>
 
           <FormField
@@ -333,6 +396,19 @@ const emit = defineEmits<{
                 <span>{{ opt.label }}</span>
               </label>
             </div>
+          </FormField>
+
+          <FormField
+            v-if="hasSpecificExtraTax(serviceForm.extra_tax_ids)"
+            label="Unidades tributables por unidad de venta"
+          >
+            <Input
+              v-model.number="serviceForm.tax_units_per_unit"
+              type="number"
+              step="0.0001"
+              min="0.0001"
+              placeholder="Ej: 1"
+            />
           </FormField>
 
           <FormField label="Alcance y Descripción del Servicio" class="md:col-span-2">
@@ -389,12 +465,13 @@ const emit = defineEmits<{
           </FormField>
 
           <FormField label="Categoría de Mano de Obra" class="md:col-span-2">
-            <Select v-model="subcontractForm.categoryId" @change="emit('subcontract-category-change')">
-              <option :value="null">-- Seleccionar categoría (opcional) --</option>
-              <option v-for="opt in laborCategoryOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </Select>
+            <SearchableSelect
+              :model-value="subcontractForm.categoryId ?? ''"
+              :options="laborCatOptionsWithEmpty"
+              :searchable="false"
+              :disabled="isReadOnly"
+              @update:model-value="subcontractForm.categoryId = $event ? Number($event) : null; emit('subcontract-category-change')"
+            />
           </FormField>
 
           <FormField label="Nombre de la Labor / Servicio Subcontratado" required class="md:col-span-2">
@@ -417,25 +494,24 @@ const emit = defineEmits<{
           </FormField>
 
           <FormField label="Unidad de Medida / Pago">
-            <Select v-model="subcontractForm.unit">
-              <option value="HORA_HOMBRE">Hora Hombre (HORA_HOMBRE)</option>
-              <option value="JORNAL">Jornal / Día (JORNAL)</option>
-              <option value="PUNTO">Por Punto Instalado (PUNTO)</option>
-              <option value="M2">Metro Cuadrado (M2)</option>
-              <option value="ML">Metro Lineal (ML)</option>
-              <option value="OBRA">Por Obra / Contrato Cerrado (OBRA)</option>
-            </Select>
+            <SearchableSelect
+              v-model="subcontractForm.unit"
+              :options="subcontractUnitOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+            />
           </FormField>
 
           <FormField label="Impuesto IVA" required>
-            <Select v-model.number="subcontractForm.vat_tax_id" required>
-              <option :value="null" disabled>
-                {{ taxSelectOptions.length ? 'Seleccione impuesto IVA...' : 'Sin impuestos IVA cargados' }}
-              </option>
-              <option v-for="opt in taxSelectOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </Select>
+            <SearchableSelect
+              :model-value="subcontractForm.vat_tax_id ?? ''"
+              :options="vatSelectOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+              :placeholder="taxSelectOptions.length ? 'Seleccione impuesto IVA...' : 'Sin impuestos IVA cargados'"
+              required
+              @update:model-value="subcontractForm.vat_tax_id = $event ? Number($event) : null"
+            />
           </FormField>
 
           <FormField
@@ -459,6 +535,19 @@ const emit = defineEmits<{
                 <span>{{ opt.label }}</span>
               </label>
             </div>
+          </FormField>
+
+          <FormField
+            v-if="hasSpecificExtraTax(subcontractForm.extra_tax_ids)"
+            label="Unidades tributables por unidad de venta"
+          >
+            <Input
+              v-model.number="subcontractForm.tax_units_per_unit"
+              type="number"
+              step="0.0001"
+              min="0.0001"
+              placeholder="Ej: 1"
+            />
           </FormField>
 
           <FormField label="Costo Contratista ($)" required>
@@ -539,14 +628,13 @@ const emit = defineEmits<{
           </FormField>
 
           <FormField label="Tipo de Catálogo / Concepto que clasifica" required>
-            <Select v-model="categoryForm.category_type" required>
-              <option value="PRODUCT">
-                PRODUCT · Artículos y Productos Físicos (Control de Inventario)
-              </option>
-              <option value="SERVICE">SERVICE · Servicios Profesionales y Comerciales</option>
-              <option value="LABOR">LABOR · Mano de Obra y Subcontratación</option>
-              <option value="ALL">ALL · Universal (Aplica a cualquier concepto)</option>
-            </Select>
+            <SearchableSelect
+              v-model="categoryForm.category_type"
+              :options="categoryTypeOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+              required
+            />
           </FormField>
 
           <FormField label="Descripción / Observaciones">
@@ -599,13 +687,13 @@ const emit = defineEmits<{
           </FormField>
 
           <FormField v-if="editingWarehouseId || isReadOnly" label="Estado">
-            <Select
+            <SearchableSelect
               :model-value="warehouseForm.status ? 'true' : 'false'"
+              :options="warehouseStatusOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
               @update:model-value="warehouseForm.status = $event === 'true'"
-            >
-              <option value="true">Habilitada</option>
-              <option value="false">Inactiva / Bloqueada</option>
-            </Select>
+            />
           </FormField>
 
           <FormField label="Nombre de la Bodega" required class="md:col-span-2">

@@ -6,7 +6,7 @@ import FormHeader from '@/components/layout/FormHeader.vue'
 import FormActions from '@/components/layout/FormActions.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption } from '@/components/ui/SearchableSelect.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -109,6 +109,48 @@ const branchEmissionPoints = computed(() => {
   return points.length > 0 ? points : [{ id: 0, serie: '001', description: 'Punto Principal' }]
 })
 
+const invoiceOptions = computed<SearchableSelectOption[]>(() =>
+  authorizedInvoices.value.map((inv) => ({
+    value: inv.id,
+    label: `${inv.invoice_number} - ${inv.customer_name}`,
+    subtitle: `Total: ${formatMoney(Number(inv.total || 0))}`,
+    avatarText: 'FC',
+  })),
+)
+
+const branchOptions = computed<SearchableSelectOption[]>(() =>
+  props.branches
+    .filter((br) => br.enabled !== false)
+    .map((b) => ({
+      value: b.id,
+      label: `${b.code} - ${b.name}${b.isMatrix ? ' (Matriz)' : ''}`,
+    })),
+)
+
+const emissionPointOptions = computed<SearchableSelectOption[]>(() =>
+  branchEmissionPoints.value.map((ep) => ({
+    value: ep.serie,
+    label: `${ep.serie} - ${ep.description}`,
+  })),
+)
+
+const quickReasonOptions: SearchableSelectOption[] = [
+  { value: 'Devolución de mercadería', label: 'Devolución de mercadería (Reingresa al Kardex)' },
+  {
+    value: 'Anulación de factura por error en digitación o datos del cliente',
+    label: 'Anulación de factura por error en digitación o datos',
+  },
+  {
+    value: 'Descuento o rebaja comercial posterior a la emisión',
+    label: 'Descuento o rebaja comercial posterior',
+  },
+  { value: 'Ajuste de precio o tarifa pactada', label: 'Ajuste de precio o tarifa pactada' },
+  {
+    value: 'Rescisión o terminación de contrato de servicios',
+    label: 'Rescisión o terminación de contrato de servicios',
+  },
+]
+
 const totals = computed(() => calculateDocumentTotals(props.form.details, DEFAULT_TAX_RATE))
 
 const prorateDiscount = (row: CreditNoteDetailRow) => {
@@ -141,16 +183,15 @@ const prorateDiscount = (row: CreditNoteDetailRow) => {
 
           <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
             <FormField label="Factura Electrónica Autorizada" class="md:col-span-6">
-              <Select
+              <SearchableSelect
                 :model-value="selectedInvoiceId ?? ''"
+                :options="invoiceOptions"
+                :disabled="isReadOnly"
+                placeholder="-- Seleccionar Factura --"
+                search-placeholder="Buscar por número o cliente..."
+                allow-clear
                 @update:model-value="emit('select-invoice', $event)"
-              >
-                <option value="">-- Seleccionar Factura --</option>
-                <option v-for="inv in authorizedInvoices" :key="inv.id" :value="inv.id">
-                  {{ inv.invoice_number }} - {{ inv.customer_name }} (
-                  {{ formatMoney(Number(inv.total || 0)) }})
-                </option>
-              </Select>
+              />
               <p class="mt-1 text-xs text-[var(--text-secondary)]">
                 Selecciona la factura para cargar automáticamente número, cliente, sucursal e ítems.
               </p>
@@ -205,27 +246,25 @@ const prorateDiscount = (row: CreditNoteDetailRow) => {
 
           <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
             <FormField label="Sucursal Emisora" required class="md:col-span-4">
-              <Select v-model="form.branchId" required @change="emit('branch-change')">
-                <option
-                  v-for="b in branches.filter((br) => br.enabled !== false)"
-                  :key="b.id"
-                  :value="b.id"
-                >
-                  {{ b.code }} - {{ b.name }}{{ b.isMatrix ? ' (Matriz)' : '' }}
-                </option>
-              </Select>
+              <SearchableSelect
+                v-model="form.branchId"
+                :options="branchOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
+                required
+                @change="emit('branch-change')"
+              />
             </FormField>
 
             <FormField label="Punto de Emisión" required class="md:col-span-3">
-              <Select
+              <SearchableSelect
                 v-model="form.emission_point"
+                :options="emissionPointOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
                 required
                 @change="emit('refresh-sequential')"
-              >
-                <option v-for="ep in branchEmissionPoints" :key="ep.id" :value="ep.serie">
-                  {{ ep.serie }} - {{ ep.description }}
-                </option>
-              </Select>
+              />
             </FormField>
 
             <FormField label="Secuencial NC (Previsualización)" class="md:col-span-3">
@@ -245,27 +284,15 @@ const prorateDiscount = (row: CreditNoteDetailRow) => {
 
             <FormField label="Motivo Estándar SRI" required class="md:col-span-6">
               <div class="space-y-2">
-                <Select
+                <SearchableSelect
                   :model-value="quickReasonSelect"
+                  :options="quickReasonOptions"
+                  :searchable="false"
+                  :disabled="isReadOnly"
+                  placeholder="-- Seleccionar motivo predefinido --"
+                  allow-clear
                   @update:model-value="emit('quick-reason-change', String($event))"
-                >
-                  <option value="">-- Seleccionar motivo predefinido --</option>
-                  <option value="Devolución de mercadería">
-                    Devolución de mercadería (Reingresa al Kardex)
-                  </option>
-                  <option value="Anulación de factura por error en digitación o datos del cliente">
-                    Anulación de factura por error en digitación o datos
-                  </option>
-                  <option value="Descuento o rebaja comercial posterior a la emisión">
-                    Descuento o rebaja comercial posterior
-                  </option>
-                  <option value="Ajuste de precio o tarifa pactada">
-                    Ajuste de precio o tarifa pactada
-                  </option>
-                  <option value="Rescisión o terminación de contrato de servicios">
-                    Rescisión o terminación de contrato de servicios
-                  </option>
-                </Select>
+                />
 
                 <Textarea
                   v-model="form.reason"

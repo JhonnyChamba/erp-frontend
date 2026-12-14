@@ -6,7 +6,7 @@ import FormHeader from '@/components/layout/FormHeader.vue'
 import FormActions from '@/components/layout/FormActions.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption } from '@/components/ui/SearchableSelect.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import Button from '@/components/ui/Button.vue'
 import { formatMoney } from '@/lib/services/formatters'
@@ -69,6 +69,47 @@ const emit = defineEmits<{
 
 const isRegisteredProvider = computed(() => Boolean(props.form.provider_id))
 
+const providerOptions = computed<SearchableSelectOption[]>(() =>
+  props.providers.map((p) => ({
+    value: p.id,
+    label: p.razon_social || p.nombre_comercial || '',
+    subtitle: `RUC/C.I.: ${p.num_document}`,
+    meta: [p.email, p.telefono].filter(Boolean).join(' • '),
+    avatarText: (p.razon_social || p.nombre_comercial || 'PR').slice(0, 2).toUpperCase(),
+  })),
+)
+
+const purchasePaymentOptions: SearchableSelectOption[] = [
+  { value: 'contado', label: 'Contado / Efectivo' },
+  { value: 'credito_15', label: 'Crédito 15 días' },
+  { value: 'credito_30', label: 'Crédito 30 días' },
+  { value: 'credito_60', label: 'Crédito 60 días' },
+  { value: 'transferencia', label: 'Transferencia Bancaria' },
+]
+
+const warehouseOptions = computed<SearchableSelectOption[]>(() =>
+  props.warehouses.map((wh) => ({
+    value: wh.id,
+    label: `${wh.name}${wh.isDefault ? ' (Predeterminada)' : ''}`,
+  })),
+)
+
+const articleOptions = computed<SearchableSelectOption[]>(() =>
+  props.articles.map((art) => ({
+    value: art.id,
+    label: art.name,
+    subtitle: `Código: ${art.code || '—'}`,
+    meta: `Stock: ${Number(art.stockCurrent || 0)} • ${formatMoney(Number(art.costPrice || 0))}`,
+    avatarText: art.code?.slice(0, 2).toUpperCase() || 'AR',
+  })),
+)
+
+const taxRateOptions: SearchableSelectOption[] = [
+  { value: 15, label: '15%' },
+  { value: 0, label: '0%' },
+  { value: 5, label: '5%' },
+]
+
 const previewInvoiceNumber = computed(() => {
   const est = (props.form.establishment || '001').padStart(3, '0')
   const pto = (props.form.emission_point || '001').padStart(3, '0')
@@ -122,12 +163,15 @@ const getRowTotal = (row: PurchaseDetailFormRow) =>
               label="Seleccionar Proveedor Registrado (Opcional si es nuevo)"
               class="md:col-span-6"
             >
-              <Select v-model="form.provider_id" @change="emit('provider-change')">
-                <option :value="null">-- Seleccionar de la agenda o ingresar abajo --</option>
-                <option v-for="p in providers" :key="p.id" :value="p.id">
-                  {{ p.razon_social || p.nombre_comercial }} ({{ p.num_document }})
-                </option>
-              </Select>
+              <SearchableSelect
+                :model-value="form.provider_id ?? ''"
+                :options="providerOptions"
+                :disabled="isReadOnly"
+                placeholder="-- Seleccionar de la agenda o ingresar abajo --"
+                search-placeholder="Buscar proveedor por nombre o RUC..."
+                allow-clear
+                @update:model-value="form.provider_id = $event ? Number($event) : null; emit('provider-change')"
+              />
             </FormField>
 
             <FormField label="Nombre / Razón Social del Proveedor" required class="md:col-span-6">
@@ -143,15 +187,13 @@ const getRowTotal = (row: PurchaseDetailFormRow) =>
             </FormField>
 
             <FormField label="Tipo Documento" required class="md:col-span-3">
-              <Select
+              <SearchableSelect
                 v-model="form.provider_id_type"
-                :disabled="isRegisteredProvider"
+                :options="docTypeOptions"
+                :searchable="false"
+                :disabled="isReadOnly || isRegisteredProvider"
                 required
-              >
-                <option v-for="opt in docTypeOptions" :key="opt.value" :value="opt.value">
-                  {{ opt.label }}
-                </option>
-              </Select>
+              />
             </FormField>
 
             <FormField label="Número de Identificación (RUC / CI)" required class="md:col-span-3">
@@ -232,13 +274,12 @@ const getRowTotal = (row: PurchaseDetailFormRow) =>
             </FormField>
 
             <FormField label="Forma de Pago" class="md:col-span-3">
-              <Select v-model="form.payment_method">
-                <option value="contado">Contado / Efectivo</option>
-                <option value="credito_15">Crédito 15 días</option>
-                <option value="credito_30">Crédito 30 días</option>
-                <option value="credito_60">Crédito 60 días</option>
-                <option value="transferencia">Transferencia Bancaria</option>
-              </Select>
+              <SearchableSelect
+                v-model="form.payment_method"
+                :options="purchasePaymentOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
+              />
             </FormField>
 
             <FormField
@@ -262,12 +303,15 @@ const getRowTotal = (row: PurchaseDetailFormRow) =>
               required
               class="md:col-span-6"
             >
-              <Select v-model="form.warehouse_id" required>
-                <option :value="null" disabled>-- Seleccione la bodega --</option>
-                <option v-for="wh in warehouses" :key="wh.id" :value="wh.id">
-                  {{ wh.name }}{{ wh.isDefault ? ' (Predeterminada)' : '' }}
-                </option>
-              </Select>
+              <SearchableSelect
+                :model-value="form.warehouse_id ?? ''"
+                :options="warehouseOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
+                placeholder="-- Seleccione la bodega --"
+                required
+                @update:model-value="form.warehouse_id = $event ? Number($event) : null"
+              />
             </FormField>
           </div>
         </section>
@@ -307,12 +351,15 @@ const getRowTotal = (row: PurchaseDetailFormRow) =>
               <tbody class="divide-y divide-[var(--border-subtle)]">
                 <tr v-for="(row, idx) in form.items" :key="idx">
                   <td class="px-2 py-2">
-                    <Select v-model="row.item_id" required @change="emit('article-change', idx)">
-                      <option :value="undefined" disabled>-- Seleccionar producto --</option>
-                      <option v-for="art in articles" :key="art.id" :value="art.id">
-                        {{ art.code ? `[${art.code}] ` : '' }}{{ art.name }}
-                      </option>
-                    </Select>
+                    <SearchableSelect
+                      :model-value="row.item_id ?? ''"
+                      :options="articleOptions"
+                      :disabled="isReadOnly"
+                      placeholder="-- Seleccionar producto --"
+                      search-placeholder="Buscar producto por código o nombre..."
+                      required
+                      @update:model-value="row.item_id = $event ? Number($event) : undefined; emit('article-change', idx)"
+                    />
                   </td>
                   <td class="px-2 py-2">
                     <Input v-model="row.code" class="font-mono" placeholder="Código" />
@@ -341,11 +388,13 @@ const getRowTotal = (row: PurchaseDetailFormRow) =>
                     />
                   </td>
                   <td class="px-2 py-2">
-                    <Select v-model.number="row.tax_rate">
-                      <option :value="15">15%</option>
-                      <option :value="0">0%</option>
-                      <option :value="5">5%</option>
-                    </Select>
+                    <SearchableSelect
+                      :model-value="row.tax_rate"
+                      :options="taxRateOptions"
+                      :searchable="false"
+                      :disabled="isReadOnly"
+                      @update:model-value="row.tax_rate = Number($event || 0)"
+                    />
                   </td>
                   <td class="px-3 py-2 text-right font-mono font-semibold text-[var(--text-primary)]">
                     {{ formatMoney(getRowTotal(row)) }}

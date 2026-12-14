@@ -114,7 +114,7 @@ import { Info } from 'lucide-vue-next'
 import Card from '@/components/ui/Card.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select, { type SelectOption } from '@/components/ui/Select.vue'
+import { type SearchableSelectOption } from '@/components/ui/SearchableSelect.vue'
 import Switch from '@/components/ui/Switch.vue'
 import FormHeader from '@/components/layout/FormHeader.vue'
 import FormActions from '@/components/layout/FormActions.vue'
@@ -129,7 +129,7 @@ export interface EmissionPointFormState {
 
 interface Props {
   initialData: EmissionPointFormState
-  branchOptions: SelectOption[]
+  branchOptions: SearchableSelectOption[]
   isEditing: boolean
   serie?: string
   saving: boolean

@@ -1,17 +1,18 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import Card from '@/components/ui/Card.vue'
 import FormHeader from '@/components/layout/FormHeader.vue'
 import FormActions from '@/components/layout/FormActions.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption } from '@/components/ui/SearchableSelect.vue'
 import type {
   InventoryAdjustmentForm,
   InventoryTransferForm,
   SelectOptionItem,
 } from '../inventory.types'
 
-defineProps<{
+const props = defineProps<{
   showTransferModal: boolean
   showAdjustmentModal: boolean
   saving: boolean
@@ -20,6 +21,28 @@ defineProps<{
   itemOptions: SelectOptionItem[]
   warehouseOptions: SelectOptionItem[]
 }>()
+
+const itemSelectOptions = computed<SearchableSelectOption[]>(() =>
+  props.itemOptions.map((opt) => ({
+    value: opt.value,
+    label: opt.label,
+    subtitle: opt.sublabel || undefined,
+    avatarText: opt.label.slice(0, 2).toUpperCase(),
+  })),
+)
+
+const warehouseSelectOptions = computed<SearchableSelectOption[]>(() =>
+  props.warehouseOptions.map((opt) => ({ value: opt.value, label: opt.label })),
+)
+
+const adjustmentReasonOptions: SearchableSelectOption[] = [
+  { value: 'COUNT_CORRECTION', label: 'Conteo Físico / Corrección de Inventario' },
+  { value: 'OPENING', label: 'Carga de Stock Inicial' },
+  { value: 'DAMAGED', label: 'Mercadería Dañada / Merma' },
+  { value: 'EXPIRED', label: 'Producto Caducado / Vencido' },
+  { value: 'INTERNAL_USE', label: 'Consumo Interno de la Empresa' },
+  { value: 'OTHER', label: 'Otro Motivo' },
+]
 
 const emit = defineEmits<{
   (e: 'close-transfer'): void
@@ -42,30 +65,36 @@ const emit = defineEmits<{
     <form class="mt-6 space-y-6" @submit.prevent="emit('save-transfer')">
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <FormField label="Artículo / Producto a Transferir" required class="md:col-span-2">
-          <Select v-model="transferForm.product_id" required>
-            <option :value="null" disabled>-- Seleccionar producto a transferir --</option>
-            <option v-for="opt in itemOptions" :key="opt.value" :value="opt.value">
-              {{ opt.label }} {{ opt.sublabel ? `(${opt.sublabel})` : '' }}
-            </option>
-          </Select>
+          <SearchableSelect
+            :model-value="transferForm.product_id ?? ''"
+            :options="itemSelectOptions"
+            placeholder="-- Seleccionar producto a transferir --"
+            search-placeholder="Buscar producto..."
+            required
+            @update:model-value="transferForm.product_id = $event ? Number($event) : null"
+          />
         </FormField>
 
         <FormField label="Bodega de Origen (Sale stock)" required>
-          <Select v-model="transferForm.from_warehouse_id" required>
-            <option :value="null" disabled>-- Seleccionar bodega origen --</option>
-            <option v-for="opt in warehouseOptions" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </option>
-          </Select>
+          <SearchableSelect
+            :model-value="transferForm.from_warehouse_id ?? ''"
+            :options="warehouseSelectOptions"
+            :searchable="false"
+            placeholder="-- Seleccionar bodega origen --"
+            required
+            @update:model-value="transferForm.from_warehouse_id = $event ? Number($event) : null"
+          />
         </FormField>
 
         <FormField label="Bodega de Destino (Entra stock)" required>
-          <Select v-model="transferForm.to_warehouse_id" required>
-            <option :value="null" disabled>-- Seleccionar bodega destino --</option>
-            <option v-for="opt in warehouseOptions" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </option>
-          </Select>
+          <SearchableSelect
+            :model-value="transferForm.to_warehouse_id ?? ''"
+            :options="warehouseSelectOptions"
+            :searchable="false"
+            placeholder="-- Seleccionar bodega destino --"
+            required
+            @update:model-value="transferForm.to_warehouse_id = $event ? Number($event) : null"
+          />
         </FormField>
 
         <FormField label="Cantidad a Transferir" required>
@@ -105,36 +134,34 @@ const emit = defineEmits<{
     <form class="mt-6 space-y-6" @submit.prevent="emit('save-adjustment')">
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <FormField label="Artículo / Producto a Ajustar" required class="md:col-span-2">
-          <Select
-            v-model="adjustmentForm.product_id"
+          <SearchableSelect
+            :model-value="adjustmentForm.product_id ?? ''"
+            :options="itemSelectOptions"
+            placeholder="-- Seleccionar producto a ajustar --"
+            search-placeholder="Buscar producto..."
             required
-            @change="emit('adjustment-product-change')"
-          >
-            <option :value="null" disabled>-- Seleccionar producto a ajustar --</option>
-            <option v-for="opt in itemOptions" :key="opt.value" :value="opt.value">
-              {{ opt.label }} {{ opt.sublabel ? `(${opt.sublabel})` : '' }}
-            </option>
-          </Select>
+            @update:model-value="adjustmentForm.product_id = $event ? Number($event) : null; emit('adjustment-product-change')"
+          />
         </FormField>
 
         <FormField label="Bodega donde se realiza el conteo" required>
-          <Select v-model="adjustmentForm.warehouse_id" required>
-            <option :value="null" disabled>-- Seleccionar bodega --</option>
-            <option v-for="opt in warehouseOptions" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </option>
-          </Select>
+          <SearchableSelect
+            :model-value="adjustmentForm.warehouse_id ?? ''"
+            :options="warehouseSelectOptions"
+            :searchable="false"
+            placeholder="-- Seleccionar bodega --"
+            required
+            @update:model-value="adjustmentForm.warehouse_id = $event ? Number($event) : null"
+          />
         </FormField>
 
         <FormField label="Motivo del Ajuste" required>
-          <Select v-model="adjustmentForm.reason" required>
-            <option value="COUNT_CORRECTION">Conteo Físico / Corrección de Inventario</option>
-            <option value="OPENING">Carga de Stock Inicial</option>
-            <option value="DAMAGED">Mercadería Dañada / Merma</option>
-            <option value="EXPIRED">Producto Caducado / Vencido</option>
-            <option value="INTERNAL_USE">Consumo Interno de la Empresa</option>
-            <option value="OTHER">Otro Motivo</option>
-          </Select>
+          <SearchableSelect
+            v-model="adjustmentForm.reason"
+            :options="adjustmentReasonOptions"
+            :searchable="false"
+            required
+          />
         </FormField>
 
         <FormField label="Nuevo Stock Físico Real" required>

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { ListChecks, Package, Plus, Printer, Trash2, Users, Wrench } from 'lucide-vue-next'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { ListChecks, Package, Plus, Printer, Trash2, Users, Wrench, X } from 'lucide-vue-next'
 import Card from '@/components/ui/Card.vue'
 import FormHeader from '@/components/layout/FormHeader.vue'
 import FormActions from '@/components/layout/FormActions.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption } from '@/components/ui/SearchableSelect.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -15,6 +15,7 @@ import {
   calculateDynamicInvoiceLine,
   calculateDynamicInvoiceTotals,
 } from '@/lib/services/tax-calculation'
+import { syncRowTaxUnits } from '@/lib/services/invoice-line-taxes'
 import type { TaxItem } from '@/services/taxes.service'
 import type { CustomerItem } from '@/services/contacts.service'
 import type {
@@ -97,6 +98,90 @@ const extraTaxOptions = computed(() =>
 )
 const taxById = computed(() => new Map(props.taxCatalog.map((t) => [t.id, t])))
 
+const getInitials = (text?: string | null): string => {
+  const parts = String(text || '').trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'CL'
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
+  return `${parts[0]![0] || ''}${parts[1]![0] || ''}`.toUpperCase()
+}
+
+const customerOptions = computed<SearchableSelectOption[]>(() =>
+  props.customers.map((c) => ({
+    value: c.id,
+    label: c.razon_social,
+    subtitle: `RUC/C.I.: ${c.num_document}`,
+    meta: [c.email, c.telefono].filter(Boolean).join(' • '),
+    avatarText: getInitials(c.razon_social),
+  })),
+)
+
+const warehouseSelectOptions = computed<SearchableSelectOption[]>(() => [
+  { value: '', label: '-- Predeterminada / Automática --' },
+  ...props.warehouses.map((w) => ({
+    value: w.id,
+    label: `${w.code ? `[${w.code}] ` : ''}${w.name}`,
+  })),
+])
+
+const rowWarehouseOptions = computed<SearchableSelectOption[]>(() => [
+  { value: '', label: 'Por Defecto' },
+  ...props.warehouses.map((w) => ({
+    value: w.id,
+    label: w.name,
+  })),
+])
+
+const emissionPointOptions = computed<SearchableSelectOption[]>(() =>
+  branchEmissionPoints.value.map((pt) => ({
+    value: pt.serie,
+    label: `${pt.serie} - ${pt.description}`,
+  })),
+)
+
+const paymentMethodOptions: SearchableSelectOption[] = [
+  { value: '01', label: '01 - Efectivo' },
+  { value: '20', label: '20 - Transferencia / Cheque' },
+  { value: '16', label: '16 - Tarjeta de Débito' },
+  { value: '19', label: '19 - Tarjeta de Crédito' },
+]
+
+const articleSelectOptions = computed<SearchableSelectOption[]>(() =>
+  props.articles.map((a) => ({
+    value: a.id,
+    label: a.name,
+    subtitle: `Código: ${a.code}`,
+    meta: `Stock: ${Number(a.stockCurrent || 0)} • ${formatMoney(Number(a.salePrice || 0))}`,
+    avatarText: a.code?.slice(0, 2).toUpperCase() || 'AR',
+  })),
+)
+
+const serviceSelectOptions = computed<SearchableSelectOption[]>(() =>
+  props.services.map((s) => ({
+    value: s.id,
+    label: s.name,
+    subtitle: `Código: ${s.code}`,
+    meta: formatMoney(Number(s.salePrice || 0)),
+    avatarText: 'SV',
+  })),
+)
+
+const subcontractSelectOptions = computed<SearchableSelectOption[]>(() =>
+  props.subcontracts.map((m) => ({
+    value: m.id,
+    label: m.name,
+    subtitle: `Código: ${m.code}`,
+    meta: formatMoney(Number(m.suggestedPrice || 0)),
+    avatarText: 'MO',
+  })),
+)
+
+const vatSelectOptions = computed<SearchableSelectOption[]>(() =>
+  vatTaxOptions.value.map((vt) => ({
+    value: vt.id,
+    label: vt.verified === false ? `${vt.description} (Sin verificar)` : vt.description,
+  })),
+)
+
 const getAppliedTaxesForRow = (row: InvoiceDetailRowForm): TaxItem[] => {
   const ids = [row.vat_tax_id, ...(row.extra_tax_ids || [])].filter((id): id is number => Boolean(id))
   return ids.map((id) => taxById.value.get(id)).filter((t): t is TaxItem => Boolean(t))
@@ -105,11 +190,90 @@ const getAppliedTaxesForRow = (row: InvoiceDetailRowForm): TaxItem[] => {
 const rowHasSpecificTax = (row: InvoiceDetailRowForm): boolean =>
   getAppliedTaxesForRow(row).some((t) => t.calculation_method === 'SPECIFIC_PER_UNIT')
 
+const getExtraTaxesForRow = (row: InvoiceDetailRowForm): TaxItem[] =>
+  (row.extra_tax_ids || [])
+    .map((id) => taxById.value.get(id))
+    .filter((t): t is TaxItem => Boolean(t))
+
+const openTaxMenuUid = ref<number | null>(null)
+const taxMenuPos = ref({ top: 0, left: 0 })
+
+const activeMenuRow = computed(
+  () => props.form.details.find((d) => d._uid === openTaxMenuUid.value) || null,
+)
+
+const closeTaxMenu = () => {
+  openTaxMenuUid.value = null
+}
+
+const openTaxMenu = (row: InvoiceDetailRowForm, event: MouseEvent) => {
+  if (props.isReadOnly) return
+  if (openTaxMenuUid.value === row._uid) {
+    closeTaxMenu()
+    return
+  }
+  const btn = event.currentTarget as HTMLElement | null
+  if (btn) {
+    const rect = btn.getBoundingClientRect()
+    taxMenuPos.value = {
+      top: rect.bottom + 4,
+      left: Math.min(rect.left, window.innerWidth - 260),
+    }
+  }
+  openTaxMenuUid.value = row._uid
+}
+
+const handleDocumentKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && openTaxMenuUid.value !== null) {
+    closeTaxMenu()
+  }
+}
+
+const handleDocumentMousedown = (e: MouseEvent) => {
+  if (openTaxMenuUid.value === null) return
+  const target = e.target as HTMLElement | null
+  if (target?.closest('[data-tax-menu-popover]') || target?.closest('[data-tax-menu-trigger]')) {
+    return
+  }
+  closeTaxMenu()
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', handleDocumentKeydown)
+  document.addEventListener('mousedown', handleDocumentMousedown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleDocumentKeydown)
+  document.removeEventListener('mousedown', handleDocumentMousedown)
+})
+
 const toggleExtraTax = (row: InvoiceDetailRowForm, taxId: number) => {
   if (!row.extra_tax_ids) row.extra_tax_ids = []
   const idx = row.extra_tax_ids.indexOf(taxId)
-  if (idx === -1) row.extra_tax_ids.push(taxId)
-  else row.extra_tax_ids.splice(idx, 1)
+  if (idx === -1) {
+    const tax = taxById.value.get(taxId)
+    if (tax) {
+      // Asegurar máximo un impuesto por sri_tax_code en la línea
+      row.extra_tax_ids = row.extra_tax_ids.filter(
+        (id) => String(taxById.value.get(id)?.sri_tax_code) !== String(tax.sri_tax_code),
+      )
+    }
+    row.extra_tax_ids.push(taxId)
+  } else {
+    row.extra_tax_ids.splice(idx, 1)
+  }
+  syncRowTaxUnits(row, taxById.value)
+}
+
+const removeExtraTax = (row: InvoiceDetailRowForm, taxId: number) => {
+  if (!row.extra_tax_ids) return
+  row.extra_tax_ids = row.extra_tax_ids.filter((id) => id !== taxId)
+  syncRowTaxUnits(row, taxById.value)
+}
+
+const onQuantityChange = (row: InvoiceDetailRowForm) => {
+  syncRowTaxUnits(row, taxById.value)
 }
 
 const getRowTotals = (row: InvoiceDetailRowForm) =>
@@ -187,15 +351,34 @@ const branchEmissionPoints = computed(() => {
           <FormField label="Cliente" required>
             <div class="flex items-stretch gap-2">
               <div class="flex-1">
-                <Select
+                <SearchableSelect
                   :model-value="selectedCustomerId ?? ''"
+                  :options="customerOptions"
+                  :disabled="isReadOnly"
+                  placeholder="Seleccione cliente..."
+                  search-placeholder="Buscar cliente por nombre, RUC o correo..."
+                  allow-clear
                   @update:model-value="emit('select-customer', $event)"
                 >
-                  <option value="">Seleccione cliente...</option>
-                  <option v-for="c in customers" :key="c.id" :value="c.id">
-                    {{ c.razon_social }} ({{ c.num_document }})
-                  </option>
-                </Select>
+                  <template v-if="!isReadOnly" #header-action="{ close }">
+                    <button
+                      type="button"
+                      class="font-semibold text-ds-primary hover:underline cursor-pointer"
+                      @click="close(); emit('open-quick-customer')"
+                    >
+                      + Nuevo Cliente
+                    </button>
+                  </template>
+                  <template v-if="!isReadOnly" #footer="{ close }">
+                    <button
+                      type="button"
+                      class="font-semibold text-ds-primary hover:underline cursor-pointer"
+                      @click="close(); emit('open-quick-customer')"
+                    >
+                      + Crear nuevo cliente
+                    </button>
+                  </template>
+                </SearchableSelect>
               </div>
               <Button
                 v-if="!isReadOnly"
@@ -231,12 +414,13 @@ const branchEmissionPoints = computed(() => {
         <!-- Cabecera SRI -->
         <section class="grid grid-cols-1 gap-4 border-t border-[var(--border-subtle)] pt-6 md:grid-cols-12">
           <FormField label="Bodega de Despacho (Inventario)" class="md:col-span-4">
-            <Select v-model="form.warehouseId">
-              <option :value="undefined">-- Predeterminada / Automática --</option>
-              <option v-for="w in warehouses" :key="w.id" :value="w.id">
-                {{ w.code ? `[${w.code}] ` : '' }}{{ w.name }}
-              </option>
-            </Select>
+            <SearchableSelect
+              :model-value="form.warehouseId ?? ''"
+              :options="warehouseSelectOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+              @update:model-value="form.warehouseId = $event ? Number($event) : undefined"
+            />
           </FormField>
 
           <FormField label="Establecimiento" class="md:col-span-2">
@@ -250,15 +434,14 @@ const branchEmissionPoints = computed(() => {
           </FormField>
 
           <FormField label="Punto de Emisión" required class="md:col-span-2">
-            <Select
+            <SearchableSelect
               v-model="form.emission_point"
+              :options="emissionPointOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
               required
               @change="emit('emission-point-change')"
-            >
-              <option v-for="pt in branchEmissionPoints" :key="pt.id" :value="pt.serie">
-                {{ pt.serie }} - {{ pt.description }}
-              </option>
-            </Select>
+            />
             <div v-if="nextSequentialPreview" class="mt-1 font-mono text-xs text-[var(--text-secondary)]">
               Secuencial: #{{ nextSequentialPreview }}
             </div>
@@ -269,12 +452,12 @@ const branchEmissionPoints = computed(() => {
           </FormField>
 
           <FormField label="Forma de Pago SRI" class="md:col-span-2">
-            <Select v-model="form.payment_method">
-              <option value="01">01 - Efectivo</option>
-              <option value="20">20 - Transferencia / Cheque</option>
-              <option value="16">16 - Tarjeta de Débito</option>
-              <option value="19">19 - Tarjeta de Crédito</option>
-            </Select>
+            <SearchableSelect
+              v-model="form.payment_method"
+              :options="paymentMethodOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+            />
           </FormField>
         </section>
 
@@ -416,37 +599,33 @@ const branchEmissionPoints = computed(() => {
                 </tr>
                 <tr v-for="row in visibleDetails" :key="row._uid">
                   <td class="space-y-1.5 px-2 py-2">
-                    <Select
+                    <SearchableSelect
                       v-if="row.item_type === 'ITEM'"
                       :model-value="row.item_id ?? ''"
+                      :options="articleSelectOptions"
+                      :disabled="isReadOnly"
+                      placeholder="-- Seleccionar Artículo --"
+                      search-placeholder="Buscar artículo..."
                       @update:model-value="emit('select-article', row, $event)"
-                    >
-                      <option value="">-- Seleccionar Artículo --</option>
-                      <option v-for="a in articles" :key="a.id" :value="a.id">
-                        {{ a.code }} - {{ a.name }} ({{ formatMoney(Number(a.salePrice || 0)) }})
-                      </option>
-                    </Select>
-                    <Select
+                    />
+                    <SearchableSelect
                       v-else-if="row.item_type === 'SERVICE'"
                       :model-value="row.item_id ?? ''"
+                      :options="serviceSelectOptions"
+                      :disabled="isReadOnly"
+                      placeholder="-- Seleccionar Servicio --"
+                      search-placeholder="Buscar servicio..."
                       @update:model-value="emit('select-service', row, $event)"
-                    >
-                      <option value="">-- Seleccionar Servicio --</option>
-                      <option v-for="s in services" :key="s.id" :value="s.id">
-                        {{ s.code }} - {{ s.name }} ({{ formatMoney(Number(s.salePrice || 0)) }})
-                      </option>
-                    </Select>
-                    <Select
+                    />
+                    <SearchableSelect
                       v-else
                       :model-value="row.item_id ?? ''"
+                      :options="subcontractSelectOptions"
+                      :disabled="isReadOnly"
+                      placeholder="-- Seleccionar Subcontrato --"
+                      search-placeholder="Buscar subcontrato..."
                       @update:model-value="emit('select-subcontract', row, $event)"
-                    >
-                      <option value="">-- Seleccionar Subcontrato --</option>
-                      <option v-for="m in subcontracts" :key="m.id" :value="m.id">
-                        {{ m.code }} - {{ m.name }} (
-                        {{ formatMoney(Number(m.suggestedPrice || 0)) }})
-                      </option>
-                    </Select>
+                    />
 
                     <Input v-model="row.description" placeholder="Descripción *" required />
                     <div
@@ -458,12 +637,14 @@ const branchEmissionPoints = computed(() => {
                     </div>
                   </td>
                   <td class="px-2 py-2">
-                    <Select v-if="row.item_type === 'ITEM'" v-model="row.warehouse_id">
-                      <option :value="undefined">Por Defecto</option>
-                      <option v-for="w in warehouses" :key="w.id" :value="w.id">
-                        {{ w.name }}
-                      </option>
-                    </Select>
+                    <SearchableSelect
+                      v-if="row.item_type === 'ITEM'"
+                      :model-value="row.warehouse_id ?? ''"
+                      :options="rowWarehouseOptions"
+                      :searchable="false"
+                      :disabled="isReadOnly"
+                      @update:model-value="row.warehouse_id = $event ? Number($event) : undefined"
+                    />
                     <span v-else class="text-[11px] italic text-[var(--text-secondary)]">
                       No aplica
                     </span>
@@ -476,6 +657,7 @@ const branchEmissionPoints = computed(() => {
                       min="0.01"
                       class="text-center font-mono"
                       required
+                      @update:model-value="onQuantityChange(row)"
                     />
                   </td>
                   <td class="px-2 py-2">
@@ -498,41 +680,56 @@ const branchEmissionPoints = computed(() => {
                     />
                   </td>
                   <td class="space-y-1.5 px-2 py-2">
-                    <Select
+                    <SearchableSelect
                       :model-value="row.vat_tax_id ?? ''"
+                      :options="vatSelectOptions"
+                      :searchable="false"
+                      :disabled="isReadOnly"
+                      placeholder="Seleccione IVA..."
                       required
                       @update:model-value="row.vat_tax_id = $event ? Number($event) : null"
-                    >
-                      <option value="" disabled>Seleccione IVA...</option>
-                      <option v-for="vt in vatTaxOptions" :key="vt.id" :value="vt.id">
-                        {{ vt.verified === false ? `${vt.description} (Sin verificar)` : vt.description }}
-                      </option>
-                    </Select>
-                    <div v-if="extraTaxOptions.length > 0" class="flex flex-wrap gap-1">
-                      <button
-                        v-for="et in extraTaxOptions"
+                    />
+                    <div class="flex flex-wrap items-center gap-1">
+                      <span
+                        v-for="et in getExtraTaxesForRow(row)"
                         :key="et.id"
-                        type="button"
-                        class="rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors"
-                        :class="
-                          (row.extra_tax_ids || []).includes(et.id)
-                            ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                        "
-                        :disabled="isReadOnly"
-                        @click="toggleExtraTax(row, et.id)"
+                        class="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-primary)]"
                       >
-                        {{ et.verified === false ? `${et.description} (Sin verificar)` : et.description }}
+                        <span>{{ et.description }}</span>
+                        <button
+                          v-if="!isReadOnly"
+                          type="button"
+                          class="inline-flex items-center justify-center rounded text-[var(--text-secondary)] hover:text-[var(--danger)] cursor-pointer"
+                          :aria-label="`Quitar ${et.description}`"
+                          @click="removeExtraTax(row, et.id)"
+                        >
+                          <X class="h-3 w-3" />
+                        </button>
+                      </span>
+                      <button
+                        v-if="!isReadOnly && extraTaxOptions.length > 0"
+                        type="button"
+                        data-tax-menu-trigger
+                        class="inline-flex items-center gap-1 rounded-md border border-dashed border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] cursor-pointer"
+                        aria-label="Agregar impuesto adicional"
+                        aria-haspopup="menu"
+                        :aria-expanded="openTaxMenuUid === row._uid"
+                        @click="openTaxMenu(row, $event)"
+                      >
+                        <Plus class="h-3 w-3" />
+                        <span>Impuesto</span>
                       </button>
                     </div>
                     <Input
                       v-if="rowHasSpecificTax(row)"
                       v-model.number="row.tax_units"
                       type="number"
-                      step="0.01"
-                      min="0.01"
+                      step="0.0001"
+                      min="0.0001"
                       class="font-mono text-xs"
-                      placeholder="Unid. tributables (opc.)"
+                      placeholder="Unid. tributables"
+                      aria-label="Unidades tributables"
+                      @update:model-value="row.tax_units_manual = true"
                     />
                   </td>
                   <td class="px-3 py-2 text-right font-mono font-semibold text-[var(--text-primary)]">
@@ -678,5 +875,40 @@ const branchEmissionPoints = computed(() => {
         </template>
       </FormActions>
     </form>
+
+    <Teleport to="body">
+      <div
+        v-if="activeMenuRow"
+        data-tax-menu-popover
+        role="menu"
+        aria-label="Impuestos adicionales disponibles"
+        class="fixed z-50 w-64 rounded-lg border border-ds-border bg-ds-surface p-2 shadow-xl"
+        :style="{ top: `${taxMenuPos.top}px`, left: `${taxMenuPos.left}px` }"
+      >
+        <div class="mb-1.5 border-b border-ds-border px-2 pb-1 text-[11px] font-semibold text-ds-text-secondary">
+          Impuestos adicionales
+        </div>
+        <div class="max-h-56 space-y-1 overflow-y-auto">
+          <label
+            v-for="et in extraTaxOptions"
+            :key="et.id"
+            role="menuitemcheckbox"
+            :aria-checked="(activeMenuRow.extra_tax_ids || []).includes(et.id)"
+            class="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs text-ds-text hover:bg-ds-surface-hover"
+          >
+            <span class="flex items-center gap-2">
+              <input
+                type="checkbox"
+                :checked="(activeMenuRow.extra_tax_ids || []).includes(et.id)"
+                class="h-3.5 w-3.5 rounded border-ds-border text-primary"
+                @change="toggleExtraTax(activeMenuRow, et.id)"
+              />
+              <span>{{ et.description }}</span>
+            </span>
+            <Badge v-if="et.verified === false" variant="warning">Sin verificar</Badge>
+          </label>
+        </div>
+      </div>
+    </Teleport>
   </Card>
 </template>

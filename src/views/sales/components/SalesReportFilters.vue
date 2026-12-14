@@ -1,18 +1,52 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Search, X } from 'lucide-vue-next'
 import Card from '@/components/ui/Card.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption } from '@/components/ui/SearchableSelect.vue'
 import Button from '@/components/ui/Button.vue'
 import type { BranchItem } from '@/services/config.service'
 import type { SalesReportFiltersState } from '../sales-report.types'
 
-defineProps<{
+const props = defineProps<{
   filters: SalesReportFiltersState
   branchesList: BranchItem[]
   loading: boolean
 }>()
+
+const branchOptions = computed<SearchableSelectOption[]>(() => [
+  { value: 'ALL', label: 'Todas las Sucursales' },
+  ...props.branchesList.map((b) => ({
+    value: String(b.id),
+    label: `${b.name || 'Sucursal'} (${b.code || '001'})`,
+  })),
+])
+
+const docTypeOptions: SearchableSelectOption[] = [
+  { value: 'ALL', label: 'Todos (Facturas y Notas de Crédito)' },
+  { value: 'INVOICE', label: 'Solo Facturas (01)' },
+  { value: 'CREDIT_NOTE', label: 'Solo Notas de Crédito (04)' },
+]
+
+const sriStatusOptions: SearchableSelectOption[] = [
+  { value: 'ALL', label: 'Todos los Estados' },
+  { value: 'AUTHORIZED', label: 'Solo Autorizados SRI' },
+  { value: 'IN_PROCESS', label: 'En Proceso / Enviados' },
+  { value: 'RETURNED', label: 'Devueltos / Con Error' },
+  { value: 'NOT_SENT', label: 'No Enviados' },
+  { value: 'CANCELED', label: 'Anulados Internamente' },
+]
+
+const paymentMethodOptions: SearchableSelectOption[] = [
+  { value: 'ALL', label: 'Todas las Formas de Pago' },
+  { value: '01', label: '01 - Efectivo / Sin Sist. Financiero' },
+  { value: '16', label: '16 - Tarjeta de Débito' },
+  { value: '19', label: '19 - Tarjeta de Crédito' },
+  { value: '20', label: '20 - Transferencia / Otros con Sist. Financiero' },
+  { value: '17', label: '17 - Dinero Electrónico' },
+  { value: '21', label: '21 - Endoso de Títulos' },
+]
 
 const emit = defineEmits<{
   (e: 'consult'): void
@@ -31,43 +65,19 @@ const emit = defineEmits<{
       </FormField>
 
       <FormField label="Sucursal / Establecimiento">
-        <Select v-model="filters.branchId">
-          <option value="ALL">Todas las Sucursales</option>
-          <option v-for="b in branchesList" :key="b.id" :value="String(b.id)">
-            {{ b.name || 'Sucursal' }} ({{ b.code || '001' }})
-          </option>
-        </Select>
+        <SearchableSelect v-model="filters.branchId" :options="branchOptions" :searchable="false" />
       </FormField>
 
       <FormField label="Tipo de Comprobante">
-        <Select v-model="filters.docType">
-          <option value="ALL">Todos (Facturas y Notas de Crédito)</option>
-          <option value="INVOICE">Solo Facturas (01)</option>
-          <option value="CREDIT_NOTE">Solo Notas de Crédito (04)</option>
-        </Select>
+        <SearchableSelect v-model="filters.docType" :options="docTypeOptions" :searchable="false" />
       </FormField>
 
       <FormField label="Estado SRI">
-        <Select v-model="filters.sriStatus">
-          <option value="ALL">Todos los Estados</option>
-          <option value="AUTHORIZED">Solo Autorizados SRI</option>
-          <option value="IN_PROCESS">En Proceso / Enviados</option>
-          <option value="RETURNED">Devueltos / Con Error</option>
-          <option value="NOT_SENT">No Enviados</option>
-          <option value="CANCELED">Anulados Internamente</option>
-        </Select>
+        <SearchableSelect v-model="filters.sriStatus" :options="sriStatusOptions" :searchable="false" />
       </FormField>
 
       <FormField label="Forma de Pago SRI">
-        <Select v-model="filters.paymentMethod">
-          <option value="ALL">Todas las Formas de Pago</option>
-          <option value="01">01 - Efectivo / Sin Sist. Financiero</option>
-          <option value="16">16 - Tarjeta de Débito</option>
-          <option value="19">19 - Tarjeta de Crédito</option>
-          <option value="20">20 - Transferencia / Otros con Sist. Financiero</option>
-          <option value="17">17 - Dinero Electrónico</option>
-          <option value="21">21 - Endoso de Títulos</option>
-        </Select>
+        <SearchableSelect v-model="filters.paymentMethod" :options="paymentMethodOptions" :searchable="false" />
       </FormField>
 
       <FormField label="Búsqueda Rápida" class="lg:col-span-1">

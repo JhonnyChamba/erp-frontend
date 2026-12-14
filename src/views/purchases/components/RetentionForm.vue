@@ -6,7 +6,7 @@ import FormHeader from '@/components/layout/FormHeader.vue'
 import FormActions from '@/components/layout/FormActions.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption } from '@/components/ui/SearchableSelect.vue'
 import Button from '@/components/ui/Button.vue'
 import { formatMoney } from '@/lib/services/formatters'
 import { roundMoney } from '@/lib/services/tax-calculation'
@@ -107,6 +107,35 @@ const totalRetained = computed(() =>
   ),
 )
 
+const branchOptions = computed<SearchableSelectOption[]>(() =>
+  props.branches.map((b) => ({ value: b.id, label: `${b.name} (${b.code})` })),
+)
+
+const emissionPointOptions = computed<SearchableSelectOption[]>(() =>
+  props.emissionPoints.map((ep) => ({
+    value: ep.serie,
+    label: `${ep.serie} - ${ep.description || 'Caja'}`,
+  })),
+)
+
+const subjectIdTypeOptions: SearchableSelectOption[] = [
+  { value: '04', label: 'RUC (04)' },
+  { value: '05', label: 'Cédula (05)' },
+  { value: '06', label: 'Pasaporte (06)' },
+]
+
+const taxCodeOptions: SearchableSelectOption[] = [
+  { value: '1', label: 'Renta (1)' },
+  { value: '2', label: 'IVA (2)' },
+  { value: '6', label: 'ISD (6)' },
+]
+
+const getRetentionSelectOptions = (taxCode: string): SearchableSelectOption[] =>
+  getRetentionCodeOptions(taxCode).map((opt) => ({
+    value: opt.code,
+    label: opt.label,
+  }))
+
 const getRetentionCodeOptions = (taxCode: string) => SRI_RETENTION_CODES[taxCode] || []
 
 const onTaxCodeChange = (row: RetentionFormState['details'][number]) => {
@@ -164,38 +193,40 @@ const addDetailRow = () => {
 
           <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
             <FormField label="Vincular Factura de Compra (Opcional)" class="md:col-span-6">
-              <Select
+              <SearchableSelect
                 :model-value="selectedPurchaseId"
+                :options="purchaseOptions"
+                :disabled="isReadOnly"
+                placeholder="Buscar compra por factura o proveedor..."
+                search-placeholder="Buscar factura de compra..."
+                allow-clear
                 @update:model-value="emit('select-purchase', $event)"
-              >
-                <option value="">Buscar compra por factura o proveedor...</option>
-                <option v-for="opt in purchaseOptions" :key="opt.value" :value="opt.value">
-                  {{ opt.label }}
-                </option>
-              </Select>
+              />
               <p class="mt-1 text-xs text-[var(--text-secondary)]">
                 Al seleccionar una compra se autocompletan proveedor, documento sustento y bases.
               </p>
             </FormField>
 
             <FormField label="Sucursal" required class="md:col-span-3">
-              <Select v-model="form.branch_id" required @change="emit('branch-change')">
-                <option v-for="b in branches" :key="b.id" :value="b.id">
-                  {{ b.name }} ({{ b.code }})
-                </option>
-              </Select>
+              <SearchableSelect
+                v-model="form.branch_id"
+                :options="branchOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
+                required
+                @change="emit('branch-change')"
+              />
             </FormField>
 
             <FormField label="Punto de Emisión" required class="md:col-span-3">
-              <Select
+              <SearchableSelect
                 v-model="form.emission_point"
+                :options="emissionPointOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
                 required
                 @change="emit('refresh-sequential')"
-              >
-                <option v-for="ep in emissionPoints" :key="ep.id" :value="ep.serie">
-                  {{ ep.serie }} - {{ ep.description || 'Caja' }}
-                </option>
-              </Select>
+              />
               <div
                 v-if="nextSequentialPreview"
                 class="mt-1 font-mono text-xs text-[var(--text-secondary)]"
@@ -244,11 +275,12 @@ const addDetailRow = () => {
 
           <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
             <FormField label="Tipo ID" class="md:col-span-2">
-              <Select v-model="form.subject_id_type">
-                <option value="04">RUC (04)</option>
-                <option value="05">Cédula (05)</option>
-                <option value="06">Pasaporte (06)</option>
-              </Select>
+              <SearchableSelect
+                v-model="form.subject_id_type"
+                :options="subjectIdTypeOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
+              />
             </FormField>
 
             <FormField label="Identificación" required class="md:col-span-3">
@@ -300,25 +332,22 @@ const addDetailRow = () => {
               <tbody class="divide-y divide-[var(--border-subtle)]">
                 <tr v-for="(row, idx) in form.details" :key="idx">
                   <td class="px-2 py-2">
-                    <Select v-model="row.tax_code" @change="onTaxCodeChange(row)">
-                      <option value="1">Renta (1)</option>
-                      <option value="2">IVA (2)</option>
-                      <option value="6">ISD (6)</option>
-                    </Select>
+                    <SearchableSelect
+                      v-model="row.tax_code"
+                      :options="taxCodeOptions"
+                      :searchable="false"
+                      :disabled="isReadOnly"
+                      @change="onTaxCodeChange(row)"
+                    />
                   </td>
                   <td class="px-2 py-2">
-                    <Select
+                    <SearchableSelect
                       :model-value="row.retention_code"
+                      :options="getRetentionSelectOptions(row.tax_code)"
+                      :disabled="isReadOnly"
+                      search-placeholder="Buscar código SRI..."
                       @update:model-value="onRetentionCodeSelected(row, $event)"
-                    >
-                      <option
-                        v-for="opt in getRetentionCodeOptions(row.tax_code)"
-                        :key="opt.code"
-                        :value="opt.code"
-                      >
-                        {{ opt.label }}
-                      </option>
-                    </Select>
+                    />
                   </td>
                   <td class="px-2 py-2">
                     <Input v-model="row.description" required />
