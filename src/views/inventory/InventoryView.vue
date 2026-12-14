@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeftRight, Plus, RotateCcw, Search, SlidersHorizontal } from 'lucide-vue-next'
+import { ArrowLeftRight, Plus, Search, SlidersHorizontal } from 'lucide-vue-next'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
@@ -1341,15 +1341,6 @@ onUnmounted(() => {
           </template>
 
           <div class="flex items-center gap-2">
-            <Button
-              v-if="hasActiveFilters"
-              type="button"
-              variant="outline"
-              @click="clearFilters"
-            >
-              <RotateCcw class="h-4 w-4" />
-              Limpiar
-            </Button>
             <Button
               type="button"
               variant="primary"

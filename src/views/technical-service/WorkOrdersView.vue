@@ -7,7 +7,6 @@ import {
   Plus,
   Printer,
   RefreshCw,
-  RotateCcw,
   Search,
   Trash2,
   User,
@@ -516,11 +515,6 @@ const workOrderColumns: DataTableColumn[] = [
               @update:model-value="loadOrders"
             />
           </div>
-
-          <Button v-if="hasActiveFilters" type="button" variant="outline" @click="resetFilters">
-            <RotateCcw class="h-4 w-4" />
-            Limpiar
-          </Button>
         </div>
 
         <div class="flex flex-1 flex-col justify-between px-5 pb-5 sm:px-6">

@@ -30,14 +30,6 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <Button
-              v-if="searchTerm"
-              variant="outline"
-              @click="searchTerm = ''; loadData()"
-            >
-              <X class="h-4 w-4" />
-              <span>Limpiar</span>
-            </Button>
             <Button variant="outline" :loading="loading" @click="loadData">
               <Search class="h-4 w-4" />
               <span>Buscar</span>
@@ -150,7 +142,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { FileText, Pencil, Plus, Search, Trash2, X } from 'lucide-vue-next'
+import { FileText, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth.store'
 import {
   createEmissionPoint,

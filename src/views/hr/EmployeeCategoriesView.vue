@@ -27,15 +27,6 @@
               class="pl-9"
             />
           </div>
-
-          <Button
-            v-if="list.search.value"
-            variant="outline"
-            @click="list.search.value = ''"
-          >
-            <X class="h-4 w-4" />
-            <span>Limpiar</span>
-          </Button>
         </div>
 
         <div class="flex flex-1 flex-col justify-between px-5 pb-5 sm:px-6">
@@ -119,7 +110,7 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { Eye, Pencil, Plus, Search, Trash2, X } from 'lucide-vue-next'
+import { Eye, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth.store'
 import {
   createEmployeeCategory,

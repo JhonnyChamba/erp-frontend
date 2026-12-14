@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Eye, Mail, MapPin, Pencil, Phone, RotateCcw, Search, Trash2 } from 'lucide-vue-next'
+import { Eye, Mail, MapPin, Pencil, Phone, Search, Trash2 } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
@@ -238,10 +238,6 @@ watch(
       </div>
 
       <div class="flex items-center gap-2">
-        <Button type="button" variant="outline" @click="emit('clear-filters')">
-          <RotateCcw class="h-4 w-4" />
-          Limpiar
-        </Button>
         <Button type="button" variant="primary" @click="emit('apply-filters')">
           <Search class="h-4 w-4" />
           Buscar

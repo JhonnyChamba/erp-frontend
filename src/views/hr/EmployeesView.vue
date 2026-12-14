@@ -45,16 +45,6 @@
             <Calendar class="h-4 w-4" />
             <span>{{ filterOnlySpa ? 'Solo Spa / Citas' : 'Filtrar Spa / Citas' }}</span>
           </Button>
-
-          <Button
-            v-if="search || filterCategory || filterOnlySpa"
-            variant="outline"
-            size="md"
-            @click="search = ''; filterCategory = null; filterOnlySpa = false"
-          >
-            <X class="h-4 w-4" />
-            <span>Limpiar</span>
-          </Button>
         </div>
 
         <div class="flex flex-1 flex-col justify-between px-5 pb-5 sm:px-6">
@@ -177,7 +167,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Calendar, Eye, Pencil, Search, Trash2, UserPlus, X } from 'lucide-vue-next'
+import { Calendar, Eye, Pencil, Search, Trash2, UserPlus } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth.store'
 import {
   createEmployee,
