@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
+  Building2,
   Eye,
   Pencil,
   Plus,
@@ -44,6 +45,7 @@ import SettingsUserForm from './SettingsUserForm.vue'
 import { getThemeColorHex, getThemeName, type SettingsTab } from './settings.types'
 
 const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 
 const activeTab = ref<SettingsTab>('companies')
@@ -429,10 +431,20 @@ async function confirmDeleteBranch() {
 }
 
 function companyMenuItems(comp: CompanyItem): UiActionMenuItem[] {
-  return [
+  const items: UiActionMenuItem[] = [
     { label: 'Ver Detalle', icon: Eye, onClick: () => openViewCompany(comp) },
     { label: 'Editar Empresa', icon: Pencil, onClick: () => openEditCompany(comp) },
   ]
+  if (availableTabs.value.some((t) => t.id === 'branches')) {
+    items.push({
+      label: 'Sucursales',
+      icon: Building2,
+      onClick: () => {
+        void router.push({ path: route.path, query: { ...route.query, tab: 'branches' } })
+      },
+    })
+  }
+  return items
 }
 
 function userMenuItems(user: UserItem): UiActionMenuItem[] {
