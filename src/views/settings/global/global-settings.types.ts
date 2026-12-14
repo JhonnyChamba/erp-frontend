@@ -39,11 +39,6 @@ export const PLATFORM_TABS: GlobalSidebarItem[] = [
     subtitle: 'Administración y parametrización de empresas del sistema ERP.',
   },
   {
-    id: 'branches',
-    label: 'Sucursales',
-    subtitle: 'Sucursales, puntos físicos y matrices de las empresas registradas.',
-  },
-  {
     id: 'users',
     label: 'Usuarios Globales',
     subtitle: 'Usuarios, accesos, asignación multi-empresa y contraseñas.',
