@@ -1,6 +1,7 @@
 import { api } from './axios'
 
 export type TaxCalculationMethod = 'PERCENTAGE' | 'SPECIFIC_PER_UNIT'
+export type TaxBaseType = 'MONETARY' | 'UNITS'
 
 export interface TaxItem {
   id: number
@@ -11,12 +12,14 @@ export interface TaxItem {
   description: string
   percentage: number
   calculation_method: TaxCalculationMethod | string
+  base_type: TaxBaseType | string
   unit_amount: number
   applies_to_vat_base: boolean
   receives_prior_tax_base: boolean
   calculation_order: number
   status: 'ACTIVO' | 'INACTIVO'
   is_default: boolean
+  verified: boolean
   deleted?: boolean
   created_at?: string
   updated_at?: string
@@ -30,12 +33,14 @@ export interface CreateTaxPayload {
   description: string
   percentage?: number
   calculation_method?: TaxCalculationMethod
+  base_type?: TaxBaseType
   unit_amount?: number
   applies_to_vat_base?: boolean
   receives_prior_tax_base?: boolean
   calculation_order?: number
   status?: string
   is_default?: boolean
+  verified?: boolean
 }
 
 export interface UpdateTaxPayload {
@@ -46,12 +51,14 @@ export interface UpdateTaxPayload {
   description?: string
   percentage?: number
   calculation_method?: TaxCalculationMethod
+  base_type?: TaxBaseType
   unit_amount?: number
   applies_to_vat_base?: boolean
   receives_prior_tax_base?: boolean
   calculation_order?: number
   status?: string
   is_default?: boolean
+  verified?: boolean
 }
 
 export const getTaxes = async (params?: { active?: boolean }): Promise<TaxItem[]> => {
@@ -85,10 +92,10 @@ export const deleteTax = async (id: number): Promise<{ success: boolean; message
 }
 
 export function resolveDefaultVatTax(taxes: readonly TaxItem[]): TaxItem | undefined {
-  const active = taxes.filter((t) => t.status === 'ACTIVO')
+  const activeVat = taxes.filter((t) => t.status === 'ACTIVO' && String(t.sri_tax_code) === '2')
   return (
-    active.find((t) => t.is_default) ||
-    active.find((t) => t.receives_prior_tax_base) ||
-    active[0]
+    activeVat.find((t) => t.is_default) ||
+    activeVat.find((t) => t.receives_prior_tax_base) ||
+    activeVat[0]
   )
 }

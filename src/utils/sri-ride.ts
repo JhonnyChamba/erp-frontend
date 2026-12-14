@@ -223,6 +223,11 @@ export function generateRideA4Html(inv: any, companyData: any): string {
   const isInvoice = resolveDocumentType(inv) === '01'
   const docTitle = isInvoice ? 'FACTURA' : 'NOTA DE CRÉDITO'
   const printLogoUrl = inv?.logo_url || inv?.branch_logo_url || company.branch_logo_url || company.logo_url || null
+  const formatRideBase = (t: any, withDollar = false) => {
+    const isUnits = String(t?.base_type || 'MONETARY').toUpperCase() === 'UNITS'
+    if (isUnits) return `${formatNum(t.tax_base)} unid.`
+    return withDollar ? `$${formatNum(t.tax_base)}` : formatNum(t.tax_base)
+  }
   const invoiceTaxes: any[] = Array.isArray(inv?.taxes) ? inv.taxes : []
   const taxes = isInvoice ? null : taxBreakdown(inv)
   const subtotalTaxedRows = isInvoice
@@ -230,7 +235,7 @@ export function generateRideA4Html(inv: any, companyData: any): string {
         .map(
           (t) => `<tr>
           <td>SUBTOTAL ${esc(t.description)}</td>
-          <td>${formatNum(t.tax_base)}</td>
+          <td>${formatRideBase(t)}</td>
         </tr>`,
         )
         .join('')
@@ -472,13 +477,18 @@ export function generateRideTicketHtml(inv: any, companyData: any, cashInfo?: { 
   const isInvoice = resolveDocumentType(inv) === '01'
   const docTitle = isInvoice ? 'FACTURA ELECTRÓNICA' : 'NOTA DE CRÉDITO ELECTRÓNICA'
   const printLogoUrl = inv?.logo_url || inv?.branch_logo_url || company.branch_logo_url || company.logo_url || null
+  const formatRideBase = (t: any, withDollar = false) => {
+    const isUnits = String(t?.base_type || 'MONETARY').toUpperCase() === 'UNITS'
+    if (isUnits) return `${formatNum(t.tax_base)} unid.`
+    return withDollar ? `$${formatNum(t.tax_base)}` : formatNum(t.tax_base)
+  }
   const invoiceTaxes: any[] = Array.isArray(inv?.taxes) ? inv.taxes : []
   const taxes = isInvoice ? null : taxBreakdown(inv)
   const subtotalTaxedRows = isInvoice
     ? invoiceTaxes
         .map(
           (t) =>
-            `<div class="row-flex"><span>Subtotal ${esc(t.description)}:</span> <span>$${formatNum(t.tax_base)}</span></div>`,
+            `<div class="row-flex"><span>Subtotal ${esc(t.description)}:</span> <span>${formatRideBase(t, true)}</span></div>`,
         )
         .join('')
     : taxes!.known

@@ -5,6 +5,7 @@ import {
   calculateLineTotals,
   roundMoney,
 } from '../tax-calculation'
+import { generateRideA4Html, generateRideTicketHtml } from '@/utils/sri-ride'
 import type { TaxItem } from '@/services/taxes.service'
 
 describe('tax-calculation', () => {
@@ -54,12 +55,14 @@ describe('tax-calculation', () => {
       description: 'IVA 15%',
       percentage: 15,
       calculation_method: 'PERCENTAGE',
+      base_type: 'MONETARY',
       unit_amount: 0,
       applies_to_vat_base: false,
       receives_prior_tax_base: true,
       calculation_order: 20,
       status: 'ACTIVO',
       is_default: true,
+      verified: true,
     }
     const ice10: TaxItem = {
       id: 2,
@@ -70,12 +73,14 @@ describe('tax-calculation', () => {
       description: 'ICE Bebidas Azucaradas',
       percentage: 10,
       calculation_method: 'PERCENTAGE',
+      base_type: 'MONETARY',
       unit_amount: 0,
       applies_to_vat_base: true,
       receives_prior_tax_base: false,
       calculation_order: 10,
       status: 'ACTIVO',
       is_default: false,
+      verified: false,
     }
     const irbpnr: TaxItem = {
       id: 3,
@@ -86,12 +91,14 @@ describe('tax-calculation', () => {
       description: 'IRBPNR',
       percentage: 0,
       calculation_method: 'SPECIFIC_PER_UNIT',
+      base_type: 'UNITS',
       unit_amount: 0.02,
       applies_to_vat_base: false,
       receives_prior_tax_base: false,
       calculation_order: 30,
       status: 'ACTIVO',
       is_default: false,
+      verified: true,
     }
     const invented7: TaxItem = {
       id: 99,
@@ -102,12 +109,14 @@ describe('tax-calculation', () => {
       description: 'IVA 7%',
       percentage: 7,
       calculation_method: 'PERCENTAGE',
+      base_type: 'MONETARY',
       unit_amount: 0,
       applies_to_vat_base: false,
       receives_prior_tax_base: true,
       calculation_order: 20,
       status: 'ACTIVO',
       is_default: false,
+      verified: true,
     }
 
     // Línea 1: 1 x 100 + ICE 10% (10) + IVA 15% (16.50) + IRBPNR (tax_units=5 -> 0.10) = 126.60
@@ -126,5 +135,112 @@ describe('tax-calculation', () => {
       'IRBPNR',
       'IVA 7%',
     ])
+  })
+
+  it('handles ICE específico with tax_units for both base_type MONETARY and UNITS, and formats RIDE accordingly', () => {
+    const iva15: TaxItem = {
+      id: 1,
+      code: 'IVA-15',
+      type: 'IVA',
+      sri_tax_code: '2',
+      sri_percentage_code: '4',
+      description: 'IVA 15%',
+      percentage: 15,
+      calculation_method: 'PERCENTAGE',
+      base_type: 'MONETARY',
+      unit_amount: 0,
+      applies_to_vat_base: false,
+      receives_prior_tax_base: true,
+      calculation_order: 20,
+      status: 'ACTIVO',
+      is_default: true,
+      verified: true,
+    }
+    const iceSpecificMonetary: TaxItem = {
+      id: 10,
+      code: 'ICE-3680',
+      type: 'ICE',
+      sri_tax_code: '3',
+      sri_percentage_code: '3680',
+      description: 'ICE Fundas Plásticas',
+      percentage: 0,
+      calculation_method: 'SPECIFIC_PER_UNIT',
+      base_type: 'MONETARY',
+      unit_amount: 0.1,
+      applies_to_vat_base: true,
+      receives_prior_tax_base: false,
+      calculation_order: 10,
+      status: 'ACTIVO',
+      is_default: false,
+      verified: false,
+    }
+    const iceSpecificUnits: TaxItem = { ...iceSpecificMonetary, base_type: 'UNITS' }
+
+    const resMonetary = calculateDynamicInvoiceTotals([
+      { quantity: 2, unit_price: 25, tax_units: 24, applied_taxes: [iceSpecificMonetary, iva15] },
+    ])
+    const resUnits = calculateDynamicInvoiceTotals([
+      { quantity: 2, unit_price: 25, tax_units: 24, applied_taxes: [iceSpecificUnits, iva15] },
+    ])
+
+    // Monetary base_type: tax_base = 50.00 (monetary subtotal), tax_units = 24, tax_value = 2.40
+    expect(resMonetary.lines[0]!.taxes[0]!.tax_base).toBe(50)
+    expect(resMonetary.lines[0]!.taxes[0]!.tax_units).toBe(24)
+    expect(resMonetary.lines[0]!.taxes[0]!.tax_value).toBe(2.4)
+
+    // Units base_type: tax_base = 24.00 (units), tax_units = 24, tax_value = 2.40
+    expect(resUnits.lines[0]!.taxes[0]!.tax_base).toBe(24)
+    expect(resUnits.lines[0]!.taxes[0]!.tax_units).toBe(24)
+    expect(resUnits.lines[0]!.taxes[0]!.tax_value).toBe(2.4)
+
+    const company = { business_name: 'EMPRESA PRUEBA', ruc: '1790011223001' }
+    const a4Units = generateRideA4Html(
+      {
+        document_type: '01',
+        full_number: '001-001-000000001',
+        issue_date: '2026-12-14',
+        subtotal: resUnits.subtotal,
+        discount: 0,
+        tax_total: resUnits.tax_total,
+        total: resUnits.total,
+        taxes: resUnits.header_taxes,
+        details: [],
+      },
+      company,
+    )
+    const ticketUnits = generateRideTicketHtml(
+      {
+        document_type: '01',
+        full_number: '001-001-000000001',
+        issue_date: '2026-12-14',
+        subtotal: resUnits.subtotal,
+        discount: 0,
+        tax_total: resUnits.tax_total,
+        total: resUnits.total,
+        taxes: resUnits.header_taxes,
+        details: [],
+      },
+      company,
+    )
+
+    expect(a4Units).toContain('24.00 unid.')
+    expect(ticketUnits).toContain('24.00 unid.')
+
+    const a4Monetary = generateRideA4Html(
+      {
+        document_type: '01',
+        full_number: '001-001-000000002',
+        issue_date: '2026-12-14',
+        subtotal: resMonetary.subtotal,
+        discount: 0,
+        tax_total: resMonetary.tax_total,
+        total: resMonetary.total,
+        taxes: resMonetary.header_taxes,
+        details: [],
+      },
+      company,
+    )
+    expect(a4Monetary).not.toContain('24.00 unid.')
+    expect(a4Monetary).toContain('50.00')
   })
 })

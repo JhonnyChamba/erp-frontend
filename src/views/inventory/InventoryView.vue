@@ -14,7 +14,6 @@ import InventoryCatalogForms from './components/InventoryCatalogForms.vue'
 import InventoryMovementForms from './components/InventoryMovementForms.vue'
 import { getActiveCompanyId } from '@/lib/services/company-context'
 import { formatMoney } from '@/lib/services/formatters'
-import { DEFAULT_TAX_RATE } from '@/lib/services/tax-calculation'
 import { toastService } from '@/lib/services/toast'
 import {
   createInventoryAdjustment,
@@ -217,19 +216,23 @@ const searchPlaceholder = computed(() => {
   return 'Buscar por código ART, SKU, nombre o bodega...'
 })
 
-const taxSelectOptions = computed(() => {
-  if (taxesList.value.length === 0) {
-    return [
-      { value: 15, label: 'IVA 15% (Gravado)' },
-      { value: 0, label: 'IVA 0% (Tarifa Cero / Exento)' },
-      { value: 5, label: 'IVA 5% (Materiales Construcción)' },
-    ]
-  }
-  return taxesList.value.map((t) => ({
-    value: Number(t.percentage),
-    label: `${t.description} (${Number(t.percentage)}%)`,
-  }))
-})
+const taxSelectOptions = computed(() =>
+  taxesList.value
+    .filter((t) => String(t.sri_tax_code) === '2')
+    .map((t) => ({
+      value: t.id,
+      label: t.verified === false ? `${t.description} (Sin verificar)` : t.description,
+    })),
+)
+
+const extraTaxOptions = computed(() =>
+  taxesList.value
+    .filter((t) => String(t.sri_tax_code) !== '2')
+    .map((t) => ({
+      value: t.id,
+      label: t.verified === false ? `${t.description} (Sin verificar)` : t.description,
+    })),
+)
 
 const activeCategories = computed(() => categoriesList.value.filter((c) => c.status))
 const productCategories = computed(() =>
@@ -429,7 +432,8 @@ const itemForm = ref<InventoryItemForm>({
   unit: 'UND',
   costPrice: 0,
   salePrice: 0,
-  taxRate: DEFAULT_TAX_RATE,
+  vat_tax_id: null,
+  extra_tax_ids: [],
   stockCurrent: 0,
   stockMin: 5,
   location: '',
@@ -456,7 +460,8 @@ const openCreateItem = () => {
     unit: 'UND',
     costPrice: 0,
     salePrice: 0,
-    taxRate: Number(resolveDefaultVatTax(taxesList.value)?.percentage ?? DEFAULT_TAX_RATE),
+    vat_tax_id: resolveDefaultVatTax(taxesList.value)?.id ?? null,
+    extra_tax_ids: [],
     stockCurrent: 0,
     stockMin: 0,
     location: '',
@@ -484,7 +489,10 @@ const openEditItem = (item: InventoryArticle) => {
     unit: item.unit || 'UND',
     costPrice: Number(item.costPrice || 0),
     salePrice: Number(item.salePrice || 0),
-    taxRate: Number(item.taxRate ?? DEFAULT_TAX_RATE),
+    vat_tax_id: item.vat_tax_id ?? item.vatTaxId ?? null,
+    extra_tax_ids: Array.isArray(item.extra_tax_ids ?? item.extraTaxIds)
+      ? [...(item.extra_tax_ids ?? item.extraTaxIds ?? [])]
+      : [],
     stockCurrent: Number(item.stockCurrent || 0),
     stockMin: Number(item.stockMin || 0),
     location: '',
@@ -503,6 +511,10 @@ const saveItemForm = async () => {
   if (isReadOnly.value) return
   if (!itemForm.value.categoryId) {
     showFeedback('Debe seleccionar obligatoriamente una categoría para el producto', 'error')
+    return
+  }
+  if (!itemForm.value.vat_tax_id) {
+    showFeedback('Debe seleccionar un impuesto IVA para el producto', 'error')
     return
   }
   const matchedCat = categoriesList.value.find((c) => c.id === itemForm.value.categoryId)
@@ -525,8 +537,8 @@ const saveItemForm = async () => {
       cost_price: Number(itemForm.value.costPrice || 0),
       salePrice: Number(itemForm.value.salePrice || 0),
       sale_price: Number(itemForm.value.salePrice || 0),
-      taxRate: Number(itemForm.value.taxRate ?? DEFAULT_TAX_RATE),
-      tax_rate: Number(itemForm.value.taxRate ?? DEFAULT_TAX_RATE),
+      vat_tax_id: itemForm.value.vat_tax_id,
+      extra_tax_ids: itemForm.value.extra_tax_ids,
       stockMin: Number(itemForm.value.stockMin || 0),
       stock_min: Number(itemForm.value.stockMin || 0),
       description: itemForm.value.description?.trim() || '',
@@ -570,7 +582,8 @@ const serviceForm = ref<InventoryServiceForm>({
   unit: 'SERV',
   costPrice: 0,
   salePrice: 0,
-  taxRate: DEFAULT_TAX_RATE,
+  vat_tax_id: null,
+  extra_tax_ids: [],
   estimatedDuration: 'Según alcance',
   description: '',
   status: true,
@@ -593,7 +606,8 @@ const openCreateService = () => {
     unit: 'SERV',
     costPrice: 0,
     salePrice: 0,
-    taxRate: Number(resolveDefaultVatTax(taxesList.value)?.percentage ?? DEFAULT_TAX_RATE),
+    vat_tax_id: resolveDefaultVatTax(taxesList.value)?.id ?? null,
+    extra_tax_ids: [],
     estimatedDuration: 'Según alcance',
     description: '',
     status: true,
@@ -618,7 +632,10 @@ const openEditService = (srv: InventoryServiceItem) => {
     unit: srv.unit || 'SERV',
     costPrice: Number(srv.costPrice || 0),
     salePrice: Number(srv.salePrice || 0),
-    taxRate: Number(srv.taxRate ?? DEFAULT_TAX_RATE),
+    vat_tax_id: srv.vat_tax_id ?? srv.vatTaxId ?? null,
+    extra_tax_ids: Array.isArray(srv.extra_tax_ids ?? srv.extraTaxIds)
+      ? [...(srv.extra_tax_ids ?? srv.extraTaxIds ?? [])]
+      : [],
     estimatedDuration: srv.estimatedDuration || '',
     description: srv.description || '',
     status: Boolean(srv.status),
@@ -635,6 +652,10 @@ const saveServiceForm = async () => {
   if (isReadOnly.value) return
   if (!serviceForm.value.categoryId) {
     showFeedback('Debe seleccionar obligatoriamente una categoría para el servicio', 'error')
+    return
+  }
+  if (!serviceForm.value.vat_tax_id) {
+    showFeedback('Debe seleccionar un impuesto IVA para el servicio', 'error')
     return
   }
   const matched = categoriesList.value.find((c) => c.id === serviceForm.value.categoryId)
@@ -687,7 +708,8 @@ const subcontractForm = ref<InventorySubcontractForm>({
   unitCost: 0,
   suggestedPrice: 0,
   includesMaterials: false,
-  taxRate: DEFAULT_TAX_RATE,
+  vat_tax_id: null,
+  extra_tax_ids: [],
   description: '',
   status: true,
 })
@@ -712,7 +734,8 @@ const openCreateSubcontract = () => {
     unitCost: 0,
     suggestedPrice: 0,
     includesMaterials: false,
-    taxRate: Number(resolveDefaultVatTax(taxesList.value)?.percentage ?? DEFAULT_TAX_RATE),
+    vat_tax_id: resolveDefaultVatTax(taxesList.value)?.id ?? null,
+    extra_tax_ids: [],
     description: '',
     status: true,
   }
@@ -736,7 +759,10 @@ const openEditSubcontract = (sub: InventorySubcontractItem) => {
     unitCost: Number(sub.unitCost || 0),
     suggestedPrice: Number(sub.suggestedPrice || 0),
     includesMaterials: Boolean(sub.includesMaterials),
-    taxRate: Number(sub.taxRate ?? DEFAULT_TAX_RATE),
+    vat_tax_id: sub.vat_tax_id ?? sub.vatTaxId ?? null,
+    extra_tax_ids: Array.isArray(sub.extra_tax_ids ?? sub.extraTaxIds)
+      ? [...(sub.extra_tax_ids ?? sub.extraTaxIds ?? [])]
+      : [],
     description: sub.description || '',
     status: Boolean(sub.status),
   }
@@ -750,6 +776,10 @@ const openViewSubcontract = (sub: InventorySubcontractItem) => {
 
 const saveSubcontractForm = async () => {
   if (isReadOnly.value) return
+  if (!subcontractForm.value.vat_tax_id) {
+    showFeedback('Debe seleccionar un impuesto IVA para el rubro', 'error')
+    return
+  }
   saving.value = true
   const companyId = getActiveCompanyId()
   try {
@@ -1427,6 +1457,7 @@ onUnmounted(() => {
       :service-category-options="serviceCategoryOptions"
       :labor-category-options="laborCategoryOptions"
       :tax-select-options="taxSelectOptions"
+      :extra-tax-options="extraTaxOptions"
       @close-item="showItemModal = false"
       @save-item="saveItemForm"
       @item-category-change="onCategorySelect"

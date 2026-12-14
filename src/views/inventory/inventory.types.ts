@@ -28,7 +28,8 @@ export interface InventoryItemForm {
   unit: string
   costPrice: number
   salePrice: number
-  taxRate: number
+  vat_tax_id: number | null
+  extra_tax_ids: number[]
   stockCurrent: number
   stockMin: number
   location: string
@@ -44,7 +45,8 @@ export interface InventoryServiceForm {
   unit: string
   costPrice: number
   salePrice: number
-  taxRate: number
+  vat_tax_id: number | null
+  extra_tax_ids: number[]
   estimatedDuration: string
   description: string
   status: boolean
@@ -61,7 +63,8 @@ export interface InventorySubcontractForm {
   unitCost: number
   suggestedPrice: number
   includesMaterials: boolean
-  taxRate: number
+  vat_tax_id: number | null
+  extra_tax_ids: number[]
   description: string
   status: boolean
 }

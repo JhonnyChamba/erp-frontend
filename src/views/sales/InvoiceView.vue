@@ -99,16 +99,38 @@ const docTypes = ref<DocumentTypeItem[]>([])
 const taxCatalog = ref<TaxItem[]>([])
 
 const defaultVatTax = computed(() => resolveDefaultVatTax(taxCatalog.value))
-const vatTaxes = computed(() =>
-  taxCatalog.value.filter((t) => t.status === 'ACTIVO' && (t.receives_prior_tax_base || t.type === 'IVA')),
+const activeTaxIdSet = computed(
+  () => new Set(taxCatalog.value.filter((t) => t.status === 'ACTIVO').map((t) => t.id)),
 )
-const findVatIdByRate = (rate?: number | null): number | null => {
-  if (rate === undefined || rate === null) return defaultVatTax.value?.id ?? null
-  const num = Number(rate)
-  const match = vatTaxes.value.find(
-    (t) => Number(t.percentage) === num && (num !== 0 || t.sri_percentage_code === '0'),
-  )
-  return match?.id ?? defaultVatTax.value?.id ?? null
+const applyCatalogTaxes = (
+  row: InvoiceDetailRowForm,
+  source: {
+    vat_tax_id?: number | null
+    vatTaxId?: number | null
+    extra_tax_ids?: number[]
+    extraTaxIds?: number[]
+  },
+  label: string,
+) => {
+  const vatId = source.vat_tax_id ?? source.vatTaxId ?? null
+  if (vatId && activeTaxIdSet.value.has(vatId)) {
+    row.vat_tax_id = vatId
+  } else {
+    row.vat_tax_id = null
+    toastService.warning(
+      `El impuesto IVA de "${label}" no está configurado o está inactivo. Selecciona un IVA manualmente.`,
+    )
+  }
+  const rawExtras = Array.isArray(source.extra_tax_ids ?? source.extraTaxIds)
+    ? (source.extra_tax_ids ?? source.extraTaxIds ?? [])
+    : []
+  const validExtras = rawExtras.filter((id) => activeTaxIdSet.value.has(id))
+  if (validExtras.length < rawExtras.length) {
+    toastService.warning(
+      `Uno o más impuestos adicionales de "${label}" están inactivos y fueron omitidos.`,
+    )
+  }
+  row.extra_tax_ids = validExtras
 }
 
 const searchInvoice = ref('')
@@ -266,7 +288,7 @@ const onSelectArticle = (row: InvoiceDetailRowForm, idVal: string | number) => {
   row.code = item.code
   row.description = item.name
   row.unit_price = Number(item.salePrice || 0)
-  row.vat_tax_id = findVatIdByRate(item.taxRate)
+  applyCatalogTaxes(row, item, item.name)
 }
 
 const onSelectService = (row: InvoiceDetailRowForm, idVal: string | number) => {
@@ -281,7 +303,7 @@ const onSelectService = (row: InvoiceDetailRowForm, idVal: string | number) => {
   row.code = srv.code
   row.description = srv.name
   row.unit_price = Number(srv.salePrice || 0)
-  row.vat_tax_id = findVatIdByRate(srv.taxRate)
+  applyCatalogTaxes(row, srv, srv.name)
 }
 
 const onSelectSubcontract = (row: InvoiceDetailRowForm, idVal: string | number) => {
@@ -296,7 +318,7 @@ const onSelectSubcontract = (row: InvoiceDetailRowForm, idVal: string | number) 
   row.code = sub.code
   row.description = sub.name
   row.unit_price = Number(sub.suggestedPrice || 0)
-  row.vat_tax_id = findVatIdByRate(sub.taxRate)
+  applyCatalogTaxes(row, sub, sub.name)
 }
 
 const addDetailRow = (tab: InvoiceDetailTab) => {
@@ -377,7 +399,7 @@ const openDetailModal = (inv: InvoiceItem) => {
       const vatEntry = lineTaxes.find((t) => t.sri_tax_code === '2' || t.type === 'IVA')
       const extraEntries = lineTaxes.filter((t) => t !== vatEntry)
       const matchedVat = vatEntry
-        ? vatTaxes.value.find(
+        ? taxCatalog.value.find(
             (vt) =>
               (vatEntry.tax_id && vt.id === vatEntry.tax_id) ||
               (vt.sri_tax_code === vatEntry.sri_tax_code &&
@@ -464,6 +486,10 @@ const submitInvoice = async () => {
     }
     if (Number(d.quantity) <= 0) {
       toastService.error(`La cantidad de "${d.description}" debe ser mayor a 0.`)
+      return
+    }
+    if (!d.vat_tax_id) {
+      toastService.error(`Selecciona un impuesto IVA para "${d.description}".`)
       return
     }
   }

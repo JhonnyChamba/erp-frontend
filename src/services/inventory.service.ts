@@ -12,7 +12,11 @@ export interface InventoryArticle {
   unit: string
   costPrice: number
   salePrice: number
-  taxRate: number
+  taxRate?: number
+  vat_tax_id?: number | null
+  vatTaxId?: number | null
+  extra_tax_ids?: number[]
+  extraTaxIds?: number[]
   stockCurrent: number
   stockMin: number
   warehouseId?: number | null
@@ -63,7 +67,11 @@ export interface InventoryServiceItem {
   unit: string
   costPrice: number
   salePrice: number
-  taxRate: number
+  taxRate?: number
+  vat_tax_id?: number | null
+  vatTaxId?: number | null
+  extra_tax_ids?: number[]
+  extraTaxIds?: number[]
   estimatedDuration: string
   description: string
   status: boolean
@@ -81,7 +89,11 @@ export interface InventorySubcontractItem {
   unitCost: number
   suggestedPrice: number
   includesMaterials: boolean
-  taxRate: number
+  taxRate?: number
+  vat_tax_id?: number | null
+  vatTaxId?: number | null
+  extra_tax_ids?: number[]
+  extraTaxIds?: number[]
   description: string
   status: boolean
 }

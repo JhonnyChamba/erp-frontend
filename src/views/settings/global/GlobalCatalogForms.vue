@@ -87,17 +87,24 @@ const formTax = ref({
   description: '',
   percentage: 15,
   calculation_method: 'PERCENTAGE' as 'PERCENTAGE' | 'SPECIFIC_PER_UNIT',
+  base_type: 'MONETARY' as 'MONETARY' | 'UNITS',
   unit_amount: 0,
   applies_to_vat_base: false,
   receives_prior_tax_base: true,
   calculation_order: 20,
   status: 'ACTIVO',
   is_default: false,
+  verified: true,
 })
 
 const taxCalculationMethodOptions = [
   { value: 'PERCENTAGE', label: 'Porcentaje sobre base (%)' },
   { value: 'SPECIFIC_PER_UNIT', label: 'Específico por unidad ($/u)' },
+]
+
+const taxBaseTypeOptions = [
+  { value: 'MONETARY', label: 'Monetaria ($)' },
+  { value: 'UNITS', label: 'Unidades (unid.)' },
 ]
 
 // Document type form
@@ -270,12 +277,14 @@ watch(
             props.taxItem.calculation_method === 'SPECIFIC_PER_UNIT'
               ? 'SPECIFIC_PER_UNIT'
               : 'PERCENTAGE',
+          base_type: props.taxItem.base_type === 'UNITS' ? 'UNITS' : 'MONETARY',
           unit_amount: Number(props.taxItem.unit_amount ?? 0),
           applies_to_vat_base: Boolean(props.taxItem.applies_to_vat_base),
           receives_prior_tax_base: Boolean(props.taxItem.receives_prior_tax_base),
           calculation_order: Number(props.taxItem.calculation_order ?? 20),
           status: props.taxItem.status,
           is_default: Boolean(props.taxItem.is_default),
+          verified: props.taxItem.verified !== false,
         }
       } else {
         formTax.value = {
@@ -286,12 +295,14 @@ watch(
           description: '',
           percentage: 0,
           calculation_method: 'PERCENTAGE',
+          base_type: 'MONETARY',
           unit_amount: 0,
           applies_to_vat_base: false,
           receives_prior_tax_base: true,
           calculation_order: 20,
           status: 'ACTIVO',
           is_default: false,
+          verified: true,
         }
       }
     } else if (props.kind === 'document-type') {
@@ -384,12 +395,14 @@ async function handleSubmit() {
         description: formTax.value.description.trim(),
         percentage: Number(formTax.value.percentage || 0),
         calculation_method: formTax.value.calculation_method,
+        base_type: formTax.value.base_type,
         unit_amount: Number(formTax.value.unit_amount || 0),
         applies_to_vat_base: Boolean(formTax.value.applies_to_vat_base),
         receives_prior_tax_base: Boolean(formTax.value.receives_prior_tax_base),
         calculation_order: Number(formTax.value.calculation_order || 20),
         status: formTax.value.status,
         is_default: Boolean(formTax.value.is_default),
+        verified: Boolean(formTax.value.verified),
       }
       if (props.isEditing && props.taxItem?.id) {
         await updateTax(props.taxItem.id, taxPayload)
@@ -560,9 +573,12 @@ async function handleSubmit() {
             <FormField label="Descripción (se muestra en RIDE)" required>
               <Input v-model="formTax.description" placeholder="Ej. IVA 15%" required />
             </FormField>
-            <div class="grid grid-cols-1 gap-4" :class="isEditing ? 'md:grid-cols-4' : 'md:grid-cols-3'">
+            <div class="grid grid-cols-1 gap-4" :class="isEditing ? 'md:grid-cols-5' : 'md:grid-cols-4'">
               <FormField label="Método de Cálculo" required>
                 <Select v-model="formTax.calculation_method" :options="taxCalculationMethodOptions" />
+              </FormField>
+              <FormField label="Tipo de Base (XML/RIDE)" required>
+                <Select v-model="formTax.base_type" :options="taxBaseTypeOptions" />
               </FormField>
               <FormField v-if="formTax.calculation_method === 'PERCENTAGE'" label="Tarifa (%)" required>
                 <Input v-model.number="formTax.percentage" type="number" step="0.0001" min="0" required />
@@ -601,6 +617,14 @@ async function handleSubmit() {
                   class="h-4 w-4 rounded border-border-subtle text-primary"
                 />
                 <span>Impuesto por defecto</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2.5 text-sm text-text-primary">
+                <input
+                  v-model="formTax.verified"
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-border-subtle text-primary"
+                />
+                <span>Verificado contra ficha SRI</span>
               </label>
             </div>
           </template>

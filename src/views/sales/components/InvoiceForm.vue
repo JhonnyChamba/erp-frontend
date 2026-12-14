@@ -90,10 +90,10 @@ const addRowButtonLabel = computed(() => {
 
 const activeTaxes = computed(() => props.taxCatalog.filter((t) => t.status === 'ACTIVO'))
 const vatTaxOptions = computed(() =>
-  activeTaxes.value.filter((t) => t.receives_prior_tax_base || t.type === 'IVA'),
+  activeTaxes.value.filter((t) => String(t.sri_tax_code) === '2'),
 )
 const extraTaxOptions = computed(() =>
-  activeTaxes.value.filter((t) => !t.receives_prior_tax_base && t.type !== 'IVA'),
+  activeTaxes.value.filter((t) => String(t.sri_tax_code) !== '2'),
 )
 const taxById = computed(() => new Map(props.taxCatalog.map((t) => [t.id, t])))
 
@@ -503,8 +503,9 @@ const branchEmissionPoints = computed(() => {
                       required
                       @update:model-value="row.vat_tax_id = $event ? Number($event) : null"
                     >
+                      <option value="" disabled>Seleccione IVA...</option>
                       <option v-for="vt in vatTaxOptions" :key="vt.id" :value="vt.id">
-                        {{ vt.description }}
+                        {{ vt.verified === false ? `${vt.description} (Sin verificar)` : vt.description }}
                       </option>
                     </Select>
                     <div v-if="extraTaxOptions.length > 0" class="flex flex-wrap gap-1">
@@ -521,7 +522,7 @@ const branchEmissionPoints = computed(() => {
                         :disabled="isReadOnly"
                         @click="toggleExtraTax(row, et.id)"
                       >
-                        {{ et.description }}
+                        {{ et.verified === false ? `${et.description} (Sin verificar)` : et.description }}
                       </button>
                     </div>
                     <Input

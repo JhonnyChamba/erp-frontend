@@ -52,6 +52,8 @@ export interface DynamicDetailTaxResult {
   tax_rate: number
   tax_base: number
   tax_value: number
+  base_type: 'MONETARY' | 'UNITS'
+  tax_units: number | null
 }
 
 export interface DynamicLineCalculationResult {
@@ -70,6 +72,7 @@ export interface DynamicHeaderTaxResult {
   tax_rate: number
   tax_base: number
   tax_value: number
+  base_type: 'MONETARY' | 'UNITS'
 }
 
 export interface DynamicInvoiceCalculationResult {
@@ -111,17 +114,21 @@ export function calculateDynamicInvoiceLine(
 
   for (const rule of sortedRules) {
     const isSpecific = String(rule.calculation_method || '').toUpperCase() === 'SPECIFIC_PER_UNIT'
+    const baseType: 'MONETARY' | 'UNITS' =
+      String(rule.base_type || '').toUpperCase() === 'UNITS' ? 'UNITS' : 'MONETARY'
     let baseRaw = 0
     let taxRate = 0
     let taxValue = 0
+    let taxUnits: number | null = null
 
     if (isSpecific) {
       const hasUnits =
         line.tax_units !== undefined && line.tax_units !== null && String(line.tax_units) !== ''
-      const units = hasUnits ? Number(line.tax_units) : qty
-      baseRaw = Math.max(0, units)
+      const units = Math.max(0, hasUnits ? Number(line.tax_units) : qty)
+      baseRaw = baseType === 'UNITS' ? units : rawSubtotal
       taxRate = Number(rule.unit_amount || 0)
-      taxValue = roundMoney(baseRaw * taxRate)
+      taxValue = roundMoney(units * taxRate)
+      taxUnits = roundMoney(units)
     } else {
       baseRaw = rule.receives_prior_tax_base ? rawSubtotal + extraVatBase : rawSubtotal
       taxRate = Number(rule.percentage || 0)
@@ -142,6 +149,8 @@ export function calculateDynamicInvoiceLine(
       tax_rate: taxRate,
       tax_base: roundMoney(baseRaw),
       tax_value: taxValue,
+      base_type: baseType,
+      tax_units: taxUnits,
     })
   }
 
@@ -172,7 +181,7 @@ export function calculateDynamicInvoiceTotals(
     taxSum += calc.tax_total
 
     for (const t of calc.taxes) {
-      const key = `${t.type}|${t.sri_tax_code}|${t.tax_code}|${Number(t.tax_rate).toFixed(4)}`
+      const key = `${t.type}|${t.sri_tax_code}|${t.tax_code}|${Number(t.tax_rate).toFixed(4)}|${t.base_type}`
       const cur = headerMap.get(key) || {
         type: t.type,
         description: t.description,
@@ -181,6 +190,7 @@ export function calculateDynamicInvoiceTotals(
         tax_rate: t.tax_rate,
         tax_base: 0,
         tax_value: 0,
+        base_type: t.base_type,
       }
       cur.tax_base = roundMoney(cur.tax_base + t.tax_base)
       cur.tax_value = roundMoney(cur.tax_value + t.tax_value)

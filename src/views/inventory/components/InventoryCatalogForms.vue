@@ -40,6 +40,7 @@ defineProps<{
   serviceCategoryOptions: SelectOptionItem[]
   laborCategoryOptions: SelectOptionItem[]
   taxSelectOptions: TaxOption[]
+  extraTaxOptions: TaxOption[]
 }>()
 
 const emit = defineEmits<{
@@ -144,12 +145,38 @@ const emit = defineEmits<{
             />
           </FormField>
 
-          <FormField label="Tarifa IVA / Impuesto" required>
-            <Select v-model.number="itemForm.taxRate" required>
+          <FormField label="Impuesto IVA" required>
+            <Select v-model.number="itemForm.vat_tax_id" required>
+              <option :value="null" disabled>
+                {{ taxSelectOptions.length ? 'Seleccione impuesto IVA...' : 'Sin impuestos IVA cargados' }}
+              </option>
               <option v-for="opt in taxSelectOptions" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
               </option>
             </Select>
+          </FormField>
+
+          <FormField
+            v-if="extraTaxOptions.length > 0"
+            label="Impuestos Adicionales (ICE / IRBPNR)"
+            class="md:col-span-2"
+          >
+            <div class="flex flex-wrap gap-3 pt-1">
+              <label
+                v-for="opt in extraTaxOptions"
+                :key="opt.value"
+                class="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]"
+              >
+                <input
+                  v-model="itemForm.extra_tax_ids"
+                  type="checkbox"
+                  :value="opt.value"
+                  :disabled="isReadOnly"
+                  class="h-4 w-4 rounded border-[var(--border-subtle)] text-[var(--primary)]"
+                />
+                <span>{{ opt.label }}</span>
+              </label>
+            </div>
           </FormField>
 
           <FormField label="Stock Mínimo (Alerta de Reorden)">
@@ -274,12 +301,38 @@ const emit = defineEmits<{
             />
           </FormField>
 
-          <FormField label="Tarifa IVA / Impuesto" required>
-            <Select v-model.number="serviceForm.taxRate" required>
+          <FormField label="Impuesto IVA" required>
+            <Select v-model.number="serviceForm.vat_tax_id" required>
+              <option :value="null" disabled>
+                {{ taxSelectOptions.length ? 'Seleccione impuesto IVA...' : 'Sin impuestos IVA cargados' }}
+              </option>
               <option v-for="opt in taxSelectOptions" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
               </option>
             </Select>
+          </FormField>
+
+          <FormField
+            v-if="extraTaxOptions.length > 0"
+            label="Impuestos Adicionales (ICE / IRBPNR)"
+            class="md:col-span-2"
+          >
+            <div class="flex flex-wrap gap-3 pt-1">
+              <label
+                v-for="opt in extraTaxOptions"
+                :key="opt.value"
+                class="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]"
+              >
+                <input
+                  v-model="serviceForm.extra_tax_ids"
+                  type="checkbox"
+                  :value="opt.value"
+                  :disabled="isReadOnly"
+                  class="h-4 w-4 rounded border-[var(--border-subtle)] text-[var(--primary)]"
+                />
+                <span>{{ opt.label }}</span>
+              </label>
+            </div>
           </FormField>
 
           <FormField label="Alcance y Descripción del Servicio" class="md:col-span-2">
@@ -374,12 +427,38 @@ const emit = defineEmits<{
             </Select>
           </FormField>
 
-          <FormField label="Tarifa IVA / Impuesto" required>
-            <Select v-model.number="subcontractForm.taxRate" required>
+          <FormField label="Impuesto IVA" required>
+            <Select v-model.number="subcontractForm.vat_tax_id" required>
+              <option :value="null" disabled>
+                {{ taxSelectOptions.length ? 'Seleccione impuesto IVA...' : 'Sin impuestos IVA cargados' }}
+              </option>
               <option v-for="opt in taxSelectOptions" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
               </option>
             </Select>
+          </FormField>
+
+          <FormField
+            v-if="extraTaxOptions.length > 0"
+            label="Impuestos Adicionales (ICE / IRBPNR)"
+            class="md:col-span-2"
+          >
+            <div class="flex flex-wrap gap-3 pt-1">
+              <label
+                v-for="opt in extraTaxOptions"
+                :key="opt.value"
+                class="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]"
+              >
+                <input
+                  v-model="subcontractForm.extra_tax_ids"
+                  type="checkbox"
+                  :value="opt.value"
+                  :disabled="isReadOnly"
+                  class="h-4 w-4 rounded border-[var(--border-subtle)] text-[var(--primary)]"
+                />
+                <span>{{ opt.label }}</span>
+              </label>
+            </div>
           </FormField>
 
           <FormField label="Costo Contratista ($)" required>

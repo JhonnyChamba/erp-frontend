@@ -1214,9 +1214,11 @@ const docTypeCols: DataTableColumn[] = [
               </span>
             </template>
             <template #cell-description="{ item: t }">
-              <div class="inline-flex items-center gap-2 text-text-primary">
+              <div class="inline-flex flex-wrap items-center gap-2 text-text-primary">
                 <span>{{ t.description }}</span>
                 <Badge v-if="t.is_default" variant="info">Por defecto</Badge>
+                <Badge v-if="t.base_type === 'UNITS'" variant="neutral">Base: Unidades</Badge>
+                <Badge v-if="t.verified === false" variant="warning">Sin verificar</Badge>
               </div>
             </template>
             <template #cell-status="{ item: t }">

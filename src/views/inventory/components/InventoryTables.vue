@@ -205,7 +205,7 @@ const kardexColumns: DataTableColumn[] = [
       <span class="font-mono text-xs font-semibold text-[var(--text-primary)]">{{ formatMoney(Number(item.salePrice || 0)) }}</span>
     </template>
     <template #cell-taxRate="{ item }">
-      <Badge variant="neutral">{{ Number(item.taxRate ?? 15) }}%</Badge>
+      <Badge variant="neutral">{{ item.taxRate != null ? `${Number(item.taxRate)}%` : '—' }}</Badge>
     </template>
     <template #cell-stockCurrent="{ item }">
       <Badge :variant="Number(item.stockCurrent || 0) <= Number(item.stockMin || 0) ? 'danger' : 'success'">
@@ -251,7 +251,7 @@ const kardexColumns: DataTableColumn[] = [
       <span class="font-mono text-xs font-semibold text-[var(--text-primary)]">{{ formatMoney(Number(srv.salePrice || 0)) }}</span>
     </template>
     <template #cell-taxRate="{ item: srv }">
-      <Badge variant="neutral">{{ Number(srv.taxRate ?? 15) }}%</Badge>
+      <Badge variant="neutral">{{ srv.taxRate != null ? `${Number(srv.taxRate)}%` : '—' }}</Badge>
     </template>
     <template #cell-status="{ item: srv }">
       <Switch :model-value="Boolean(srv.status)" @update:model-value="emit('toggle-service', srv)" />
@@ -300,7 +300,7 @@ const kardexColumns: DataTableColumn[] = [
       </Badge>
     </template>
     <template #cell-taxRate="{ item: sub }">
-      <Badge variant="neutral">{{ Number(sub.taxRate ?? 15) }}%</Badge>
+      <Badge variant="neutral">{{ sub.taxRate != null ? `${Number(sub.taxRate)}%` : '—' }}</Badge>
     </template>
     <template #cell-status="{ item: sub }">
       <Switch :model-value="Boolean(sub.status)" @update:model-value="emit('toggle-subcontract', sub)" />
