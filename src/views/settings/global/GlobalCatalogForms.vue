@@ -80,12 +80,25 @@ const loadingReorder = ref(false)
 
 // Tax form
 const formTax = ref({
+  type: 'IVA',
+  sri_tax_code: '2',
   code: '',
-  percentage: 15,
+  name: '',
   description: '',
+  percentage: 15,
+  calculation_method: 'PERCENTAGE' as 'PERCENTAGE' | 'SPECIFIC_PER_UNIT',
+  unit_amount: 0,
+  applies_to_vat_base: false,
+  receives_prior_tax_base: true,
+  calculation_order: 20,
   status: 'ACTIVO',
   is_default: false,
 })
+
+const taxCalculationMethodOptions = [
+  { value: 'PERCENTAGE', label: 'Porcentaje sobre base (%)' },
+  { value: 'SPECIFIC_PER_UNIT', label: 'Específico por unidad ($/u)' },
+]
 
 // Document type form
 const formDocType = ref({
@@ -247,17 +260,36 @@ watch(
     } else if (props.kind === 'tax') {
       if (props.taxItem) {
         formTax.value = {
+          type: props.taxItem.type || 'IVA',
+          sri_tax_code: props.taxItem.sri_tax_code || '2',
           code: props.taxItem.code,
-          percentage: Number(props.taxItem.percentage),
+          name: props.taxItem.name || props.taxItem.description,
           description: props.taxItem.description,
+          percentage: Number(props.taxItem.percentage ?? 0),
+          calculation_method:
+            props.taxItem.calculation_method === 'SPECIFIC_PER_UNIT'
+              ? 'SPECIFIC_PER_UNIT'
+              : 'PERCENTAGE',
+          unit_amount: Number(props.taxItem.unit_amount ?? 0),
+          applies_to_vat_base: Boolean(props.taxItem.applies_to_vat_base),
+          receives_prior_tax_base: Boolean(props.taxItem.receives_prior_tax_base),
+          calculation_order: Number(props.taxItem.calculation_order ?? 20),
           status: props.taxItem.status,
           is_default: Boolean(props.taxItem.is_default),
         }
       } else {
         formTax.value = {
+          type: 'IVA',
+          sri_tax_code: '2',
           code: '',
-          percentage: 15,
+          name: '',
           description: '',
+          percentage: 0,
+          calculation_method: 'PERCENTAGE',
+          unit_amount: 0,
+          applies_to_vat_base: false,
+          receives_prior_tax_base: true,
+          calculation_order: 20,
           status: 'ACTIVO',
           is_default: false,
         }
@@ -344,17 +376,26 @@ async function handleSubmit() {
       )
       toast.success('Orden de submódulos actualizado.')
     } else if (props.kind === 'tax') {
+      const taxPayload = {
+        type: formTax.value.type.trim().toUpperCase(),
+        sri_tax_code: formTax.value.sri_tax_code.trim(),
+        code: formTax.value.code.trim(),
+        name: formTax.value.name.trim() || formTax.value.description.trim(),
+        description: formTax.value.description.trim(),
+        percentage: Number(formTax.value.percentage || 0),
+        calculation_method: formTax.value.calculation_method,
+        unit_amount: Number(formTax.value.unit_amount || 0),
+        applies_to_vat_base: Boolean(formTax.value.applies_to_vat_base),
+        receives_prior_tax_base: Boolean(formTax.value.receives_prior_tax_base),
+        calculation_order: Number(formTax.value.calculation_order || 20),
+        status: formTax.value.status,
+        is_default: Boolean(formTax.value.is_default),
+      }
       if (props.isEditing && props.taxItem?.id) {
-        await updateTax(props.taxItem.id, {
-          ...formTax.value,
-          percentage: Number(formTax.value.percentage),
-        })
+        await updateTax(props.taxItem.id, taxPayload)
         toast.success('Impuesto actualizado con éxito.')
       } else {
-        await createTax({
-          ...formTax.value,
-          percentage: Number(formTax.value.percentage),
-        })
+        await createTax(taxPayload)
         toast.success('Impuesto creado con éxito.')
       }
     } else if (props.kind === 'document-type') {
@@ -502,28 +543,68 @@ async function handleSubmit() {
 
           <!-- TAX -->
           <template v-else-if="kind === 'tax'">
-            <div class="grid grid-cols-1 gap-4" :class="isEditing ? 'md:grid-cols-3' : 'md:grid-cols-2'">
-              <FormField label="Código SRI" required>
-                <Input v-model="formTax.code" placeholder="Ej. 4" required />
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <FormField label="Tipo (IVA, ICE, IRBPNR...)" required>
+                <Input v-model="formTax.type" class="uppercase" placeholder="Ej. IVA" required />
               </FormField>
-              <FormField label="Porcentaje (%)" required>
-                <Input v-model.number="formTax.percentage" type="number" step="0.01" required />
+              <FormField label="Código Impuesto SRI (Tabla 16)" required>
+                <Input v-model="formTax.sri_tax_code" class="font-mono" placeholder="Ej. 2, 3 o 5" required />
+              </FormField>
+              <FormField label="Código Porcentaje / ICE SRI" required>
+                <Input v-model="formTax.code" class="font-mono" placeholder="Ej. 4, 3051, 5001" required />
+              </FormField>
+            </div>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <FormField label="Nombre" required>
+                <Input v-model="formTax.name" placeholder="Ej. IVA 15%" required />
+              </FormField>
+              <FormField label="Descripción (se muestra en RIDE)" required>
+                <Input v-model="formTax.description" placeholder="Ej. IVA 15%" required />
+              </FormField>
+            </div>
+            <div class="grid grid-cols-1 gap-4" :class="isEditing ? 'md:grid-cols-4' : 'md:grid-cols-3'">
+              <FormField label="Método de Cálculo" required>
+                <Select v-model="formTax.calculation_method" :options="taxCalculationMethodOptions" />
+              </FormField>
+              <FormField v-if="formTax.calculation_method === 'PERCENTAGE'" label="Tarifa (%)" required>
+                <Input v-model.number="formTax.percentage" type="number" step="0.0001" min="0" required />
+              </FormField>
+              <FormField v-else label="Valor por Unidad ($)" required>
+                <Input v-model.number="formTax.unit_amount" type="number" step="0.0001" min="0" required />
+              </FormField>
+              <FormField label="Orden de Cálculo" required>
+                <Input v-model.number="formTax.calculation_order" type="number" min="1" required />
               </FormField>
               <FormField v-if="isEditing" label="Estado">
                 <Select v-model="formTax.status" :options="statusOptions" />
               </FormField>
             </div>
-            <FormField label="Descripción" required>
-              <Input v-model="formTax.description" placeholder="Ej. IVA 15%" required />
-            </FormField>
-            <label class="flex cursor-pointer items-center gap-2.5 text-sm text-text-primary">
-              <input
-                v-model="formTax.is_default"
-                type="checkbox"
-                class="h-4 w-4 rounded border-border-subtle text-primary"
-              />
-              <span>Impuesto por defecto en facturación</span>
-            </label>
+            <div class="flex flex-wrap gap-6 pt-1">
+              <label class="flex cursor-pointer items-center gap-2.5 text-sm text-text-primary">
+                <input
+                  v-model="formTax.applies_to_vat_base"
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-border-subtle text-primary"
+                />
+                <span>Su valor entra en la base del IVA (ej. ICE)</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2.5 text-sm text-text-primary">
+                <input
+                  v-model="formTax.receives_prior_tax_base"
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-border-subtle text-primary"
+                />
+                <span>Recibe impuestos previos en su base (ej. IVA)</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2.5 text-sm text-text-primary">
+                <input
+                  v-model="formTax.is_default"
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-border-subtle text-primary"
+                />
+                <span>Impuesto por defecto</span>
+              </label>
+            </div>
           </template>
 
           <!-- DOCUMENT TYPE -->

@@ -48,7 +48,7 @@ import {
   type InventorySubcontractItem,
   type InventoryWarehouse,
 } from '@/services/inventory.service'
-import { getTaxes, type TaxItem } from '@/services/taxes.service'
+import { getTaxes, resolveDefaultVatTax, type TaxItem } from '@/services/taxes.service'
 import type {
   InventoryAdjustmentForm,
   InventoryCategoryForm,
@@ -401,7 +401,7 @@ const loadAllInventory = async () => {
       getInventorySubcontracts(companyId),
       getInventoryCategories(companyId),
       getInventoryWarehouses(companyId),
-      getTaxes({ companyId, active: true }).catch(() => []),
+      getTaxes({ active: true }).catch(() => []),
     ])
     itemsList.value = Array.isArray(items) ? items : []
     servicesList.value = Array.isArray(services) ? services : []
@@ -456,7 +456,7 @@ const openCreateItem = () => {
     unit: 'UND',
     costPrice: 0,
     salePrice: 0,
-    taxRate: DEFAULT_TAX_RATE,
+    taxRate: Number(resolveDefaultVatTax(taxesList.value)?.percentage ?? DEFAULT_TAX_RATE),
     stockCurrent: 0,
     stockMin: 0,
     location: '',
@@ -593,7 +593,7 @@ const openCreateService = () => {
     unit: 'SERV',
     costPrice: 0,
     salePrice: 0,
-    taxRate: DEFAULT_TAX_RATE,
+    taxRate: Number(resolveDefaultVatTax(taxesList.value)?.percentage ?? DEFAULT_TAX_RATE),
     estimatedDuration: 'Según alcance',
     description: '',
     status: true,
@@ -712,7 +712,7 @@ const openCreateSubcontract = () => {
     unitCost: 0,
     suggestedPrice: 0,
     includesMaterials: false,
-    taxRate: DEFAULT_TAX_RATE,
+    taxRate: Number(resolveDefaultVatTax(taxesList.value)?.percentage ?? DEFAULT_TAX_RATE),
     description: '',
     status: true,
   }

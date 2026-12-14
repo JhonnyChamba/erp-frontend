@@ -12,10 +12,10 @@ import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import { formatMoney } from '@/lib/services/formatters'
 import {
-  calculateDocumentTotals,
-  calculateLineTotals,
-  DEFAULT_TAX_RATE,
+  calculateDynamicInvoiceLine,
+  calculateDynamicInvoiceTotals,
 } from '@/lib/services/tax-calculation'
+import type { TaxItem } from '@/services/taxes.service'
 import type { CustomerItem } from '@/services/contacts.service'
 import type {
   InventoryArticle,
@@ -48,6 +48,7 @@ const props = defineProps<{
   articles: InventoryArticle[]
   services: InventoryServiceItem[]
   subcontracts: InventorySubcontractItem[]
+  taxCatalog: TaxItem[]
 }>()
 
 const emit = defineEmits<{
@@ -87,17 +88,60 @@ const addRowButtonLabel = computed(() => {
   return 'Agregar Línea'
 })
 
-const calculatedTotals = computed(() => calculateDocumentTotals(props.form.details, DEFAULT_TAX_RATE))
+const activeTaxes = computed(() => props.taxCatalog.filter((t) => t.status === 'ACTIVO'))
+const vatTaxOptions = computed(() =>
+  activeTaxes.value.filter((t) => t.receives_prior_tax_base || t.type === 'IVA'),
+)
+const extraTaxOptions = computed(() =>
+  activeTaxes.value.filter((t) => !t.receives_prior_tax_base && t.type !== 'IVA'),
+)
+const taxById = computed(() => new Map(props.taxCatalog.map((t) => [t.id, t])))
+
+const getAppliedTaxesForRow = (row: InvoiceDetailRowForm): TaxItem[] => {
+  const ids = [row.vat_tax_id, ...(row.extra_tax_ids || [])].filter((id): id is number => Boolean(id))
+  return ids.map((id) => taxById.value.get(id)).filter((t): t is TaxItem => Boolean(t))
+}
+
+const rowHasSpecificTax = (row: InvoiceDetailRowForm): boolean =>
+  getAppliedTaxesForRow(row).some((t) => t.calculation_method === 'SPECIFIC_PER_UNIT')
+
+const toggleExtraTax = (row: InvoiceDetailRowForm, taxId: number) => {
+  if (!row.extra_tax_ids) row.extra_tax_ids = []
+  const idx = row.extra_tax_ids.indexOf(taxId)
+  if (idx === -1) row.extra_tax_ids.push(taxId)
+  else row.extra_tax_ids.splice(idx, 1)
+}
+
+const getRowTotals = (row: InvoiceDetailRowForm) =>
+  calculateDynamicInvoiceLine({
+    quantity: row.quantity,
+    unit_price: row.unit_price,
+    discount: row.discount,
+    tax_units: row.tax_units,
+    applied_taxes: getAppliedTaxesForRow(row),
+  })
+
+const calculatedTotals = computed(() =>
+  calculateDynamicInvoiceTotals(
+    props.form.details.map((row) => ({
+      quantity: row.quantity,
+      unit_price: row.unit_price,
+      discount: row.discount,
+      tax_units: row.tax_units,
+      applied_taxes: getAppliedTaxesForRow(row),
+    })),
+  ),
+)
 
 const cashChange = computed(() => {
   const rec = Number(props.cashReceived || 0)
-  const total = Number(calculatedTotals.value.grandTotal || 0)
+  const total = Number(calculatedTotals.value.total || 0)
   return rec >= total ? Number((rec - total).toFixed(2)) : 0
 })
 
 const cashMissing = computed(() => {
   const rec = Number(props.cashReceived || 0)
-  const total = Number(calculatedTotals.value.grandTotal || 0)
+  const total = Number(calculatedTotals.value.total || 0)
   return rec > 0 && rec < total ? Number((total - rec).toFixed(2)) : 0
 })
 
@@ -356,7 +400,7 @@ const branchEmissionPoints = computed(() => {
                   <th class="w-24 px-3 py-2.5 text-center">Cant.</th>
                   <th class="w-28 px-3 py-2.5 text-right">Precio ($)</th>
                   <th class="w-24 px-3 py-2.5 text-right">Desc. ($)</th>
-                  <th class="w-24 px-3 py-2.5 text-center">IVA</th>
+                  <th class="w-44 px-3 py-2.5">Impuestos SRI</th>
                   <th class="w-28 px-3 py-2.5 text-right">Subtotal</th>
                   <th v-if="!isReadOnly" class="w-12 px-3 py-2.5 text-center"></th>
                 </tr>
@@ -453,15 +497,45 @@ const branchEmissionPoints = computed(() => {
                       class="text-right font-mono"
                     />
                   </td>
-                  <td class="px-2 py-2">
-                    <Select v-model.number="row.tax_rate">
-                      <option :value="15">15%</option>
-                      <option :value="0">0%</option>
-                      <option :value="5">5%</option>
+                  <td class="space-y-1.5 px-2 py-2">
+                    <Select
+                      :model-value="row.vat_tax_id ?? ''"
+                      required
+                      @update:model-value="row.vat_tax_id = $event ? Number($event) : null"
+                    >
+                      <option v-for="vt in vatTaxOptions" :key="vt.id" :value="vt.id">
+                        {{ vt.description }}
+                      </option>
                     </Select>
+                    <div v-if="extraTaxOptions.length > 0" class="flex flex-wrap gap-1">
+                      <button
+                        v-for="et in extraTaxOptions"
+                        :key="et.id"
+                        type="button"
+                        class="rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors"
+                        :class="
+                          (row.extra_tax_ids || []).includes(et.id)
+                            ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                        "
+                        :disabled="isReadOnly"
+                        @click="toggleExtraTax(row, et.id)"
+                      >
+                        {{ et.description }}
+                      </button>
+                    </div>
+                    <Input
+                      v-if="rowHasSpecificTax(row)"
+                      v-model.number="row.tax_units"
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      class="font-mono text-xs"
+                      placeholder="Unid. tributables (opc.)"
+                    />
                   </td>
                   <td class="px-3 py-2 text-right font-mono font-semibold text-[var(--text-primary)]">
-                    {{ formatMoney(calculateLineTotals(row, DEFAULT_TAX_RATE).subtotal) }}
+                    {{ formatMoney(getRowTotals(row).subtotal) }}
                   </td>
                   <td v-if="!isReadOnly" class="px-2 py-2 text-center">
                     <Button
@@ -494,37 +568,37 @@ const branchEmissionPoints = computed(() => {
           <div class="md:col-span-5">
             <div class="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4 text-sm">
               <div
-                v-for="g in calculatedTotals.taxedByRate"
-                :key="'sub-' + g.rate"
+                v-for="ht in calculatedTotals.header_taxes"
+                :key="'sub-' + ht.sri_tax_code + '-' + ht.tax_code + '-' + ht.tax_rate"
                 class="flex justify-between"
               >
-                <span class="text-[var(--text-secondary)]">Subtotal {{ g.rate }}%:</span>
-                <span class="font-mono text-[var(--text-primary)]">{{ formatMoney(g.base) }}</span>
+                <span class="text-[var(--text-secondary)]">Subtotal {{ ht.description }}:</span>
+                <span class="font-mono text-[var(--text-primary)]">{{ formatMoney(ht.tax_base) }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-[var(--text-secondary)]">Subtotal 0%:</span>
+                <span class="text-[var(--text-secondary)]">Subtotal sin impuestos:</span>
                 <span class="font-mono text-[var(--text-primary)]">
-                  {{ formatMoney(calculatedTotals.subtotalZero) }}
+                  {{ formatMoney(calculatedTotals.subtotal) }}
                 </span>
               </div>
-              <div v-if="calculatedTotals.discountTotal > 0" class="flex justify-between">
+              <div v-if="calculatedTotals.discount_total > 0" class="flex justify-between">
                 <span class="text-[var(--text-secondary)]">Descuento:</span>
                 <span class="font-mono text-[var(--color-danger)]">
-                  -{{ formatMoney(calculatedTotals.discountTotal) }}
+                  -{{ formatMoney(calculatedTotals.discount_total) }}
                 </span>
               </div>
               <div
-                v-for="g in calculatedTotals.taxedByRate"
-                :key="'iva-' + g.rate"
+                v-for="ht in calculatedTotals.header_taxes"
+                :key="'tax-' + ht.sri_tax_code + '-' + ht.tax_code + '-' + ht.tax_rate"
                 class="flex justify-between"
               >
-                <span class="text-[var(--text-secondary)]">IVA ({{ g.rate }}%):</span>
-                <span class="font-mono text-[var(--text-primary)]">{{ formatMoney(g.tax) }}</span>
+                <span class="text-[var(--text-secondary)]">{{ ht.description }}:</span>
+                <span class="font-mono text-[var(--text-primary)]">{{ formatMoney(ht.tax_value) }}</span>
               </div>
               <div class="flex justify-between border-t border-[var(--border-subtle)] pt-2 font-bold">
                 <span class="text-[var(--text-primary)]">VALOR TOTAL:</span>
                 <span class="font-mono text-base text-[var(--text-primary)]">
-                  {{ formatMoney(calculatedTotals.grandTotal) }}
+                  {{ formatMoney(calculatedTotals.total) }}
                 </span>
               </div>
 
@@ -542,7 +616,7 @@ const branchEmissionPoints = computed(() => {
                       variant="outline"
                       size="sm"
                       @click="
-                        emit('update:cashReceived', Number(calculatedTotals.grandTotal.toFixed(2)))
+                        emit('update:cashReceived', Number(calculatedTotals.total.toFixed(2)))
                       "
                     >
                       Exacto
@@ -576,7 +650,7 @@ const branchEmissionPoints = computed(() => {
                     Faltan {{ formatMoney(cashMissing) }}
                   </Badge>
                   <Badge
-                    v-else-if="cashReceived != null && cashReceived >= calculatedTotals.grandTotal"
+                    v-else-if="cashReceived != null && cashReceived >= calculatedTotals.total"
                     variant="success"
                   >
                     {{ formatMoney(cashChange) }}

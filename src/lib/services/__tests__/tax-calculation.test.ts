@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   calculateDocumentTotals,
+  calculateDynamicInvoiceTotals,
   calculateLineTotals,
   roundMoney,
 } from '../tax-calculation'
+import type { TaxItem } from '@/services/taxes.service'
 
 describe('tax-calculation', () => {
   it('rounds money cleanly to 2 decimals', () => {
@@ -39,6 +41,90 @@ describe('tax-calculation', () => {
     expect(totals.taxedByRate).toEqual([
       { rate: 15, base: 20, tax: 3 },
       { rate: 5, base: 18, tax: 0.9 },
+    ])
+  })
+
+  it('calculates dynamic multi-tax invoice lines (ICE -> IVA, IRBPNR independent, invented tax)', () => {
+    const iva15: TaxItem = {
+      id: 1,
+      type: 'IVA',
+      sri_tax_code: '2',
+      code: '4',
+      name: 'IVA 15%',
+      description: 'IVA 15%',
+      percentage: 15,
+      calculation_method: 'PERCENTAGE',
+      unit_amount: 0,
+      applies_to_vat_base: false,
+      receives_prior_tax_base: true,
+      calculation_order: 20,
+      status: 'ACTIVO',
+      is_default: true,
+    }
+    const ice10: TaxItem = {
+      id: 2,
+      type: 'ICE',
+      sri_tax_code: '3',
+      code: '3051',
+      name: 'ICE 10%',
+      description: 'ICE Bebidas Azucaradas',
+      percentage: 10,
+      calculation_method: 'PERCENTAGE',
+      unit_amount: 0,
+      applies_to_vat_base: true,
+      receives_prior_tax_base: false,
+      calculation_order: 10,
+      status: 'ACTIVO',
+      is_default: false,
+    }
+    const irbpnr: TaxItem = {
+      id: 3,
+      type: 'IRBPNR',
+      sri_tax_code: '5',
+      code: '5001',
+      name: 'IRBPNR',
+      description: 'IRBPNR',
+      percentage: 0,
+      calculation_method: 'SPECIFIC_PER_UNIT',
+      unit_amount: 0.02,
+      applies_to_vat_base: false,
+      receives_prior_tax_base: false,
+      calculation_order: 30,
+      status: 'ACTIVO',
+      is_default: false,
+    }
+    const invented7: TaxItem = {
+      id: 99,
+      type: 'IVA',
+      sri_tax_code: '2',
+      code: '99',
+      name: 'IVA 7%',
+      description: 'IVA 7%',
+      percentage: 7,
+      calculation_method: 'PERCENTAGE',
+      unit_amount: 0,
+      applies_to_vat_base: false,
+      receives_prior_tax_base: true,
+      calculation_order: 20,
+      status: 'ACTIVO',
+      is_default: false,
+    }
+
+    // Línea 1: 1 x 100 + ICE 10% (10) + IVA 15% (16.50) + IRBPNR (tax_units=5 -> 0.10) = 126.60
+    // Línea 2: 1 x 100 + IVA 7% (7.00) = 107.00
+    const res = calculateDynamicInvoiceTotals([
+      { quantity: 1, unit_price: 100, tax_units: 5, applied_taxes: [iva15, irbpnr, ice10] },
+      { quantity: 1, unit_price: 100, applied_taxes: [invented7] },
+    ])
+
+    expect(res.subtotal).toBe(200)
+    expect(res.tax_total).toBe(33.6)
+    expect(res.total).toBe(233.6)
+    expect(res.header_taxes.map((h) => h.description)).toEqual([
+      'ICE Bebidas Azucaradas',
+      'IVA 15%',
+      'IRBPNR',
+      'IVA 7%',
     ])
   })
 })

@@ -1,5 +1,17 @@
 import { api } from './axios'
 
+export interface InvoiceTaxEntry {
+  id?: number
+  tax_catalog_id?: number | null
+  type: string
+  description: string
+  sri_tax_code: string
+  tax_code: string
+  tax_rate: number
+  tax_base: number
+  tax_value: number
+}
+
 export interface InvoiceDetailItem {
   id?: number
   item_type?: 'ITEM' | 'SERVICE' | 'SUBCONTRACT'
@@ -10,8 +22,9 @@ export interface InvoiceDetailItem {
   quantity: number
   unit_price: number
   discount?: number
-  tax_rate?: number
-  tax_value?: number
+  tax_units?: number | null
+  tax_catalog_ids?: number[]
+  taxes?: InvoiceTaxEntry[]
   subtotal?: number
   total?: number
 }
@@ -56,12 +69,11 @@ export interface InvoiceItem {
   sri_sent_at?: string | null
   sri_messages?: SriMessage[] | null
   status: 'DRAFT' | 'ISSUED' | 'AUTHORIZED' | 'CANCELED'
-  subtotal_zero_tax: number
-  subtotal_taxable: number
   subtotal: number
   discount_total: number
   tax_total: number
   total: number
+  taxes?: InvoiceTaxEntry[]
   notes?: string
   logo_url?: string | null
   created_at: string

@@ -1,4 +1,3 @@
-import { DEFAULT_TAX_RATE } from '@/lib/services/tax-calculation'
 import { todayLocalISO } from '@/utils/local-date'
 
 export type InvoiceDetailItemType = 'ITEM' | 'SERVICE' | 'SUBCONTRACT'
@@ -14,7 +13,9 @@ export interface InvoiceDetailRowForm {
   quantity: number
   unit_price: number
   discount: number
-  tax_rate: number
+  vat_tax_id: number | null
+  extra_tax_ids: number[]
+  tax_units: number | null
 }
 
 export interface InvoiceFormState {
@@ -50,6 +51,7 @@ let uidCounter = 1
 
 export function createInvoiceDetailRow(
   itemType: InvoiceDetailItemType = 'ITEM',
+  defaultVatTaxId: number | null = null,
 ): InvoiceDetailRowForm {
   return {
     _uid: uidCounter++,
@@ -61,11 +63,15 @@ export function createInvoiceDetailRow(
     quantity: 1,
     unit_price: 0,
     discount: 0,
-    tax_rate: DEFAULT_TAX_RATE,
+    vat_tax_id: defaultVatTaxId,
+    extra_tax_ids: [],
+    tax_units: null,
   }
 }
 
-export function createInitialInvoiceForm(): InvoiceFormState {
+export function createInitialInvoiceForm(
+  defaultVatTaxId: number | null = null,
+): InvoiceFormState {
   return {
     branchId: undefined,
     warehouseId: undefined,
@@ -80,6 +86,6 @@ export function createInitialInvoiceForm(): InvoiceFormState {
     customer_phone: '',
     payment_method: '01',
     notes: '',
-    details: [createInvoiceDetailRow('ITEM')],
+    details: [createInvoiceDetailRow('ITEM', defaultVatTaxId)],
   }
 }

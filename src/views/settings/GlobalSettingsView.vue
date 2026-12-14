@@ -614,8 +614,9 @@ const planCols: DataTableColumn[] = [
 ]
 
 const taxCols: DataTableColumn[] = [
-  { key: 'code', label: 'Código' },
-  { key: 'percentage', label: 'Porcentaje' },
+  { key: 'type', label: 'Tipo' },
+  { key: 'code', label: 'Código SRI' },
+  { key: 'percentage', label: 'Tarifa' },
   { key: 'description', label: 'Descripción' },
   { key: 'status', label: 'Estado' },
   { key: 'actions', label: 'Acciones', align: 'right' },
@@ -1197,11 +1198,20 @@ const docTypeCols: DataTableColumn[] = [
             empty-title="Sin impuestos"
             empty-description="No hay impuestos registrados."
           >
+            <template #cell-type="{ item: t }">
+              <Badge variant="neutral">{{ t.type }}</Badge>
+            </template>
             <template #cell-code="{ item: t }">
-              <span class="font-mono font-semibold text-text-primary">{{ t.code }}</span>
+              <span class="font-mono font-semibold text-text-primary">{{ t.sri_tax_code }}-{{ t.code }}</span>
             </template>
             <template #cell-percentage="{ item: t }">
-              <span class="text-text-primary">{{ t.percentage }}%</span>
+              <span class="font-mono text-text-primary">
+                {{
+                  t.calculation_method === 'SPECIFIC_PER_UNIT'
+                    ? `$${Number(t.unit_amount || 0).toFixed(4)} / u`
+                    : `${Number(t.percentage || 0)}%`
+                }}
+              </span>
             </template>
             <template #cell-description="{ item: t }">
               <div class="inline-flex items-center gap-2 text-text-primary">

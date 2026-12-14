@@ -36,7 +36,6 @@ import { getActiveBranchId, getActiveCompanyId } from '@/lib/services/company-co
 import { matchesPeriodFilter, PERIOD_FILTER_OPTIONS } from '@/lib/services/list-filters'
 import { usePagination } from '@/composables/usePagination'
 import { formatDateShort, formatMoney } from '@/lib/services/formatters'
-import { calculateDocumentTotals, DEFAULT_TAX_RATE } from '@/lib/services/tax-calculation'
 import { toastService } from '@/lib/services/toast'
 import { todayLocalISO, toLocalISODate } from '@/utils/local-date'
 import { fetchRideIssuer, printRideDoc } from '@/utils/sri-ride'
@@ -69,6 +68,7 @@ import {
   type EmissionPointItem,
 } from '@/services/emission-points.service'
 import { getDocumentTypes, type DocumentTypeItem } from '@/services/document-types.service'
+import { getTaxes, resolveDefaultVatTax, type TaxItem } from '@/services/taxes.service'
 import {
   createInitialInvoiceForm,
   createInvoiceDetailRow,
@@ -96,6 +96,20 @@ const articlesList = ref<InventoryArticle[]>([])
 const servicesList = ref<InventoryServiceItem[]>([])
 const subcontractsList = ref<InventorySubcontractItem[]>([])
 const docTypes = ref<DocumentTypeItem[]>([])
+const taxCatalog = ref<TaxItem[]>([])
+
+const defaultVatTax = computed(() => resolveDefaultVatTax(taxCatalog.value))
+const vatTaxes = computed(() =>
+  taxCatalog.value.filter((t) => t.status === 'ACTIVO' && (t.receives_prior_tax_base || t.type === 'IVA')),
+)
+const findVatIdByRate = (rate?: number | null): number | null => {
+  if (rate === undefined || rate === null) return defaultVatTax.value?.id ?? null
+  const num = Number(rate)
+  const match = vatTaxes.value.find(
+    (t) => Number(t.percentage) === num && (num !== 0 || t.code === '0'),
+  )
+  return match?.id ?? defaultVatTax.value?.id ?? null
+}
 
 const searchInvoice = ref('')
 const activeBranchId = ref<number | null>(getActiveBranchId())
@@ -252,7 +266,7 @@ const onSelectArticle = (row: InvoiceDetailRowForm, idVal: string | number) => {
   row.code = item.code
   row.description = item.name
   row.unit_price = Number(item.salePrice || 0)
-  row.tax_rate = Number(item.taxRate ?? DEFAULT_TAX_RATE)
+  row.vat_tax_id = findVatIdByRate(item.taxRate)
 }
 
 const onSelectService = (row: InvoiceDetailRowForm, idVal: string | number) => {
@@ -267,7 +281,7 @@ const onSelectService = (row: InvoiceDetailRowForm, idVal: string | number) => {
   row.code = srv.code
   row.description = srv.name
   row.unit_price = Number(srv.salePrice || 0)
-  row.tax_rate = Number(srv.taxRate ?? DEFAULT_TAX_RATE)
+  row.vat_tax_id = findVatIdByRate(srv.taxRate)
 }
 
 const onSelectSubcontract = (row: InvoiceDetailRowForm, idVal: string | number) => {
@@ -282,16 +296,23 @@ const onSelectSubcontract = (row: InvoiceDetailRowForm, idVal: string | number) 
   row.code = sub.code
   row.description = sub.name
   row.unit_price = Number(sub.suggestedPrice || 0)
-  row.tax_rate = Number(sub.taxRate ?? DEFAULT_TAX_RATE)
+  row.vat_tax_id = findVatIdByRate(sub.taxRate)
 }
 
 const addDetailRow = (tab: InvoiceDetailTab) => {
-  form.value.details.push(createInvoiceDetailRow(tab === 'ALL' ? 'ITEM' : tab))
+  form.value.details.push(
+    createInvoiceDetailRow(tab === 'ALL' ? 'ITEM' : tab, defaultVatTax.value?.id ?? null),
+  )
 }
 
 const removeDetailRowByUid = (uid: number) => {
   if (form.value.details.length <= 1) {
-    form.value.details = [createInvoiceDetailRow(activeDetailTab.value === 'ALL' ? 'ITEM' : activeDetailTab.value)]
+    form.value.details = [
+      createInvoiceDetailRow(
+        activeDetailTab.value === 'ALL' ? 'ITEM' : activeDetailTab.value,
+        defaultVatTax.value?.id ?? null,
+      ),
+    ]
     return
   }
   const idx = form.value.details.findIndex((d) => d._uid === uid)
@@ -308,7 +329,7 @@ const openCreateModal = async () => {
     )
     return
   }
-  form.value = createInitialInvoiceForm()
+  form.value = createInitialInvoiceForm(defaultVatTax.value?.id ?? null)
   cashReceived.value = null
   const defWh = activeWarehouses.value.find((w) => w.isDefault) || activeWarehouses.value[0]
   if (defWh) {
@@ -351,17 +372,43 @@ const openDetailModal = (inv: InvoiceItem) => {
     customer_phone: rawInv.customer_phone || '',
     payment_method: rawInv.payment_method || '01',
     notes: rawInv.notes || '',
-    details: (inv.details || []).map((d) => ({
-      ...createInvoiceDetailRow((d.item_type as InvoiceDetailRowForm['item_type']) || 'ITEM'),
-      item_id: d.item_id || undefined,
-      warehouse_id: d.warehouse_id || undefined,
-      code: d.code || '',
-      description: d.description || '',
-      quantity: Number(d.quantity || 0),
-      unit_price: Number(d.unit_price || 0),
-      discount: Number(d.discount || 0),
-      tax_rate: Number(d.tax_rate ?? DEFAULT_TAX_RATE),
-    })),
+    details: (inv.details || []).map((d) => {
+      const lineTaxes = Array.isArray(d.taxes) ? d.taxes : []
+      const vatEntry = lineTaxes.find((t) => t.sri_tax_code === '2' || t.type === 'IVA')
+      const extraEntries = lineTaxes.filter((t) => t !== vatEntry)
+      const matchedVat = vatEntry
+        ? vatTaxes.value.find(
+            (vt) =>
+              (vatEntry.tax_catalog_id && vt.id === vatEntry.tax_catalog_id) ||
+              (vt.sri_tax_code === vatEntry.sri_tax_code && vt.code === vatEntry.tax_code),
+          )
+        : undefined
+      const extraIds = extraEntries
+        .map((et) =>
+          taxCatalog.value.find(
+            (tc) =>
+              (et.tax_catalog_id && tc.id === et.tax_catalog_id) ||
+              (tc.sri_tax_code === et.sri_tax_code && tc.code === et.tax_code),
+          )?.id,
+        )
+        .filter((id): id is number => Boolean(id))
+
+      return {
+        ...createInvoiceDetailRow(
+          (d.item_type as InvoiceDetailRowForm['item_type']) || 'ITEM',
+          matchedVat?.id ?? defaultVatTax.value?.id ?? null,
+        ),
+        item_id: d.item_id || undefined,
+        warehouse_id: d.warehouse_id || undefined,
+        code: d.code || '',
+        description: d.description || '',
+        quantity: Number(d.quantity || 0),
+        unit_price: Number(d.unit_price || 0),
+        discount: Number(d.discount || 0),
+        extra_tax_ids: extraIds,
+        tax_units: d.tax_units !== undefined && d.tax_units !== null ? Number(d.tax_units) : null,
+      }
+    }),
   }
   activeDetailTab.value = 'ALL'
   isReadOnly.value = true
@@ -437,18 +484,27 @@ const submitInvoice = async () => {
       customer_phone: form.value.customer_phone,
       payment_method: form.value.payment_method,
       notes: form.value.notes,
-      details: detailRows.map((d) => ({
-        item_type: d.item_type,
-        item_id: d.item_id,
-        warehouse_id: d.warehouse_id || form.value.warehouseId || undefined,
-        warehouseId: d.warehouse_id || form.value.warehouseId || undefined,
-        code: d.code,
-        description: d.description,
-        quantity: Number(d.quantity),
-        unit_price: Number(d.unit_price),
-        discount: Number(d.discount || 0),
-        tax_rate: Number(d.tax_rate ?? DEFAULT_TAX_RATE),
-      })),
+      details: detailRows.map((d) => {
+        const taxIds = [d.vat_tax_id, ...(d.extra_tax_ids || [])].filter(
+          (id): id is number => Boolean(id),
+        )
+        return {
+          item_type: d.item_type,
+          item_id: d.item_id,
+          warehouse_id: d.warehouse_id || form.value.warehouseId || undefined,
+          warehouseId: d.warehouse_id || form.value.warehouseId || undefined,
+          code: d.code,
+          description: d.description,
+          quantity: Number(d.quantity),
+          unit_price: Number(d.unit_price),
+          discount: Number(d.discount || 0),
+          tax_units:
+            d.tax_units !== null && d.tax_units !== undefined && Number(d.tax_units) > 0
+              ? Number(d.tax_units)
+              : undefined,
+          tax_catalog_ids: taxIds,
+        }
+      }),
     }
 
     const received = form.value.payment_method === '01' ? Number(cashReceived.value || 0) : 0
@@ -712,7 +768,7 @@ const loadData = async () => {
   loading.value = true
   const companyId = getActiveCompanyId()
   try {
-    const [invs, custs, brs, eps, whs, arts, srvs, subs, dts] = await Promise.all([
+    const [invs, custs, brs, eps, whs, arts, srvs, subs, dts, taxes] = await Promise.all([
       getInvoices(companyId),
       getCustomers(companyId).catch(() => []),
       getBranches(companyId).catch(() => []),
@@ -722,6 +778,7 @@ const loadData = async () => {
       getInventoryServices(companyId).catch(() => []),
       getInventorySubcontracts(companyId).catch(() => []),
       getDocumentTypes({ active: true }).catch(() => []),
+      getTaxes({ active: true }).catch(() => []),
     ])
     invoices.value = Array.isArray(invs) ? invs : []
     customersList.value = Array.isArray(custs) ? custs : []
@@ -736,6 +793,7 @@ const loadData = async () => {
     servicesList.value = Array.isArray(srvs) ? srvs : []
     subcontractsList.value = Array.isArray(subs) ? subs : []
     docTypes.value = Array.isArray(dts) ? dts : []
+    taxCatalog.value = Array.isArray(taxes) ? taxes : []
   } catch {
     toastService.error('Error al cargar facturación.')
   } finally {
@@ -964,6 +1022,7 @@ onUnmounted(() => {
       :articles="articlesList"
       :services="servicesList"
       :subcontracts="subcontractsList"
+      :tax-catalog="taxCatalog"
       @close="closeInvoiceForm"
       @submit="submitInvoice"
       @open-quick-customer="showQuickCustomerModal = true"

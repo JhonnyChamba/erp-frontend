@@ -223,22 +223,49 @@ export function generateRideA4Html(inv: any, companyData: any): string {
   const isInvoice = resolveDocumentType(inv) === '01'
   const docTitle = isInvoice ? 'FACTURA' : 'NOTA DE CRÉDITO'
   const printLogoUrl = inv?.logo_url || inv?.branch_logo_url || company.branch_logo_url || company.logo_url || null
-  const taxes = taxBreakdown(inv)
-  const subtotalTaxedRows = taxes.known
-    ? taxes.taxed.map((t) => `<tr>
+  const invoiceTaxes: any[] = Array.isArray(inv?.taxes) ? inv.taxes : []
+  const taxes = isInvoice ? null : taxBreakdown(inv)
+  const subtotalTaxedRows = isInvoice
+    ? invoiceTaxes
+        .map(
+          (t) => `<tr>
+          <td>SUBTOTAL ${esc(t.description)}</td>
+          <td>${formatNum(t.tax_base)}</td>
+        </tr>`,
+        )
+        .join('')
+    : taxes!.known
+      ? taxes!.taxed
+          .map(
+            (t) => `<tr>
           <td>SUBTOTAL ${rateLabel(t.rate)}%</td>
           <td>${formatNum(t.base)}</td>
-        </tr>`).join('')
-    : `<tr>
+        </tr>`,
+          )
+          .join('')
+      : `<tr>
           <td>SUBTOTAL GRAVADO</td>
           <td>${formatNum(inv.subtotal_taxable)}</td>
         </tr>`
-  const ivaRows = taxes.known
-    ? taxes.taxed.map((t) => `<tr>
+  const ivaRows = isInvoice
+    ? invoiceTaxes
+        .map(
+          (t) => `<tr>
+          <td>${esc(t.description)}</td>
+          <td>${formatNum(t.tax_value)}</td>
+        </tr>`,
+        )
+        .join('')
+    : taxes!.known
+      ? taxes!.taxed
+          .map(
+            (t) => `<tr>
           <td>IVA ${rateLabel(t.rate)}%</td>
           <td>${formatNum(t.tax)}</td>
-        </tr>`).join('')
-    : `<tr>
+        </tr>`,
+          )
+          .join('')
+      : `<tr>
           <td>IVA</td>
           <td>${formatNum(inv.tax_total)}</td>
         </tr>`
@@ -404,18 +431,14 @@ export function generateRideA4Html(inv: any, companyData: any): string {
     <div>
       <table class="totals-table box" style="margin: 0;">
         ${subtotalTaxedRows}
-        <tr>
+        ${
+          !isInvoice
+            ? `<tr>
           <td>SUBTOTAL 0%</td>
-          <td>${formatNum(taxes.known ? taxes.zeroBase : inv.subtotal_zero_tax)}</td>
-        </tr>
-        <tr>
-          <td>SUBTOTAL NO OBJETO DE IVA</td>
-          <td>0.00</td>
-        </tr>
-        <tr>
-          <td>SUBTOTAL EXENTO DE IVA</td>
-          <td>0.00</td>
-        </tr>
+          <td>${formatNum(taxes!.known ? taxes!.zeroBase : inv.subtotal_zero_tax)}</td>
+        </tr>`
+            : ''
+        }
         <tr>
           <td>SUBTOTAL SIN IMPUESTOS</td>
           <td>${formatNum(inv.subtotal)}</td>
@@ -423,10 +446,6 @@ export function generateRideA4Html(inv: any, companyData: any): string {
         <tr>
           <td>TOTAL DESCUENTO</td>
           <td>${formatNum(inv.discount_total)}</td>
-        </tr>
-        <tr>
-          <td>ICE</td>
-          <td>0.00</td>
         </tr>
         ${ivaRows}
         <tr>
@@ -453,13 +472,38 @@ export function generateRideTicketHtml(inv: any, companyData: any, cashInfo?: { 
   const isInvoice = resolveDocumentType(inv) === '01'
   const docTitle = isInvoice ? 'FACTURA ELECTRÓNICA' : 'NOTA DE CRÉDITO ELECTRÓNICA'
   const printLogoUrl = inv?.logo_url || inv?.branch_logo_url || company.branch_logo_url || company.logo_url || null
-  const taxes = taxBreakdown(inv)
-  const subtotalTaxedRows = taxes.known
-    ? taxes.taxed.map((t) => `<div class="row-flex"><span>Subtotal ${rateLabel(t.rate)}%:</span> <span>$${formatNum(t.base)}</span></div>`).join('')
-    : `<div class="row-flex"><span>Subtotal gravado:</span> <span>$${formatNum(inv.subtotal_taxable)}</span></div>`
-  const ivaRows = taxes.known
-    ? taxes.taxed.map((t) => `<div class="row-flex"><span>IVA (${rateLabel(t.rate)}%):</span> <span>$${formatNum(t.tax)}</span></div>`).join('')
-    : `<div class="row-flex"><span>IVA:</span> <span>$${formatNum(inv.tax_total)}</span></div>`
+  const invoiceTaxes: any[] = Array.isArray(inv?.taxes) ? inv.taxes : []
+  const taxes = isInvoice ? null : taxBreakdown(inv)
+  const subtotalTaxedRows = isInvoice
+    ? invoiceTaxes
+        .map(
+          (t) =>
+            `<div class="row-flex"><span>Subtotal ${esc(t.description)}:</span> <span>$${formatNum(t.tax_base)}</span></div>`,
+        )
+        .join('')
+    : taxes!.known
+      ? taxes!.taxed
+          .map(
+            (t) =>
+              `<div class="row-flex"><span>Subtotal ${rateLabel(t.rate)}%:</span> <span>$${formatNum(t.base)}</span></div>`,
+          )
+          .join('')
+      : `<div class="row-flex"><span>Subtotal gravado:</span> <span>$${formatNum(inv.subtotal_taxable)}</span></div>`
+  const ivaRows = isInvoice
+    ? invoiceTaxes
+        .map(
+          (t) =>
+            `<div class="row-flex"><span>${esc(t.description)}:</span> <span>$${formatNum(t.tax_value)}</span></div>`,
+        )
+        .join('')
+    : taxes!.known
+      ? taxes!.taxed
+          .map(
+            (t) =>
+              `<div class="row-flex"><span>IVA (${rateLabel(t.rate)}%):</span> <span>$${formatNum(t.tax)}</span></div>`,
+          )
+          .join('')
+      : `<div class="row-flex"><span>IVA:</span> <span>$${formatNum(inv.tax_total)}</span></div>`
 
   const items = (inv.details || [])
     .map(
@@ -547,7 +591,7 @@ export function generateRideTicketHtml(inv: any, companyData: any, cashInfo?: { 
   <!-- Totales -->
   <div>
     ${subtotalTaxedRows}
-    <div class="row-flex"><span>Subtotal 0%:</span> <span>$${formatNum(taxes.known ? taxes.zeroBase : inv.subtotal_zero_tax)}</span></div>
+    ${!isInvoice ? `<div class="row-flex"><span>Subtotal 0%:</span> <span>$${formatNum(taxes!.known ? taxes!.zeroBase : inv.subtotal_zero_tax)}</span></div>` : ''}
     ${Number(inv.discount_total) > 0 ? `<div class="row-flex"><span>Descuento:</span> <span>-$${formatNum(inv.discount_total)}</span></div>` : ''}
     ${ivaRows}
     <div class="divider"></div>

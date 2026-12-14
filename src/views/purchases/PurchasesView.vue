@@ -17,7 +17,7 @@ import { getActiveCompanyId } from '@/lib/services/company-context'
 import { matchesPeriodFilter, PERIOD_FILTER_OPTIONS } from '@/lib/services/list-filters'
 import { usePagination } from '@/composables/usePagination'
 import { formatDateShort, formatMoney } from '@/lib/services/formatters'
-import { DEFAULT_TAX_RATE } from '@/lib/services/tax-calculation'
+import { getTaxes, resolveDefaultVatTax } from '@/services/taxes.service'
 import { toastService } from '@/lib/services/toast'
 import { todayLocalISO } from '@/utils/local-date'
 import {
@@ -142,6 +142,8 @@ const onProviderSelect = () => {
   }
 }
 
+const defaultVatRate = ref<number>(15)
+
 const addItemRow = () => {
   purchaseForm.value.items.push({
     item_type: 'PRODUCT',
@@ -151,7 +153,7 @@ const addItemRow = () => {
     unit: 'UND',
     quantity: 1,
     unit_cost: 0,
-    tax_rate: DEFAULT_TAX_RATE,
+    tax_rate: defaultVatRate.value,
   })
 }
 
@@ -172,7 +174,7 @@ const onArticleSelect = (index: number) => {
     row.description = art.name || ''
     row.unit = art.unit || 'UND'
     row.unit_cost = Number(art.costPrice || 0)
-    row.tax_rate = Number(art.taxRate ?? DEFAULT_TAX_RATE)
+    row.tax_rate = Number(art.taxRate ?? defaultVatRate.value)
   }
 }
 
@@ -204,7 +206,7 @@ const openCreatePurchase = () => {
         unit: 'UND',
         quantity: 1,
         unit_cost: 0,
-        tax_rate: DEFAULT_TAX_RATE,
+        tax_rate: defaultVatRate.value,
       },
     ],
   }
@@ -249,7 +251,7 @@ const openViewDetail = async (purchase: PurchaseItem) => {
       unit: String(it.unit || 'UND'),
       quantity: Number(it.quantity || 0),
       unit_cost: Number(it.unit_cost || 0),
-      tax_rate: Number(it.tax_rate ?? DEFAULT_TAX_RATE),
+      tax_rate: Number(it.tax_rate ?? defaultVatRate.value),
     })),
   }
   isViewMode.value = true
@@ -336,7 +338,7 @@ const savePurchase = async () => {
         unit: row.unit?.trim() || 'UND',
         quantity: Number(row.quantity),
         unit_cost: Number(row.unit_cost),
-        tax_rate: Number(row.tax_rate ?? DEFAULT_TAX_RATE),
+        tax_rate: Number(row.tax_rate ?? defaultVatRate.value),
       })),
     }
 
@@ -427,13 +429,16 @@ const loadPurchasesData = async () => {
   loading.value = true
   const companyId = getActiveCompanyId()
   try {
-    const [purchases, providers, warehouses, articles, dtList] = await Promise.all([
+    const [purchases, providers, warehouses, articles, dtList, taxList] = await Promise.all([
       getPurchases(companyId),
       getProviders(companyId).catch(() => []),
       getInventoryWarehouses(companyId).catch(() => []),
       getInventoryItems(companyId).catch(() => []),
       getDocumentTypes({ active: true }).catch(() => []),
+      getTaxes({ active: true }).catch(() => []),
     ])
+    const defTax = resolveDefaultVatTax(Array.isArray(taxList) ? taxList : [])
+    if (defTax) defaultVatRate.value = Number(defTax.percentage ?? 15)
     purchasesList.value = purchases || []
     providersList.value = providers || []
     warehousesList.value = warehouses || []

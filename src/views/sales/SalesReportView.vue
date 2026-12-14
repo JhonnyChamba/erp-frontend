@@ -127,8 +127,16 @@ const unifiedRows = computed<UnifiedReportRow[]>(() => {
       customerId: inv.customer_id_number || '9999999999999',
       branchId: inv.branch_id,
       branchName: bName,
-      base15: isCanceled ? 0 : Number(inv.subtotal_taxable || 0),
-      base0: isCanceled ? 0 : Number(inv.subtotal_zero_tax || 0),
+      base15: isCanceled
+        ? 0
+        : (inv.taxes || [])
+            .filter((t) => Number(t.tax_value || 0) > 0 && t.sri_tax_code === '2')
+            .reduce((sum, t) => sum + Number(t.tax_base || 0), 0),
+      base0: isCanceled
+        ? 0
+        : (inv.taxes || [])
+            .filter((t) => Number(t.tax_value || 0) === 0 && t.sri_tax_code === '2')
+            .reduce((sum, t) => sum + Number(t.tax_base || 0), 0),
       tax15: isCanceled ? 0 : Number(inv.tax_total || 0),
       discount: isCanceled ? 0 : Number(inv.discount_total || 0),
       total: totalVal,
