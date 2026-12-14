@@ -47,7 +47,6 @@ describe('tax-calculation', () => {
   it('calculates dynamic multi-tax invoice lines (ICE -> IVA, IRBPNR independent, invented tax)', () => {
     const iva15: TaxItem = {
       id: 1,
-      company_id: 1,
       code: 'IVA-15',
       type: 'IVA',
       sri_tax_code: '2',
@@ -64,7 +63,6 @@ describe('tax-calculation', () => {
     }
     const ice10: TaxItem = {
       id: 2,
-      company_id: 1,
       code: 'ICE-3051',
       type: 'ICE',
       sri_tax_code: '3',
@@ -81,7 +79,6 @@ describe('tax-calculation', () => {
     }
     const irbpnr: TaxItem = {
       id: 3,
-      company_id: 1,
       code: 'IRBPNR-5001',
       type: 'IRBPNR',
       sri_tax_code: '5',
@@ -98,7 +95,6 @@ describe('tax-calculation', () => {
     }
     const invented7: TaxItem = {
       id: 99,
-      company_id: 1,
       code: 'IVA-7',
       type: 'IVA',
       sri_tax_code: '2',

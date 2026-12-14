@@ -401,7 +401,7 @@ const loadAllInventory = async () => {
       getInventorySubcontracts(companyId),
       getInventoryCategories(companyId),
       getInventoryWarehouses(companyId),
-      getTaxes({ companyId, active: true }).catch(() => []),
+      getTaxes({ active: true }).catch(() => []),
     ])
     itemsList.value = Array.isArray(items) ? items : []
     servicesList.value = Array.isArray(services) ? services : []

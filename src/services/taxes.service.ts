@@ -4,7 +4,6 @@ export type TaxCalculationMethod = 'PERCENTAGE' | 'SPECIFIC_PER_UNIT'
 
 export interface TaxItem {
   id: number
-  company_id: number
   code: string
   type: string
   sri_tax_code: string
@@ -55,7 +54,7 @@ export interface UpdateTaxPayload {
   is_default?: boolean
 }
 
-export const getTaxes = async (params?: { companyId?: number; active?: boolean }): Promise<TaxItem[]> => {
+export const getTaxes = async (params?: { active?: boolean }): Promise<TaxItem[]> => {
   const res = await api.get('/taxes', { params })
   return res.data
 }
@@ -82,13 +81,6 @@ export const toggleTaxStatus = async (id: number): Promise<TaxItem> => {
 
 export const deleteTax = async (id: number): Promise<{ success: boolean; message?: string }> => {
   const res = await api.delete(`/taxes/${id}`)
-  return res.data
-}
-
-export const replicateTaxToAllCompanies = async (
-  id: number,
-): Promise<{ success: boolean; createdCount: number; skippedCount: number; message: string }> => {
-  const res = await api.post(`/taxes/${id}/replicate-all`)
   return res.data
 }
 

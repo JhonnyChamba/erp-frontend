@@ -779,7 +779,7 @@ const loadData = async () => {
       getInventoryServices(companyId).catch(() => []),
       getInventorySubcontracts(companyId).catch(() => []),
       getDocumentTypes({ active: true }).catch(() => []),
-      getTaxes({ companyId, active: true }).catch(() => []),
+      getTaxes({ active: true }).catch(() => []),
     ])
     invoices.value = Array.isArray(invs) ? invs : []
     customersList.value = Array.isArray(custs) ? custs : []
