@@ -3,9 +3,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { AlertTriangle, Eye, ShieldAlert, Trash2 } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import FormField from '@/components/ui/FormField.vue'
-import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Switch from '@/components/ui/Switch.vue'
 import type { CompanyItem } from '@/services/config.service'
 import {
@@ -28,9 +28,8 @@ const loadingPlan = ref(false)
 const executing = ref(false)
 const plan = ref<CleanPlanResponse | null>(null)
 const keepMap = ref<Record<string, boolean>>({})
-const confirmationRuc = ref('')
+const confirmDialogOpen = ref(false)
 const confirmSriProduction = ref(false)
-const resetSequences = ref(false)
 const historyRefreshKey = ref(0)
 
 const effectiveCompanyId = computed(() =>
@@ -84,9 +83,8 @@ const requiresSriProdConfirm = computed(
 const canExecuteClean = computed(() => {
   if (!plan.value || executing.value || plan.value.has_in_progress) return false
   if (plan.value.cycles.length > 0) return false
-  if (confirmationRuc.value.trim() !== plan.value.company.ruc.trim()) return false
   if (requiresSriProdConfirm.value && !confirmSriProduction.value) return false
-  if (cleanSummary.value.tablesToClean === 0 && !resetSequences.value) return false
+  if (cleanSummary.value.tablesToClean === 0) return false
   return true
 })
 
@@ -97,9 +95,8 @@ async function loadPlan() {
   }
   loadingPlan.value = true
   plan.value = null
-  confirmationRuc.value = ''
+  confirmDialogOpen.value = false
   confirmSriProduction.value = false
-  resetSequences.value = false
   try {
     const res = await getCompanyCleanPlan(effectiveCompanyId.value)
     plan.value = res
@@ -129,10 +126,10 @@ async function handleExecute() {
     const result = await executeCompanyClean({
       company_id: plan.value.company.id,
       keep_tables: keepTables,
-      confirmation: confirmationRuc.value.trim(),
+      confirmation: plan.value.company.ruc.trim(),
       confirm_sri_production: requiresSriProdConfirm.value ? confirmSriProduction.value : undefined,
-      reset_sequences: resetSequences.value || undefined,
     })
+    confirmDialogOpen.value = false
 
     toast.success(
       `Limpieza ${result.code} completada: ${result.total_rows_deleted} fila(s) eliminada(s) en ${result.total_tables} tabla(s).`,
@@ -208,7 +205,7 @@ onMounted(() => {
     <div v-if="activeSubTab === 'config'" class="space-y-5">
       <div class="flex flex-wrap items-end gap-3 rounded-xl border border-ds-border bg-ds-surface p-4">
         <FormField v-if="!fixedCompanyId" label="Empresa a limpiar" class="min-w-[260px] flex-1">
-          <Select v-model="selectedCompanyId" :options="companyOptions" />
+          <SearchableSelect v-model="selectedCompanyId" :options="companyOptions" />
         </FormField>
         <div v-else class="flex-1 text-sm text-ds-text-secondary">
           Empresa seleccionada:
@@ -281,7 +278,14 @@ onMounted(() => {
         </div>
 
         <!-- Tablas agrupadas por módulo -->
-        <div class="space-y-4">
+        <div
+          v-if="groupedTables.length === 0"
+          class="rounded-xl border border-ds-border bg-ds-surface p-6 text-center text-sm text-ds-text-secondary"
+        >
+          Esta empresa no tiene tablas asociadas a los módulos de su plan o suscripción activa.
+        </div>
+
+        <div v-else class="space-y-4">
           <div
             v-for="group in groupedTables"
             :key="group.module"
@@ -315,40 +319,28 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- Opciones adicionales y confirmación por RUC -->
-        <div class="space-y-4 rounded-xl border border-danger/30 bg-ds-surface p-5">
-          <label
-            v-if="plan.company.sri_environment === '1'"
-            class="flex cursor-pointer items-center gap-2.5 text-sm text-ds-text"
+        <!-- Acción final -->
+        <div class="flex justify-end border-t border-ds-border pt-4">
+          <Button
+            variant="danger"
+            :loading="executing"
+            :disabled="!canExecuteClean"
+            @click="confirmDialogOpen = true"
           >
-            <input v-model="resetSequences" type="checkbox" class="h-4 w-4 rounded border-ds-border" />
-            <span>Reiniciar correlativos de puntos de emisión a 0 (solo disponible en ambiente de pruebas SRI)</span>
-          </label>
-
-          <div class="flex flex-wrap items-end gap-4">
-            <FormField
-              :label="`Confirmación: escribe exactamente el RUC (${plan.company.ruc})`"
-              class="min-w-[260px] flex-1"
-              required
-            >
-              <Input
-                v-model="confirmationRuc"
-                class="font-mono"
-                :placeholder="plan.company.ruc"
-                :disabled="executing || plan.has_in_progress"
-              />
-            </FormField>
-            <Button
-              variant="danger"
-              :loading="executing"
-              :disabled="!canExecuteClean"
-              @click="handleExecute"
-            >
-              <Trash2 class="h-4 w-4" />
-              <span>Limpiar</span>
-            </Button>
-          </div>
+            <Trash2 class="h-4 w-4" />
+            <span>Limpiar</span>
+          </Button>
         </div>
+
+        <ConfirmDialog
+          :open="confirmDialogOpen"
+          title="Confirmar limpieza de empresa"
+          :message="`¿Estás seguro de eliminar ${cleanSummary.rowsToDelete} fila(s) en ${cleanSummary.tablesToClean} tabla(s) de ${plan.company.business_name} (${plan.company.ruc})? Esta acción no se puede deshacer.`"
+          confirm-label="Limpiar"
+          :loading="executing"
+          @cancel="confirmDialogOpen = false"
+          @confirm="handleExecute"
+        />
       </div>
     </div>
 

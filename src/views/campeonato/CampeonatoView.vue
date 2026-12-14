@@ -73,16 +73,18 @@
     <!-- ========================================== -->
     <!-- Barra de Filtros y Búsqueda Estandarizada para Equipos -->
     <div v-if="!isFormOpen && activeTab === 'teams'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
-      <select
-        v-model="filterTeamStatus"
-        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
-        style="height: 40px; width: 160px;"
-        @change="searchList"
-      >
-        <option value="todos">Estado: Todos</option>
-        <option value="activo">Activo</option>
-        <option value="inactivo">Inactivo</option>
-      </select>
+      <div class="w-40">
+        <SearchableSelect
+          v-model="filterTeamStatus"
+          :options="[
+            { value: 'todos', label: 'Estado: Todos' },
+            { value: 'activo', label: 'Activo' },
+            { value: 'inactivo', label: 'Inactivo' },
+          ]"
+          :searchable="false"
+          @change="searchList"
+        />
+      </div>
 
       <input
         v-model="searchQuery"
@@ -107,16 +109,18 @@
 
     <!-- Barra de Filtros y Búsqueda Estandarizada para Jugadores -->
     <div v-else-if="!isFormOpen && activeTab === 'players'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
-      <select
-        v-model="filterPlayerStatus"
-        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
-        style="height: 40px; width: 160px;"
-        @change="searchList"
-      >
-        <option value="todos">Estado: Todos</option>
-        <option value="activo">Activo</option>
-        <option value="inactivo">Inactivo</option>
-      </select>
+      <div class="w-40">
+        <SearchableSelect
+          v-model="filterPlayerStatus"
+          :options="[
+            { value: 'todos', label: 'Estado: Todos' },
+            { value: 'activo', label: 'Activo' },
+            { value: 'inactivo', label: 'Inactivo' },
+          ]"
+          :searchable="false"
+          @change="searchList"
+        />
+      </div>
 
       <input
         v-model="searchQuery"
@@ -164,17 +168,19 @@
 
     <!-- Barra de Filtros y Búsqueda Estandarizada para Ediciones de Torneo -->
     <div v-else-if="!isFormOpen && activeTab === 'categoryEditions'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
-      <select
-        v-model="filterEditionStatus"
-        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
-        style="height: 40px; width: 175px;"
-        @change="searchList"
-      >
-        <option value="todos">Estado: Todos</option>
-        <option value="PENDING">Pendiente de Inicio</option>
-        <option value="IN_PROGRESS">En Curso</option>
-        <option value="COMPLETED">Finalizado</option>
-      </select>
+      <div class="w-44">
+        <SearchableSelect
+          v-model="filterEditionStatus"
+          :options="[
+            { value: 'todos', label: 'Estado: Todos' },
+            { value: 'PENDING', label: 'Pendiente de Inicio' },
+            { value: 'IN_PROGRESS', label: 'En Curso' },
+            { value: 'COMPLETED', label: 'Finalizado' },
+          ]"
+          :searchable="false"
+          @change="searchList"
+        />
+      </div>
 
       <input
         v-model="searchQuery"
@@ -199,31 +205,35 @@
 
     <!-- Barra de Filtros y Búsqueda Estandarizada para Inscripción de Equipos -->
     <div v-else-if="!isFormOpen && activeTab === 'teamRegistrations'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
-      <select
-        v-model="filterTeamRegStatus"
-        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
-        style="height: 40px; width: 185px;"
-        @change="searchList"
-      >
-        <option value="todos">Inscripción: Todas</option>
-        <option value="APPROVED">Aprobado / Habilitado</option>
-        <option value="PENDING">Pendiente</option>
-        <option value="REJECTED">Rechazado</option>
-        <option value="DISQUALIFIED">Descalificado</option>
-      </select>
+      <div class="w-46">
+        <SearchableSelect
+          v-model="filterTeamRegStatus"
+          :options="[
+            { value: 'todos', label: 'Inscripción: Todas' },
+            { value: 'APPROVED', label: 'Aprobado / Habilitado' },
+            { value: 'PENDING', label: 'Pendiente' },
+            { value: 'REJECTED', label: 'Rechazado' },
+            { value: 'DISQUALIFIED', label: 'Descalificado' },
+          ]"
+          :searchable="false"
+          @change="searchList"
+        />
+      </div>
 
-      <select
-        v-model="filterTeamRegPayment"
-        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
-        style="height: 40px; width: 175px;"
-        @change="searchList"
-      >
-        <option value="todos">Pago: Todos</option>
-        <option value="PAID">Pagado Completo</option>
-        <option value="PARTIAL">Pago Parcial</option>
-        <option value="UNPAID">Pendiente de Pago</option>
-        <option value="REFUNDED">Reembolsado</option>
-      </select>
+      <div class="w-44">
+        <SearchableSelect
+          v-model="filterTeamRegPayment"
+          :options="[
+            { value: 'todos', label: 'Pago: Todos' },
+            { value: 'PAID', label: 'Pagado Completo' },
+            { value: 'PARTIAL', label: 'Pago Parcial' },
+            { value: 'UNPAID', label: 'Pendiente de Pago' },
+            { value: 'REFUNDED', label: 'Reembolsado' },
+          ]"
+          :searchable="false"
+          @change="searchList"
+        />
+      </div>
 
       <input
         v-model="searchQuery"
@@ -248,17 +258,16 @@
 
     <!-- Barra de Filtros y Búsqueda Estandarizada para Inscripción y Carnets -->
     <div v-else-if="!isFormOpen && activeTab === 'playerRegistrations'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
-      <select
-        v-model="filterPlayerRegEditionId"
-        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
-        style="height: 40px; width: 250px;"
-        @change="searchList"
-      >
-        <option value="todos">Edición: Todas las Ediciones</option>
-        <option v-for="ed in categoryEditionsList" :key="ed.id" :value="String(ed.id)">
-          {{ ed.name }}
-        </option>
-      </select>
+      <div class="w-64">
+        <SearchableSelect
+          v-model="filterPlayerRegEditionId"
+          :options="[
+            { value: 'todos', label: 'Edición: Todas las Ediciones' },
+            ...categoryEditionsList.map((ed: any) => ({ value: String(ed.id), label: ed.name })),
+          ]"
+          @change="searchList"
+        />
+      </div>
 
       <input
         v-model="searchQuery"
@@ -283,43 +292,43 @@
 
     <!-- Barra de Filtros y Búsqueda Estandarizada para Transferencias de Jugadores -->
     <div v-else-if="!isFormOpen && activeTab === 'playerTransfers'" class="flex flex-wrap items-center gap-2 mb-4 p-2 rounded-lg bg-app border border-border-subtle">
-      <select
-        v-model="filterTransferEditionId"
-        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
-        style="height: 40px; width: 230px;"
-        @change="onTransferEditionFilterChange"
-      >
-        <option value="todos">Edición: Todas las Ediciones</option>
-        <option v-for="ed in categoryEditionsList" :key="ed.id" :value="String(ed.id)">
-          {{ ed.name }}
-        </option>
-      </select>
+      <div class="w-58">
+        <SearchableSelect
+          v-model="filterTransferEditionId"
+          :options="[
+            { value: 'todos', label: 'Edición: Todas las Ediciones' },
+            ...categoryEditionsList.map((ed: any) => ({ value: String(ed.id), label: ed.name })),
+          ]"
+          @change="onTransferEditionFilterChange"
+        />
+      </div>
 
-      <select
-        v-model="filterTransferCategoryId"
-        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
-        style="height: 40px; width: 200px;"
-        :disabled="transferFilterCategories.length === 0"
-        @change="searchList"
-      >
-        <option value="todos">Categoría: Todas</option>
-        <option v-for="cat in transferFilterCategories" :key="cat.id" :value="String(cat.id)">
-          {{ cat.name }}
-        </option>
-      </select>
+      <div class="w-50">
+        <SearchableSelect
+          v-model="filterTransferCategoryId"
+          :options="[
+            { value: 'todos', label: 'Categoría: Todas' },
+            ...transferFilterCategories.map((cat: any) => ({ value: String(cat.id), label: cat.name })),
+          ]"
+          :disabled="transferFilterCategories.length === 0"
+          @change="searchList"
+        />
+      </div>
 
-      <select
-        v-model="filterTransferStatus"
-        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
-        style="height: 40px; width: 185px;"
-        @change="searchList"
-      >
-        <option value="todos">Estado: Todos</option>
-        <option value="PENDING_APPROVAL">Pendiente de Firmas</option>
-        <option value="APPROVED">Aprobada (Lista)</option>
-        <option value="EXECUTED">Pase Ejecutado</option>
-        <option value="REJECTED">Rechazada</option>
-      </select>
+      <div class="w-46">
+        <SearchableSelect
+          v-model="filterTransferStatus"
+          :options="[
+            { value: 'todos', label: 'Estado: Todos' },
+            { value: 'PENDING_APPROVAL', label: 'Pendiente de Firmas' },
+            { value: 'APPROVED', label: 'Aprobada (Lista)' },
+            { value: 'EXECUTED', label: 'Pase Ejecutado' },
+            { value: 'REJECTED', label: 'Rechazada' },
+          ]"
+          :searchable="false"
+          @change="searchList"
+        />
+      </div>
 
       <input
         v-model="searchQuery"
@@ -367,18 +376,19 @@
         </button>
       </div>
 
-      <select
-        v-if="paymentsView === 'orders'"
-        v-model="filterPaymentOrderStatus"
-        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none bg-surface"
-        style="height: 40px; width: 185px;"
-        @change="searchList"
-      >
-        <option value="todos">Estado: Todos</option>
-        <option value="PENDING">Pendiente de Pago</option>
-        <option value="PAID">Pagada</option>
-        <option value="CANCELLED">Anulada</option>
-      </select>
+      <div v-if="paymentsView === 'orders'" class="w-46">
+        <SearchableSelect
+          v-model="filterPaymentOrderStatus"
+          :options="[
+            { value: 'todos', label: 'Estado: Todos' },
+            { value: 'PENDING', label: 'Pendiente de Pago' },
+            { value: 'PAID', label: 'Pagada' },
+            { value: 'CANCELLED', label: 'Anulada' },
+          ]"
+          :searchable="false"
+          @change="searchList"
+        />
+      </div>
 
       <input
         v-model="searchQuery"
@@ -1685,12 +1695,13 @@
                     <!-- Selección de Edición -->
                     <div class="col-span-12">
                       <label class="block text-xs font-semibold text-text-secondary mb-1.5">Edición del Campeonato *</label>
-                      <select v-model="scheduleConfig.editionId" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none" @change="syncEditionTimes" required>
-                        <option value="" disabled>Seleccione una edición...</option>
-                        <option v-for="ed in categoryEditionsList" :key="ed.id" :value="ed.id">
-                          {{ ed.name }} ({{ ed.category?.name || 'Categoría' }})
-                        </option>
-                      </select>
+                      <SearchableSelect
+                        v-model="scheduleConfig.editionId"
+                        :options="categoryEditionsList.map((ed: any) => ({ value: ed.id, label: `${ed.name} (${ed.category?.name || 'Categoría'})` }))"
+                        placeholder="Seleccione una edición..."
+                        required
+                        @change="syncEditionTimes"
+                      />
                     </div>
 
                     <!-- Tiempos Oficiales Automáticos de la Edición -->
@@ -2574,30 +2585,23 @@
 
                                       <!-- Clasificación de Futbolista -->
                                       <td>
-                                        <select
+                                        <SearchableSelect
                                           v-model="pl.playerClassificationId"
-                                          class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none"
-                                        >
-                                          <option value="">-- Seleccionar --</option>
-                                          <option
-                                            v-for="clOpt in getClassificationsOptionsForCatRow(cat, pl.playerClassificationId)"
-                                            :key="clOpt.value"
-                                            :value="clOpt.value"
-                                            :disabled="clOpt.disabled"
-                                          >
-                                            {{ clOpt.label }}
-                                          </option>
-                                        </select>
+                                          :options="getClassificationsOptionsForCatRow(cat, pl.playerClassificationId)"
+                                          placeholder="-- Seleccionar --"
+                                          :searchable="false"
+                                          allow-clear
+                                        />
                                       </td>
 
                                       <!-- Demarcación / Posición en campo (por defecto la del jugador) -->
                                       <td>
-                                        <select v-model="pl.demarcationId" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none">
-                                          <option value="">-- Seleccionar --</option>
-                                          <option v-for="dem in demarcationsList" :key="dem.id" :value="dem.id">
-                                            {{ dem.name }}{{ dem.zone ? ' (' + dem.zone + ')' : '' }}
-                                          </option>
-                                        </select>
+                                        <SearchableSelect
+                                          v-model="pl.demarcationId"
+                                          :options="demarcationsList.map((dem: any) => ({ value: dem.id, label: `${dem.name}${dem.zone ? ' (' + dem.zone + ')' : ''}` }))"
+                                          placeholder="-- Seleccionar --"
+                                          allow-clear
+                                        />
                                       </td>
 
                                       <!-- Dorsal / Camiseta -->
@@ -3083,17 +3087,13 @@
                               <AppIcon icon="solar:cup-bold" class="text-base" />
                             </div>
                             <div class="flex-1" style="min-width: 180px;">
-                              <select
+                              <SearchableSelect
                                 v-model="item.categoryId"
-                                class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none font-semibold"
-                                @change="onCategoryChangeInRow(item)"
+                                :options="categoriesList.map((cat: any) => ({ value: cat.id, label: `${cat.name} ${cat.acronyms ? '[' + cat.acronyms + ']' : ''} (${cat.gender === 'MALE' ? 'Varones' : cat.gender === 'FEMALE' ? 'Mujeres' : 'Mixto'})` }))"
+                                placeholder="-- Seleccione una Categoría --"
                                 required
-                              >
-                                <option value="" disabled>-- Seleccione una Categoría --</option>
-                                <option v-for="cat in categoriesList" :key="cat.id" :value="cat.id">
-                                  {{ cat.name }} {{ cat.acronyms ? '[' + cat.acronyms + ']' : '' }} ({{ cat.gender === 'MALE' ? 'Varones' : cat.gender === 'FEMALE' ? 'Mujeres' : 'Mixto' }})
-                                </option>
-                              </select>
+                                @change="onCategoryChangeInRow(item)"
+                              />
                               <div v-if="item.categoryId" class="mt-1 flex items-center gap-1 flex-wrap">
                                 <span v-if="getCategoryAcronymsById(item.categoryId)" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary border border-border-subtle border-primary/30 font-mono px-1 py-0">
                                   Siglas: {{ getCategoryAcronymsById(item.categoryId) }}
@@ -3359,32 +3359,26 @@
 
                                     <!-- Tipo de Competencia -->
                                     <td>
-                                      <select
+                                      <SearchableSelect
                                         v-model="stg.competitionTypeId"
-                                        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none"
-                                        @change="onCompetitionTypeChangeInStage(stg)"
+                                        :options="competitionTypesList.map((ct: any) => ({ value: ct.id, label: ct.description }))"
+                                        placeholder="-- Tipo Competencia --"
+                                        :searchable="false"
                                         required
-                                      >
-                                        <option value="" disabled>-- Tipo Competencia --</option>
-                                        <option v-for="ct in competitionTypesList" :key="ct.id" :value="ct.id">
-                                          {{ ct.description }}
-                                        </option>
-                                      </select>
+                                        @change="onCompetitionTypeChangeInStage(stg)"
+                                      />
                                     </td>
 
                                     <!-- Vueltas / Modalidad -->
                                     <td>
-                                      <select
+                                      <SearchableSelect
                                         v-model="stg.competitionLapId"
-                                        class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none"
-                                        @change="onCompetitionLapChangeInStage(stg)"
+                                        :options="competitionLapsList.map((cl: any) => ({ value: cl.id, label: cl.description }))"
+                                        placeholder="-- Modalidad Vueltas --"
+                                        :searchable="false"
                                         required
-                                      >
-                                        <option value="" disabled>-- Modalidad Vueltas --</option>
-                                        <option v-for="cl in competitionLapsList" :key="cl.id" :value="cl.id">
-                                          {{ cl.description }}
-                                        </option>
-                                      </select>
+                                        @change="onCompetitionLapChangeInStage(stg)"
+                                      />
                                     </td>
 
                                     <!-- Criterios de Desempate (Jerarquía en Línea): pestaña desplegable, igual que las etapas -->
@@ -3440,22 +3434,12 @@
 
                                         <!-- Selector para añadir criterios en el orden en que se aplicarán -->
                                         <div class="flex items-center gap-2 mb-2" style="max-width: 460px;">
-                                          <select
-                                            class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none"
-                                            @change="addCriterionToStageDirect(stg, $event)"
-                                          >
-                                            <option value="" selected>
-                                              {{ (stg.tieBreakerCriteria && stg.tieBreakerCriteria.length > 0) ? `+ Agregar ${stg.tieBreakerCriteria.length + 1}° criterio de desempate...` : '+ Agregar 1° criterio de desempate...' }}
-                                            </option>
-                                            <option
-                                              v-for="crit in tieBreakerCriteriaList"
-                                              :key="crit.id"
-                                              :value="crit.id"
-                                              :disabled="isCriterionAlreadyInStage(stg, crit.id)"
-                                            >
-                                              {{ isCriterionAlreadyInStage(stg, crit.id) ? '✓ ' : '' }}{{ crit.description }} {{ crit.code ? '(' + crit.code + ')' : '' }}
-                                            </option>
-                                          </select>
+                                          <SearchableSelect
+                                            :model-value="''"
+                                            :options="tieBreakerCriteriaList.map((crit: any) => ({ value: crit.id, label: `${isCriterionAlreadyInStage(stg, crit.id) ? '✓ ' : ''}${crit.description}${crit.code ? ' (' + crit.code + ')' : ''}`, disabled: isCriterionAlreadyInStage(stg, crit.id) }))"
+                                            :placeholder="(stg.tieBreakerCriteria && stg.tieBreakerCriteria.length > 0) ? `+ Agregar ${stg.tieBreakerCriteria.length + 1}° criterio de desempate...` : '+ Agregar 1° criterio de desempate...'"
+                                            @update:model-value="(v) => addCriterionToStageDirect(stg, v)"
+                                          />
                                         </div>
 
                                         <!-- Lista ordenada de criterios jerárquicos (#1, #2, #3...) con botones subir/bajar -->
@@ -4135,12 +4119,16 @@
                   </div>
                   <div class="md:col-span-3">
                     <label class="block text-xs font-semibold text-text-secondary mb-1.5">Estado</label>
-                    <select v-model="formTeamCategory.status" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none">
-                      <option value="ACTIVE">Activa</option>
-                      <option value="PROMOTED">Ascendido</option>
-                      <option value="RELEGATED">Descendido</option>
-                      <option value="HISTORIC">Histórico</option>
-                    </select>
+                    <SearchableSelect
+                      v-model="formTeamCategory.status"
+                      :options="[
+                        { value: 'ACTIVE', label: 'Activa' },
+                        { value: 'PROMOTED', label: 'Ascendido' },
+                        { value: 'RELEGATED', label: 'Descendido' },
+                        { value: 'HISTORIC', label: 'Histórico' },
+                      ]"
+                      :searchable="false"
+                    />
                   </div>
                   <div class="md:col-span-9">
                     <label class="block text-xs font-semibold text-text-secondary mb-1.5">Notas / Motivo (Opcional)</label>
@@ -4498,15 +4486,12 @@
                   <!-- searchable-select quemado con los cargos oficiales -->
                   <div class="md:col-span-4">
                     <label class="block text-xs font-semibold text-text-secondary mb-1.5">Cargo Oficial <span class="text-danger">*</span></label>
-                    <select v-model="formTeamManagement.roleTitle" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none" required>
-                      <option value="Presidente">Presidente</option>
-                      <option value="Vicepresidente">Vicepresidente</option>
-                      <option value="Secretario/a">Secretario/a</option>
-                      <option value="Vocal 1">Vocal 1</option>
-                      <option value="Vocal 2">Vocal 2</option>
-                      <option value="Vocal 3">Vocal 3</option>
-                      <option value="Vocal 4">Vocal 4</option>
-                    </select>
+                    <SearchableSelect
+                      v-model="formTeamManagement.roleTitle"
+                      :options="['Presidente', 'Vicepresidente', 'Secretario/a', 'Vocal 1', 'Vocal 2', 'Vocal 3', 'Vocal 4'].map((r) => ({ value: r, label: r }))"
+                      :searchable="false"
+                      required
+                    />
                   </div>
                   <div class="md:col-span-4">
                     <label class="block text-xs font-semibold text-text-secondary mb-1.5">Nombres <span class="text-danger">*</span></label>
@@ -4710,10 +4695,12 @@
               <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3">
                 <div class="md:col-span-12">
                   <label class="block text-xs font-semibold text-text-secondary mb-1.5">Edición del Campeonato *</label>
-                  <select v-model="formTransfer.editionId" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none" required>
-                    <option value="" disabled>Seleccionar edición...</option>
-                    <option v-for="ed in categoryEditionsList" :key="ed.id" :value="ed.id">{{ ed.name }}</option>
-                  </select>
+                  <SearchableSelect
+                    v-model="formTransfer.editionId"
+                    :options="categoryEditionsList.map((ed: any) => ({ value: ed.id, label: ed.name }))"
+                    placeholder="Seleccionar edición..."
+                    required
+                  />
                 </div>
 
                 <div class="md:col-span-6">
@@ -4739,20 +4726,28 @@
 
                 <div class="md:col-span-6">
                   <label class="block text-xs font-semibold text-text-secondary mb-1.5">Tipo de Transferencia</label>
-                  <select v-model="formTransfer.transferType" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none">
-                    <option value="DEFINITIVE">Venta / Pase Definitivo</option>
-                    <option value="LOAN">Préstamo Temporal (Cesión)</option>
-                    <option value="FREE_AGENT">Llegada como Jugador Libre</option>
-                    <option value="RETURN">Retorno de Préstamo</option>
-                  </select>
+                  <SearchableSelect
+                    v-model="formTransfer.transferType"
+                    :options="[
+                      { value: 'DEFINITIVE', label: 'Venta / Pase Definitivo' },
+                      { value: 'LOAN', label: 'Préstamo Temporal (Cesión)' },
+                      { value: 'FREE_AGENT', label: 'Llegada como Jugador Libre' },
+                      { value: 'RETURN', label: 'Retorno de Préstamo' },
+                    ]"
+                    :searchable="false"
+                  />
                 </div>
 
                 <div class="md:col-span-6">
                   <label class="block text-xs font-semibold text-text-secondary mb-1.5">Propiedad del Pase tras Transferencia</label>
-                  <select v-model="formTransfer.passOwnerType" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none">
-                    <option value="PLAYER">👤 El jugador sigue siendo dueño de su pase</option>
-                    <option value="TEAM">🛡️ El club de destino adquiere el pase</option>
-                  </select>
+                  <SearchableSelect
+                    v-model="formTransfer.passOwnerType"
+                    :options="[
+                      { value: 'PLAYER', label: '👤 El jugador sigue siendo dueño de su pase' },
+                      { value: 'TEAM', label: '🛡️ El club de destino adquiere el pase' },
+                    ]"
+                    :searchable="false"
+                  />
                 </div>
 
                 <div class="md:col-span-6">
@@ -4987,16 +4982,12 @@
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-4 gap-3 items-end">
                   <div :class="isExprofessionalSelected || isJuvenileSelected ? 'md:col-span-4' : 'md:col-span-6'">
                     <label class="block text-xs font-semibold text-text-secondary mb-1.5">Clasificación de Futbolista <span class="text-danger">*</span></label>
-                    <select v-model="formCategoryClassification.playerClassificationId" class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none" required>
-                      <option value="" disabled>Seleccione una clasificación...</option>
-                      <option
-                        v-for="pc in availableClassificationsForCurrentCategory"
-                        :key="pc.id"
-                        :value="pc.id"
-                      >
-                        {{ pc.description }} {{ pc.code ? '(' + pc.code + ')' : '' }}
-                      </option>
-                    </select>
+                    <SearchableSelect
+                      v-model="formCategoryClassification.playerClassificationId"
+                      :options="availableClassificationsForCurrentCategory.map((pc: any) => ({ value: pc.id, label: `${pc.description}${pc.code ? ' (' + pc.code + ')' : ''}` }))"
+                      placeholder="Seleccione una clasificación..."
+                      required
+                    />
                   </div>
 
                   <div :class="isExprofessionalSelected || isJuvenileSelected ? 'md:col-span-3' : 'md:col-span-4'">
@@ -5172,12 +5163,14 @@
                   </div>
                 </div>
                 <div class="flex items-center gap-2">
-                  <select class="h-9.5 w-full rounded-lg border border-border-subtle bg-input px-3 text-sm text-text-primary focus:border-primary focus:outline-none" style="min-width: 260px;" @change="applyStageTemplateToCategory($event)">
-                    <option value="">-- Seleccionar Plantilla Predefinida --</option>
-                    <option v-for="tpl in stagesList" :key="tpl.id" :value="tpl.id">
-                      {{ tpl.name }} ({{ (tpl.details || []).length }} etapas)
-                    </option>
-                  </select>
+                  <div class="min-w-[260px]">
+                    <SearchableSelect
+                      :model-value="''"
+                      :options="stagesList.map((tpl: any) => ({ value: tpl.id, label: `${tpl.name} (${(tpl.details || []).length} etapas)` }))"
+                      placeholder="-- Seleccionar Plantilla Predefinida --"
+                      @update:model-value="(v) => applyStageTemplateToCategory(v)"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -7334,15 +7327,14 @@ const updateStageTieBreakerSummary = (stg: any) => {
   }
 };
 
-const addCriterionToStageDirect = (stg: any, event: any) => {
-  const critId = event?.target?.value;
+const addCriterionToStageDirect = (stg: any, value: string | number | null) => {
+  const critId = value;
   if (!critId) return;
   if (!stg.tieBreakerCriteria || !Array.isArray(stg.tieBreakerCriteria)) {
     stg.tieBreakerCriteria = [];
   }
   if (isCriterionAlreadyInStage(stg, critId)) {
     toast.warning('Este criterio de desempate ya está en la lista de esta etapa');
-    event.target.value = '';
     return;
   }
   const found = tieBreakerCriteriaList.value.find((c: any) => String(c.id) === String(critId));
@@ -7357,7 +7349,6 @@ const addCriterionToStageDirect = (stg: any, event: any) => {
     });
     updateStageTieBreakerSummary(stg);
   }
-  event.target.value = '';
 };
 
 const moveStageCriterionUp = (stg: any, index: number) => {
@@ -7984,8 +7975,8 @@ const removeCategoryStageRecord = (index: number) => {
   toast.info('Etapa eliminada de la categoría');
 };
 
-const applyStageTemplateToCategory = (event: any) => {
-  const tplId = event?.target?.value;
+const applyStageTemplateToCategory = (value: string | number | null) => {
+  const tplId = value;
   if (!tplId || !selectedCategoryForStages.value) return;
   const template = stagesList.value.find((t: any) => String(t.id) === String(tplId));
   if (!template || !Array.isArray(template.details) || template.details.length === 0) {
@@ -8033,7 +8024,6 @@ const applyStageTemplateToCategory = (event: any) => {
   formCategoryStage.value.stageOrder = stagesToApply.length + 1;
   cancelEditCategoryStage();
   toast.success(`Se aplicaron ${stagesToApply.length} etapa(s) desde la plantilla "${template.name}"`);
-  event.target.value = '';
 };
 
 // =========================================================================

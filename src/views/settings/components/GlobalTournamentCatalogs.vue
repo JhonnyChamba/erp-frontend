@@ -10,7 +10,6 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DataTable, { type DataTableColumn } from '@/components/ui/DataTable.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import { CampeonatoApi, uploadPlayerPhoto } from '@/services/campeonato.service'
 import { compressImageToWebP } from '@/utils/image-processor'
@@ -754,9 +753,10 @@ const catalogColumns = computed<DataTableColumn[]>(() => [
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
               <FormField label="Tipo de Documento">
-                <Select
+                <SearchableSelect
                   :model-value="strField('documentType') || '05'"
                   :options="playerDocumentTypeOptions"
+                  :searchable="false"
                   @update:model-value="(v) => setField('documentType', v)"
                 />
               </FormField>
@@ -809,30 +809,32 @@ const catalogColumns = computed<DataTableColumn[]>(() => [
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
               <FormField label="Demarcación">
-                <Select
+                <SearchableSelect
                   :model-value="strField('demarcationId')"
                   :options="demarcationOptions"
                   @update:model-value="(v) => setField('demarcationId', v)"
                 />
               </FormField>
               <FormField label="Clasificación">
-                <Select
+                <SearchableSelect
                   :model-value="strField('playerClassificationId')"
                   :options="classificationOptions"
                   @update:model-value="(v) => setField('playerClassificationId', v)"
                 />
               </FormField>
               <FormField label="Pie Dominante">
-                <Select
+                <SearchableSelect
                   :model-value="strField('dominantFoot') || 'RIGHT'"
                   :options="dominantFootOptions"
+                  :searchable="false"
                   @update:model-value="(v) => setField('dominantFoot', v)"
                 />
               </FormField>
               <FormField label="Género">
-                <Select
+                <SearchableSelect
                   :model-value="strField('gender') || 'M'"
                   :options="genderOptions"
+                  :searchable="false"
                   @update:model-value="(v) => setField('gender', v)"
                 />
               </FormField>
@@ -907,7 +909,7 @@ const catalogColumns = computed<DataTableColumn[]>(() => [
             </div>
             <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
               <FormField label="Gremio Arbitral">
-                <Select
+                <SearchableSelect
                   :model-value="strField('guildId')"
                   :options="guildOptions"
                   @update:model-value="(v) => setField('guildId', v)"
@@ -947,9 +949,10 @@ const catalogColumns = computed<DataTableColumn[]>(() => [
                 />
               </FormField>
               <FormField label="Zona Táctica">
-                <Select
+                <SearchableSelect
                   :model-value="strField('zone') || 'DEFENDER'"
                   :options="zoneOptions"
+                  :searchable="false"
                   @update:model-value="(v) => setField('zone', v)"
                 />
               </FormField>

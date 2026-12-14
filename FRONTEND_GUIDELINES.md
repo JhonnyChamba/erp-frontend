@@ -28,6 +28,7 @@ Fuente de verdad para el diseño e implementación de vistas, formularios y nave
   - Separación de secciones mediante `border-t border-ds-border`, sin cajas anidadas innecesarias.
   - Modo `Ver Detalle`: envuelto en `<fieldset :disabled="isReadOnly" class="min-w-0 border-0 p-0 m-0">` con badge `Solo Lectura` y `FormActions` ocultando el botón de guardado.
   - Pie limpio con `FormActions` (`border-t border-ds-border bg-transparent`).
+  - **Desplegables (`SearchableSelect.vue`):** Único componente para listas desplegables (prohibido `<select>` nativo). Usar `:searchable="false"` para listas cortas y estáticas (estados, tipos, IVA) y `:searchable="true"` (por defecto) o `fetchOptions` para listas largas o búsqueda remota, aprovechando los slots `#option`, `#header-action` y `#footer`.
 
 ## 5. Login y Selección de Empresa
 - **Login (`LoginView.vue`):** Diseño ejecutivo en 2 columnas adaptable a claro/oscuro mediante tokens, inputs de una pieza con iconos Lucide integrados y botón de tema en la esquina superior derecha.

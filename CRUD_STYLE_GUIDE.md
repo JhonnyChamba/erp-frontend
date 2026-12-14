@@ -10,3 +10,4 @@ Patrón estándar para módulos CRUD en **Deskounta ERP** con **Tailwind CSS v4*
    - Pie limpio con `FormActions` (`Cancelar` / `Volver` + botón primario de guardado oculto en solo lectura).
 4. **Confirmaciones:** Usar `ConfirmDialog.vue` en lugar de `window.confirm`.
 5. **Cálculos y Validaciones:** Centralizados en `src/lib/services/` (`tax-calculation.ts`, `ecuador-id.ts`, `formatters.ts`) y esquemas Zod en `src/lib/validation/`.
+6. **Listas Desplegables (`SearchableSelect.vue`):** Usar siempre `<SearchableSelect>` (nunca `<select>` nativo). Pasar `:searchable="false"` en listas cortas y estáticas (estados, tipos) y aprovechar `options`, `fetchOptions`, `error`, `id`, y los slots `#option`, `#header-action` y `#footer` cuando la vista lo requiera.

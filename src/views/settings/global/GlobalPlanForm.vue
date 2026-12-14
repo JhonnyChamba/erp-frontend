@@ -6,7 +6,7 @@ import FormActions from '@/components/layout/FormActions.vue'
 import Button from '@/components/ui/Button.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import {
   createPlan,
   updatePlan,
@@ -225,7 +225,7 @@ async function handleSubmit() {
                 <Input v-model="form.price" type="number" step="0.01" required />
               </FormField>
               <FormField label="Ciclo de Facturación">
-                <Select v-model="form.billing_cycle" :options="BILLING_CYCLE_OPTIONS" />
+                <SearchableSelect v-model="form.billing_cycle" :options="BILLING_CYCLE_OPTIONS" :searchable="false" />
               </FormField>
             </div>
 

@@ -7,7 +7,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import {
   createUser,
   getRoles,
@@ -479,10 +479,10 @@ async function handleSubmit() {
 
             <div v-if="!form.super_admin && !form.multi_company" class="grid grid-cols-1 gap-4 md:grid-cols-2">
               <FormField label="Empresa Principal" required>
-                <Select v-model="selectedPrimaryCompanyValue" :options="companyOptions" />
+                <SearchableSelect v-model="selectedPrimaryCompanyValue" :options="companyOptions" />
               </FormField>
               <FormField label="Rol en Empresa">
-                <Select v-model="singleRoleValue" :options="roleOptionsForCompany(form.companyId)" />
+                <SearchableSelect v-model="singleRoleValue" :options="roleOptionsForCompany(form.companyId)" :searchable="false" />
               </FormField>
             </div>
 
@@ -511,9 +511,10 @@ async function handleSubmit() {
                     <span class="truncate">{{ comp.business_name || comp.trade_name }}</span>
                   </label>
                   <div v-if="form.companyIds.includes(comp.id)" class="mt-2">
-                    <Select
+                    <SearchableSelect
                       :model-value="form.companyRolesMap[comp.id] ? String(form.companyRolesMap[comp.id]) : ''"
                       :options="roleOptionsForCompany(comp.id)"
+                      :searchable="false"
                       @update:model-value="
                         (v) => {
                           const n = Number(v)

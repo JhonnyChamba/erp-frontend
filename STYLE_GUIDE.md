@@ -13,4 +13,10 @@ Estándar visual oficial de **Deskounta ERP** construido sobre **Tailwind CSS v4
 - **Inputs y Botones:** Altura estándar `h-9.5` / `h-10`, radio `rounded-lg` (`8px`).
 
 ## 3. Componentes Reutilizables (`src/components/ui/`)
-Usar siempre los componentes del Design System (`Button`, `Input`, `Select`, `SearchableSelect`, `Textarea`, `FormField`, `Switch`, `Badge`, `StatusPill`, `Card`, `Modal`, `ConfirmDialog`, `ActionMenu`, `DataTable`, `Pagination`, `EmptyState`) en lugar de estilos ad-hoc.
+Usar siempre los componentes del Design System (`Button`, `Input`, `SearchableSelect`, `Textarea`, `FormField`, `Switch`, `Badge`, `StatusPill`, `Card`, `Modal`, `ConfirmDialog`, `ActionMenu`, `DataTable`, `Pagination`, `EmptyState`) en lugar de estilos ad-hoc.
+
+### Listas desplegables (`SearchableSelect.vue`)
+`SearchableSelect` es el único componente permitido para listas desplegables (no usar `<select>` nativo ni `Select.vue`).
+- **Props principales:** `modelValue`, `options` (`{ value, label, disabled?, subtitle?, meta?, badge?, avatarText? }`), `fetchOptions(query)`, `searchable` (default `true`; usar `:searchable="false"` en listas cortas y estáticas como estados, tipos o tarifas IVA), `id`, `error`, `loading`, `emptyText`, `placeholder`, `searchPlaceholder`, `disabled`, `allowClear`, `required`.
+- **Slots:** `#option="{ option, selected, active }"` para opciones enriquecidas, `#header-action` para acción rápida junto a resultados, `#footer` para acción al pie del panel.
+- **Renderizado:** `<Teleport to="body">` con `z-[60]`, posicionamiento `fixed` adaptable hacia arriba/abajo y navegación completa por teclado (`ArrowUp`, `ArrowDown`, `Enter`, `Escape`, `Tab`).

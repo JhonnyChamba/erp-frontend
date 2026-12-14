@@ -5,7 +5,7 @@ import FormHeader from '@/components/layout/FormHeader.vue'
 import FormActions from '@/components/layout/FormActions.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import {
   createBranch,
   updateBranch,
@@ -233,10 +233,11 @@ async function handleSubmit() {
 
           <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
             <FormField label="Empresa" required class="md:col-span-2">
-              <Select
+              <SearchableSelect
                 v-model="selectedCompanyValue"
                 :options="companyOptions"
                 :disabled="isEditing"
+                required
               />
             </FormField>
 

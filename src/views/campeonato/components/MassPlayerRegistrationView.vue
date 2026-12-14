@@ -7,7 +7,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import { CampeonatoApi } from '@/services/campeonato.service'
 import { toastService as toast } from '@/lib/services/toast'
 
@@ -178,7 +178,7 @@ async function submitMass() {
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
       <FormField label="Equipo Inscrito" required>
-        <Select v-model="selectedTeamRegId" :options="teamRegOptions" @change="onTeamSelected" />
+        <SearchableSelect v-model="selectedTeamRegId" :options="teamRegOptions" required @change="onTeamSelected" />
       </FormField>
 
       <div
@@ -218,10 +218,10 @@ async function submitMass() {
             <tr v-for="(row, idx) in rows" :key="row._uid">
               <td class="px-2 py-2 text-xs text-text-secondary">{{ idx + 1 }}</td>
               <td class="px-2 py-2 min-w-56">
-                <Select v-model="row.playerId" :options="playerOptions" />
+                <SearchableSelect v-model="row.playerId" :options="playerOptions" />
               </td>
               <td class="px-2 py-2 min-w-44">
-                <Select v-model="row.playerClassificationId" :options="classificationOptions" />
+                <SearchableSelect v-model="row.playerClassificationId" :options="classificationOptions" :searchable="false" />
               </td>
               <td class="px-2 py-2">
                 <Input v-model.number="row.jerseyNumber" type="number" min="1" />

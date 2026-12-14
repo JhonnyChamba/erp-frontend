@@ -7,7 +7,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import {
   createUser,
   updateUser,
@@ -314,7 +314,7 @@ async function handleSubmit() {
 
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <FormField label="Tipo de Documento" required>
-              <Select v-model="form.tipo_documento" :options="USER_DOC_TYPE_OPTIONS" />
+              <SearchableSelect v-model="form.tipo_documento" :options="USER_DOC_TYPE_OPTIONS" :searchable="false" />
             </FormField>
 
             <FormField label="Número de Documento" required>
@@ -380,7 +380,7 @@ async function handleSubmit() {
               <Badge variant="info">Empresa #{{ currentCompanyId }}</Badge>
             </div>
             <FormField label="Rol asignado">
-              <Select v-model="selectedRoleValue" :options="roleOptions" />
+              <SearchableSelect v-model="selectedRoleValue" :options="roleOptions" :searchable="false" />
             </FormField>
             <p v-if="roles.length === 0" class="text-xs text-warning">
               No hay roles registrados en esta empresa aún. Crea uno en la pestaña "Roles".

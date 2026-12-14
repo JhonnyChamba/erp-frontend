@@ -15,7 +15,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import {
   createCompany,
   inspectCompanyCert,
@@ -401,10 +401,10 @@ async function handleSubmit() {
           <div v-show="activeTab === 'fiscal'" class="space-y-6">
             <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
               <FormField label="Ambiente SRI">
-                <Select v-model="form.sri_environment" :options="SRI_ENVIRONMENT_OPTIONS" />
+                <SearchableSelect v-model="form.sri_environment" :options="SRI_ENVIRONMENT_OPTIONS" :searchable="false" />
               </FormField>
               <FormField label="Régimen Tributario">
-                <Select v-model="form.tax_regime" :options="TAX_REGIME_OPTIONS" />
+                <SearchableSelect v-model="form.tax_regime" :options="TAX_REGIME_OPTIONS" :searchable="false" />
               </FormField>
               <FormField label="Contribuyente Especial (Resolución)">
                 <Input v-model="form.special_taxpayer" placeholder="Ej. 5368 (opcional)" />

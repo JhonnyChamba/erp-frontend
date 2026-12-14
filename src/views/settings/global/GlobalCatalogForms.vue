@@ -6,7 +6,7 @@ import FormActions from '@/components/layout/FormActions.vue'
 import Button from '@/components/ui/Button.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import {
   createModule,
   createSubModule,
@@ -456,7 +456,7 @@ async function handleSubmit() {
             </div>
             <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
               <FormField label="Icono (Solar)">
-                <Select v-model="formModule.desc_icon" :options="SUGGESTED_MODULE_ICONS" />
+                <SearchableSelect v-model="formModule.desc_icon" :options="SUGGESTED_MODULE_ICONS" />
               </FormField>
               <FormField label="Orden en Menú">
                 <Input v-model.number="formModule.order_index" type="number" min="0" />
@@ -478,7 +478,7 @@ async function handleSubmit() {
           <template v-else-if="kind === 'submodule'">
             <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
               <FormField label="Módulo Principal" required>
-                <Select v-model="selectedSubModuleParentValue" :options="moduleOptions" />
+                <SearchableSelect v-model="selectedSubModuleParentValue" :options="moduleOptions" />
               </FormField>
               <FormField label="Código">
                 <Input v-model="formSubModule.code" readonly class="font-mono uppercase" />
@@ -492,7 +492,7 @@ async function handleSubmit() {
                 <Input v-model="formSubModule.url_desc" placeholder="/ventas/facturas" required />
               </FormField>
               <FormField label="Icono">
-                <Select v-model="formSubModule.desc_icon" :options="SUGGESTED_MODULE_ICONS" />
+                <SearchableSelect v-model="formSubModule.desc_icon" :options="SUGGESTED_MODULE_ICONS" />
               </FormField>
               <FormField label="Orden">
                 <Input v-model.number="formSubModule.order_index" type="number" min="0" />
@@ -575,10 +575,10 @@ async function handleSubmit() {
             </FormField>
             <div class="grid grid-cols-1 gap-4" :class="isEditing ? 'md:grid-cols-5' : 'md:grid-cols-4'">
               <FormField label="Método de Cálculo" required>
-                <Select v-model="formTax.calculation_method" :options="taxCalculationMethodOptions" />
+                <SearchableSelect v-model="formTax.calculation_method" :options="taxCalculationMethodOptions" :searchable="false" />
               </FormField>
               <FormField label="Tipo de Base (XML/RIDE)" required>
-                <Select v-model="formTax.base_type" :options="taxBaseTypeOptions" />
+                <SearchableSelect v-model="formTax.base_type" :options="taxBaseTypeOptions" :searchable="false" />
               </FormField>
               <FormField v-if="formTax.calculation_method === 'PERCENTAGE'" label="Tarifa (%)" required>
                 <Input v-model.number="formTax.percentage" type="number" step="0.0001" min="0" required />
@@ -590,7 +590,7 @@ async function handleSubmit() {
                 <Input v-model.number="formTax.calculation_order" type="number" min="1" required />
               </FormField>
               <FormField v-if="isEditing" label="Estado">
-                <Select v-model="formTax.status" :options="statusOptions" />
+                <SearchableSelect v-model="formTax.status" :options="statusOptions" :searchable="false" />
               </FormField>
             </div>
             <div class="flex flex-wrap gap-6 pt-1">
@@ -641,10 +641,10 @@ async function handleSubmit() {
             </div>
             <div class="grid grid-cols-1 gap-4" :class="isEditing ? 'md:grid-cols-2' : ''">
               <FormField label="Aplica a">
-                <Select v-model="formDocType.type" :options="docTypeTargetOptions" />
+                <SearchableSelect v-model="formDocType.type" :options="docTypeTargetOptions" :searchable="false" />
               </FormField>
               <FormField v-if="isEditing" label="Estado">
-                <Select v-model="formDocType.status" :options="statusOptions" />
+                <SearchableSelect v-model="formDocType.status" :options="statusOptions" :searchable="false" />
               </FormField>
             </div>
           </template>

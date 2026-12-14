@@ -6,7 +6,7 @@ import ActionMenu, { type UiActionMenuItem } from '@/components/ui/ActionMenu.vu
 import Badge from '@/components/ui/Badge.vue'
 import DataTable, { type DataTableColumn } from '@/components/ui/DataTable.vue'
 import FormField from '@/components/ui/FormField.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import { CampeonatoApi } from '@/services/campeonato.service'
 import { toastService as toast } from '@/lib/services/toast'
 
@@ -152,7 +152,7 @@ const rosterColumns: DataTableColumn[] = [
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
       <FormField label="Equipo Inscrito">
-        <Select v-model="selectedTeamRegId" :options="teamRegOptions" @change="loadRoster" />
+        <SearchableSelect v-model="selectedTeamRegId" :options="teamRegOptions" @change="loadRoster" />
       </FormField>
 
       <div

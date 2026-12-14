@@ -6,7 +6,7 @@ import FormActions from '@/components/layout/FormActions.vue'
 import Badge from '@/components/ui/Badge.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import {
   createSubscription,
   getSubscriptions,
@@ -229,7 +229,7 @@ async function handleSubmit() {
 
         <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
           <FormField label="Plan SaaS a Asignar" required class="md:col-span-2">
-            <Select v-model="selectedPlanValue" :options="planOptions" />
+            <SearchableSelect v-model="selectedPlanValue" :options="planOptions" :searchable="false" required />
           </FormField>
           <FormField label="Fecha de Inicio" required>
             <Input v-model="form.begin_date" type="date" required />

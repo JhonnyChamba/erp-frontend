@@ -8,7 +8,7 @@ import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
 import Modal from '@/components/ui/Modal.vue'
 import Pagination from '@/components/ui/Pagination.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import type { CompanyItem } from '@/services/config.service'
 import {
   formatEcuadorDateTime,
@@ -186,10 +186,10 @@ onMounted(() => {
     <!-- Filtros -->
     <div class="flex flex-wrap items-end gap-3 rounded-xl border border-ds-border bg-ds-surface p-4">
       <FormField v-if="!fixedCompanyId" label="Empresa" class="min-w-[220px] flex-1">
-        <Select v-model="filterCompanyId" :options="companyOptions" />
+        <SearchableSelect v-model="filterCompanyId" :options="companyOptions" />
       </FormField>
       <FormField label="Estado" class="min-w-[170px]">
-        <Select v-model="filterStatus" :options="statusOptions" />
+        <SearchableSelect v-model="filterStatus" :options="statusOptions" :searchable="false" />
       </FormField>
       <FormField label="Desde" class="min-w-[150px]">
         <Input v-model="filterFrom" type="date" />
