@@ -18,6 +18,7 @@ import {
   Trash2,
 } from 'lucide-vue-next'
 import BrandLogo from '@/components/common/BrandLogo.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
 import ActionMenu, { type UiActionMenuItem } from '@/components/ui/ActionMenu.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -96,6 +97,7 @@ const docTypeSearch = ref('')
 // Active Form
 type ActiveFormKind =
   | 'company'
+  | 'company-branches'
   | 'subscription'
   | 'branch'
   | 'user'
@@ -103,6 +105,7 @@ type ActiveFormKind =
   | GlobalCatalogFormKind
   | null
 const activeForm = ref<ActiveFormKind>(null)
+const returnToCompanyBranches = ref(false)
 const isEditing = ref(false)
 const isReadOnly = ref(false)
 const selectedCompany = ref<CompanyItem | null>(null)
@@ -293,10 +296,11 @@ function openSubscription(comp: CompanyItem) {
   activeForm.value = 'subscription'
 }
 
-function openBranch(b: BranchItem | null, readonly: boolean) {
+function openBranch(b: BranchItem | null, readonly: boolean, fromCompanyBranches = false) {
   selectedBranch.value = b
   isEditing.value = Boolean(b)
   isReadOnly.value = readonly
+  returnToCompanyBranches.value = fromCompanyBranches
   activeForm.value = 'branch'
 }
 
@@ -349,9 +353,36 @@ function openDocType(dt: DocumentTypeItem | null, readonly: boolean) {
   activeForm.value = 'document-type'
 }
 
+async function loadCompanyBranches(companyId: number) {
+  loading.value = true
+  try {
+    const res = await getBranches(companyId)
+    branches.value = Array.isArray(res) ? res : res?.data || []
+  } catch {
+    toast.error('No se pudieron cargar las sucursales de la empresa.')
+  } finally {
+    loading.value = false
+  }
+}
+
 async function handleFormSaved() {
+  if (activeForm.value === 'branch' && returnToCompanyBranches.value && selectedCompany.value) {
+    returnToCompanyBranches.value = false
+    activeForm.value = 'company-branches'
+    await loadCompanyBranches(selectedCompany.value.id)
+    return
+  }
   activeForm.value = null
   await loadTabData()
+}
+
+function handleBranchBack() {
+  if (returnToCompanyBranches.value && selectedCompany.value) {
+    returnToCompanyBranches.value = false
+    activeForm.value = 'company-branches'
+    return
+  }
+  activeForm.value = null
 }
 
 async function handleConfirmDelete() {
@@ -365,7 +396,11 @@ async function handleConfirmDelete() {
     else if (kind === 'docType') await deleteDocumentType(id)
     toast.success('Registro eliminado correctamente.')
     confirmDeleteTarget.value = null
-    await loadTabData()
+    if (activeForm.value === 'company-branches' && selectedCompany.value) {
+      await loadCompanyBranches(selectedCompany.value.id)
+    } else {
+      await loadTabData()
+    }
   } catch (err: unknown) {
     const msg =
       (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
@@ -380,7 +415,11 @@ async function handleMarkMatrix(b: BranchItem) {
   try {
     await setMainBranch(branchCompanyId.value, b.id)
     toast.success(`"${b.name}" marcada como matriz.`)
-    await loadTabData()
+    if (activeForm.value === 'company-branches' && selectedCompany.value) {
+      await loadCompanyBranches(selectedCompany.value.id)
+    } else {
+      await loadTabData()
+    }
   } catch {
     toast.error('No se pudo marcar como matriz.')
   }
@@ -406,9 +445,11 @@ async function handleToggleDocType(dt: DocumentTypeItem) {
   }
 }
 
-function openCompanyBranches(c: CompanyItem) {
+async function openCompanyBranches(c: CompanyItem) {
+  selectedCompany.value = c
   branchCompanyId.value = c.id
-  switchTab('branches')
+  activeForm.value = 'company-branches'
+  await loadCompanyBranches(c.id)
 }
 
 // ActionMenus
@@ -421,10 +462,10 @@ function companyMenu(c: CompanyItem): UiActionMenuItem[] {
   ]
 }
 
-function branchMenu(b: BranchItem): UiActionMenuItem[] {
+function branchMenu(b: BranchItem, fromCompanyBranches = false): UiActionMenuItem[] {
   const items: UiActionMenuItem[] = [
-    { label: 'Ver Detalle', icon: Eye, onClick: () => openBranch(b, true) },
-    { label: 'Editar', icon: Pencil, onClick: () => openBranch(b, false) },
+    { label: 'Ver Detalle', icon: Eye, onClick: () => openBranch(b, true, fromCompanyBranches) },
+    { label: 'Editar', icon: Pencil, onClick: () => openBranch(b, false, fromCompanyBranches) },
   ]
   if (!b.isMatrix) {
     items.push({ label: 'Marcar como matriz', icon: Star, onClick: () => handleMarkMatrix(b) })
@@ -735,6 +776,58 @@ const docTypeCols: DataTableColumn[] = [
           @saved="loadTabData"
         />
 
+        <div
+          v-else-if="activeForm === 'company-branches' && selectedCompany"
+          class="rounded-xl border border-border-subtle bg-surface p-6 space-y-5"
+        >
+          <PageHeader
+            :title="`Sucursales — ${selectedCompany.business_name || selectedCompany.trade_name}`"
+            :subtitle="`RUC: ${selectedCompany.ruc} • Establecimientos y puntos físicos registrados`"
+          >
+            <template #actions>
+              <Button variant="outline" @click="activeForm = null">
+                <ArrowLeft class="h-4 w-4" />
+                <span>Volver</span>
+              </Button>
+              <Button @click="openBranch(null, false, true)">
+                <Plus class="h-4 w-4" />
+                <span>Nueva Sucursal</span>
+              </Button>
+            </template>
+          </PageHeader>
+
+          <DataTable
+            :columns="branchCols"
+            :items="branches"
+            :loading="loading"
+            empty-title="Sin sucursales"
+            empty-description="Esta empresa aún no tiene sucursales registradas."
+          >
+            <template #cell-code="{ item: b }">
+              <span class="font-mono font-semibold text-text-primary">{{ b.code }}</span>
+            </template>
+            <template #cell-name="{ item: b }">
+              <span class="font-medium text-text-primary">{{ b.name }}</span>
+            </template>
+            <template #cell-address="{ item: b }">
+              <span class="text-text-secondary">{{ b.address }}</span>
+            </template>
+            <template #cell-isMatrix="{ item: b }">
+              <Badge :variant="b.isMatrix ? 'warning' : 'neutral'">
+                {{ b.isMatrix ? 'Matriz' : 'Sucursal' }}
+              </Badge>
+            </template>
+            <template #cell-enabled="{ item: b }">
+              <Badge :variant="b.enabled ? 'success' : 'danger'">
+                {{ b.enabled ? 'Activo' : 'Inactivo' }}
+              </Badge>
+            </template>
+            <template #cell-actions="{ item: b }">
+              <ActionMenu :items="branchMenu(b, true)" />
+            </template>
+          </DataTable>
+        </div>
+
         <SettingsBranchForm
           v-else-if="activeForm === 'branch'"
           :branch="selectedBranch"
@@ -743,7 +836,7 @@ const docTypeCols: DataTableColumn[] = [
           :current-company-id="branchCompanyId"
           :companies="companies"
           :branches="branches"
-          @back="activeForm = null"
+          @back="handleBranchBack"
           @saved="handleFormSaved"
         />
 
