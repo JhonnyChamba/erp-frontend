@@ -86,10 +86,11 @@
 
           <div class="md:col-span-4">
             <FormField label="Rol de Permisos Asignado" html-for="emp-user-role" required>
-              <Select
+              <SearchableSelect
                 id="emp-user-role"
                 :model-value="userRoleId ? String(userRoleId) : ''"
                 :options="roleOptions"
+                :searchable="false"
                 placeholder="Selecciona un rol..."
                 @update:model-value="(v) => emit('update:userRoleId', v ? Number(v) : null)"
               />
@@ -105,11 +106,12 @@
               required
               hint="El colaborador quedará enlazado a esta cuenta y podrá identificarse con sus credenciales actuales."
             >
-              <Select
+              <SearchableSelect
                 id="emp-existing-user"
                 :model-value="userId ? String(userId) : ''"
                 :options="userOptions"
                 placeholder="Selecciona un usuario registrado..."
+                search-placeholder="Buscar usuario..."
                 @update:model-value="(v) => emit('update:userId', v ? Number(v) : null)"
               />
             </FormField>
@@ -124,7 +126,8 @@
 import { Lock, Mail, ShieldCheck } from 'lucide-vue-next'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select, { type SelectOption } from '@/components/ui/Select.vue'
+import { type SearchableSelectOption as SelectOption } from '@/components/ui/SearchableSelect.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Switch from '@/components/ui/Switch.vue'
 
 interface Props {

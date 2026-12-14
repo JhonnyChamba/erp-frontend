@@ -3,21 +3,23 @@
     <form class="space-y-4" @submit.prevent="onSubmit">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <FormField label="Cliente" html-for="apt-customer" required>
-          <Select
+          <SearchableSelect
             id="apt-customer"
             v-model="customerValue"
             :options="customerOptions"
             placeholder="Seleccionar cliente..."
+            search-placeholder="Buscar cliente..."
             required
           />
         </FormField>
 
         <FormField label="Especialista / Profesional" html-for="apt-employee" required>
-          <Select
+          <SearchableSelect
             id="apt-employee"
             v-model="employeeValue"
             :options="specialistOptions"
             placeholder="Seleccione especialista..."
+            search-placeholder="Buscar especialista..."
             required
           />
         </FormField>
@@ -57,10 +59,11 @@
         <div class="rounded-xl border border-ds-border bg-ds-bg p-3.5 space-y-3">
           <div class="flex flex-col sm:flex-row gap-2">
             <div class="flex-1">
-              <Select
+              <SearchableSelect
                 v-model="selectedServiceId"
                 :options="serviceOptions"
                 placeholder="-- Elegir servicio para agregar --"
+                search-placeholder="Buscar servicio..."
               />
             </div>
             <Button :disabled="!selectedServiceId" @click="addService">
@@ -152,7 +155,7 @@ import Button from '@/components/ui/Button.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
 import Modal from '@/components/ui/Modal.vue'
-import Select, { type SelectOption } from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption as SelectOption } from '@/components/ui/SearchableSelect.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 
 export interface NewAppointmentFormState {

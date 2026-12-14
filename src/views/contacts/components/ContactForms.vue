@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Search } from 'lucide-vue-next'
 import Card from '@/components/ui/Card.vue'
 import FormHeader from '@/components/layout/FormHeader.vue'
 import FormActions from '@/components/layout/FormActions.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption } from '@/components/ui/SearchableSelect.vue'
 import Button from '@/components/ui/Button.vue'
 import { sanitizeEcuadorDocInput } from '@/lib/services/ecuador-id'
 import type { ContactCategoryItem } from '@/services/contacts.service'
@@ -56,6 +57,40 @@ const onDocInput = (targetForm: { tipo_documento: string; num_document: string }
 const onPhoneInput = (targetForm: { telefono: string }, val: string) => {
   targetForm.telefono = val.replace(/\D/g, '').slice(0, 10)
 }
+
+const activeInactiveOptions: SearchableSelectOption[] = [
+  { value: 'activo', label: 'Activo' },
+  { value: 'inactivo', label: 'Inactivo' },
+]
+
+const providerPaymentOptions: SearchableSelectOption[] = [
+  { value: 'contado', label: 'Contado' },
+  { value: 'credito_15', label: 'Crédito 15 días' },
+  { value: 'credito_30', label: 'Crédito 30 días' },
+  { value: 'credito_60', label: 'Crédito 60 días' },
+  { value: 'transferencia', label: 'Transferencia' },
+]
+
+const contactCategoryTypeOptions: SearchableSelectOption[] = [
+  { value: 'CLIENTE', label: 'Cliente' },
+  { value: 'PROVEEDOR', label: 'Proveedor' },
+  { value: 'VENDEDOR', label: 'Vendedor' },
+]
+
+const customerCategoryOptions = computed<SearchableSelectOption[]>(() => [
+  { value: '', label: 'Sin categoría' },
+  ...props.customerCategories.map((c) => ({ value: c.id, label: c.name })),
+])
+
+const providerCategoryOptions = computed<SearchableSelectOption[]>(() => [
+  { value: '', label: 'Sin categoría' },
+  ...props.providerCategories.map((c) => ({ value: c.id, label: c.name })),
+])
+
+const sellerCategoryOptions = computed<SearchableSelectOption[]>(() => [
+  { value: '', label: 'Sin categoría' },
+  ...props.sellerCategories.map((c) => ({ value: c.id, label: c.name })),
+])
 </script>
 
 <template>
@@ -79,11 +114,13 @@ const onPhoneInput = (targetForm: { telefono: string }, val: string) => {
       <fieldset :disabled="isReadOnly" class="m-0 min-w-0 border-0 p-0">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
           <FormField label="Tipo Documento" required class="md:col-span-5">
-            <Select v-model="props.formCustomer.tipo_documento" required>
-              <option v-for="opt in customerDocTypeOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </Select>
+            <SearchableSelect
+              v-model="props.formCustomer.tipo_documento"
+              :options="customerDocTypeOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+              required
+            />
           </FormField>
 
           <FormField label="Número Documento" required class="md:col-span-7">
@@ -166,22 +203,22 @@ const onPhoneInput = (targetForm: { telefono: string }, val: string) => {
           </FormField>
 
           <FormField label="Categoría (Opcional)" class="md:col-span-6">
-            <Select
+            <SearchableSelect
               :model-value="props.formCustomer.category_id ?? ''"
+              :options="customerCategoryOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
               @update:model-value="props.formCustomer.category_id = $event ? Number($event) : null"
-            >
-              <option value="">Sin categoría</option>
-              <option v-for="cat in customerCategories" :key="cat.id" :value="cat.id">
-                {{ cat.name }}
-              </option>
-            </Select>
+            />
           </FormField>
 
           <FormField v-if="isEditMode" label="Estado" class="md:col-span-6">
-            <Select v-model="props.formCustomer.estado">
-              <option value="activo">Activo</option>
-              <option value="inactivo">Inactivo</option>
-            </Select>
+            <SearchableSelect
+              v-model="props.formCustomer.estado"
+              :options="activeInactiveOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+            />
           </FormField>
         </div>
       </fieldset>
@@ -215,11 +252,13 @@ const onPhoneInput = (targetForm: { telefono: string }, val: string) => {
       <fieldset :disabled="isReadOnly" class="m-0 min-w-0 border-0 p-0">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
           <FormField label="Tipo Documento" required class="md:col-span-5">
-            <Select v-model="props.formProvider.tipo_documento" required>
-              <option v-for="opt in providerDocTypeOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </Select>
+            <SearchableSelect
+              v-model="props.formProvider.tipo_documento"
+              :options="providerDocTypeOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+              required
+            />
           </FormField>
 
           <FormField label="Número Documento / RUC" required class="md:col-span-7">
@@ -298,13 +337,12 @@ const onPhoneInput = (targetForm: { telefono: string }, val: string) => {
           </FormField>
 
           <FormField label="Forma de Pago" class="md:col-span-4">
-            <Select v-model="props.formProvider.forma_pago">
-              <option value="contado">Contado</option>
-              <option value="credito_15">Crédito 15 días</option>
-              <option value="credito_30">Crédito 30 días</option>
-              <option value="credito_60">Crédito 60 días</option>
-              <option value="transferencia">Transferencia</option>
-            </Select>
+            <SearchableSelect
+              v-model="props.formProvider.forma_pago"
+              :options="providerPaymentOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+            />
           </FormField>
 
           <FormField label="Banco (Opcional)" class="md:col-span-4">
@@ -320,22 +358,22 @@ const onPhoneInput = (targetForm: { telefono: string }, val: string) => {
           </FormField>
 
           <FormField label="Categoría (Opcional)" class="md:col-span-6">
-            <Select
+            <SearchableSelect
               :model-value="props.formProvider.category_id ?? ''"
+              :options="providerCategoryOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
               @update:model-value="props.formProvider.category_id = $event ? Number($event) : null"
-            >
-              <option value="">Sin categoría</option>
-              <option v-for="cat in providerCategories" :key="cat.id" :value="cat.id">
-                {{ cat.name }}
-              </option>
-            </Select>
+            />
           </FormField>
 
           <FormField v-if="isEditMode" label="Estado" class="md:col-span-6">
-            <Select v-model="props.formProvider.estado">
-              <option value="activo">Activo</option>
-              <option value="inactivo">Inactivo</option>
-            </Select>
+            <SearchableSelect
+              v-model="props.formProvider.estado"
+              :options="activeInactiveOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+            />
           </FormField>
         </div>
       </fieldset>
@@ -369,11 +407,13 @@ const onPhoneInput = (targetForm: { telefono: string }, val: string) => {
       <fieldset :disabled="isReadOnly" class="m-0 min-w-0 border-0 p-0">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
           <FormField label="Tipo Documento" required class="md:col-span-5">
-            <Select v-model="props.formSeller.tipo_documento" required>
-              <option v-for="opt in sellerDocTypeOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </Select>
+            <SearchableSelect
+              v-model="props.formSeller.tipo_documento"
+              :options="sellerDocTypeOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+              required
+            />
           </FormField>
 
           <FormField label="Número Documento" required class="md:col-span-7">
@@ -456,22 +496,22 @@ const onPhoneInput = (targetForm: { telefono: string }, val: string) => {
           </FormField>
 
           <FormField label="Categoría (Opcional)" class="md:col-span-6">
-            <Select
+            <SearchableSelect
               :model-value="props.formSeller.category_id ?? ''"
+              :options="sellerCategoryOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
               @update:model-value="props.formSeller.category_id = $event ? Number($event) : null"
-            >
-              <option value="">Sin categoría</option>
-              <option v-for="cat in sellerCategories" :key="cat.id" :value="cat.id">
-                {{ cat.name }}
-              </option>
-            </Select>
+            />
           </FormField>
 
           <FormField v-if="isEditMode" label="Estado" class="md:col-span-6">
-            <Select v-model="props.formSeller.estado">
-              <option value="activo">Activo</option>
-              <option value="inactivo">Inactivo</option>
-            </Select>
+            <SearchableSelect
+              v-model="props.formSeller.estado"
+              :options="activeInactiveOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+            />
           </FormField>
         </div>
       </fieldset>
@@ -514,11 +554,13 @@ const onPhoneInput = (targetForm: { telefono: string }, val: string) => {
           </FormField>
 
           <FormField label="Tipo de Contacto" required class="md:col-span-8">
-            <Select v-model="props.formCategory.category_type" required>
-              <option value="CLIENTE">Cliente</option>
-              <option value="PROVEEDOR">Proveedor</option>
-              <option value="VENDEDOR">Vendedor</option>
-            </Select>
+            <SearchableSelect
+              v-model="props.formCategory.category_type"
+              :options="contactCategoryTypeOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
+              required
+            />
           </FormField>
 
           <FormField label="Nombre de la Categoría" required class="md:col-span-12">
@@ -537,13 +579,13 @@ const onPhoneInput = (targetForm: { telefono: string }, val: string) => {
           </FormField>
 
           <FormField v-if="isEditMode" label="Estado" class="md:col-span-6">
-            <Select
+            <SearchableSelect
               :model-value="props.formCategory.status ? 'activo' : 'inactivo'"
+              :options="activeInactiveOptions"
+              :searchable="false"
+              :disabled="isReadOnly"
               @update:model-value="props.formCategory.status = $event === 'activo'"
-            >
-              <option value="activo">Activo</option>
-              <option value="inactivo">Inactivo</option>
-            </Select>
+            />
           </FormField>
         </div>
       </fieldset>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Modal from '@/components/ui/Modal.vue'
 import FormField from '@/components/ui/FormField.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption } from '@/components/ui/SearchableSelect.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import Button from '@/components/ui/Button.vue'
 import type { WorkOrder } from '@/services/technical-service.service'
@@ -13,6 +13,18 @@ defineProps<{
   notes: string
   saving: boolean
 }>()
+
+const orderStatusOptions: SearchableSelectOption[] = [
+  { value: 'RECIBIDO', label: 'Recibido (En Espera)' },
+  { value: 'EN_DIAGNOSTICO', label: 'En Diagnóstico' },
+  { value: 'PRESUPUESTADO', label: 'Presupuestado' },
+  { value: 'APROBADO', label: 'Aprobado por Cliente' },
+  { value: 'EN_REPARACION', label: 'En Reparación' },
+  { value: 'EN_ESPERA_REPUESTOS', label: 'En Espera de Repuestos' },
+  { value: 'LISTO_ENTREGA', label: 'Listo para Entrega' },
+  { value: 'ENTREGADO', label: 'Entregado al Cliente' },
+  { value: 'CANCELADO', label: 'Cancelado / No Aceptado' },
+]
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -38,20 +50,12 @@ const emit = defineEmits<{
       </div>
 
       <FormField label="Nuevo Estado" required>
-        <Select
+        <SearchableSelect
           :model-value="status"
+          :options="orderStatusOptions"
+          :searchable="false"
           @update:model-value="emit('update:status', String($event))"
-        >
-          <option value="RECIBIDO">Recibido (En Espera)</option>
-          <option value="EN_DIAGNOSTICO">En Diagnóstico</option>
-          <option value="PRESUPUESTADO">Presupuestado</option>
-          <option value="APROBADO">Aprobado por Cliente</option>
-          <option value="EN_REPARACION">En Reparación</option>
-          <option value="EN_ESPERA_REPUESTOS">En Espera de Repuestos</option>
-          <option value="LISTO_ENTREGA">Listo para Entrega</option>
-          <option value="ENTREGADO">Entregado al Cliente</option>
-          <option value="CANCELADO">Cancelado / No Aceptado</option>
-        </Select>
+        />
       </FormField>
 
       <FormField label="Notas / Observaciones del Cambio de Estado">

@@ -6,7 +6,7 @@ import FormHeader from '@/components/layout/FormHeader.vue'
 import FormActions from '@/components/layout/FormActions.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption } from '@/components/ui/SearchableSelect.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import Button from '@/components/ui/Button.vue'
 import { formatMoney } from '@/lib/services/formatters'
@@ -25,6 +25,69 @@ const props = defineProps<{
   employees: EmployeeItem[]
   branches: BranchItem[]
 }>()
+
+const customerOptions = computed<SearchableSelectOption[]>(() => [
+  { value: '', label: 'Seleccionar cliente...' },
+  ...props.customers.map((c) => ({
+    value: c.id,
+    label: c.razon_social || c.nombre_comercial || 'Cliente',
+    subtitle: c.num_document ? `RUC/C.I.: ${c.num_document}` : undefined,
+    avatarText: (c.razon_social || c.nombre_comercial || 'CL').slice(0, 2).toUpperCase(),
+  })),
+])
+
+const technicianOptions = computed<SearchableSelectOption[]>(() => [
+  { value: '', label: 'Por Asignar' },
+  ...props.employees.map((e) => ({
+    value: e.id,
+    label: `${e.first_name} ${e.last_name}`,
+    subtitle: e.category?.name || undefined,
+    avatarText: `${e.first_name?.[0] || ''}${e.last_name?.[0] || ''}`.toUpperCase() || 'TC',
+  })),
+])
+
+const branchOptions = computed<SearchableSelectOption[]>(() =>
+  props.branches.map((b) => ({ value: b.id, label: b.name })),
+)
+
+const serviceTypeOptions: SearchableSelectOption[] = [
+  { value: 'REPARACION', label: 'Reparación' },
+  { value: 'MANTENIMIENTO_PREVENTIVO', label: 'Mantenimiento Preventivo' },
+  { value: 'DIAGNOSTICO', label: 'Solo Diagnóstico' },
+  { value: 'GARANTIA', label: 'Garantía' },
+]
+
+const priorityOptions: SearchableSelectOption[] = [
+  { value: 'BAJA', label: 'Baja' },
+  { value: 'MEDIA', label: 'Media' },
+  { value: 'ALTA', label: 'Alta' },
+  { value: 'URGENTE', label: 'Urgente' },
+]
+
+const equipmentTypeOptions: SearchableSelectOption[] = [
+  { value: 'Smartphone', label: 'Smartphone / Celular' },
+  { value: 'Laptop', label: 'Laptop / Portátil' },
+  { value: 'PC Escritorio', label: 'PC de Escritorio / Torre' },
+  { value: 'Tablet', label: 'Tablet / iPad' },
+  { value: 'Consola', label: 'Consola de Videojuegos' },
+  { value: 'Smartwatch', label: 'Smartwatch / Reloj Inteligente' },
+  { value: 'TV / Monitor', label: 'TV / Monitor' },
+  { value: 'Impresora', label: 'Impresora / Multifunción' },
+  { value: 'Audio / Parlante', label: 'Equipo de Audio / Parlante' },
+  { value: 'Otro', label: 'Otro Dispositivo' },
+]
+
+const itemTypeOptions: SearchableSelectOption[] = [
+  { value: 'REPUESTO', label: 'Repuesto' },
+  { value: 'MANO_OBRA', label: 'Mano de Obra' },
+  { value: 'SERVICIO', label: 'Servicio' },
+  { value: 'OTRO', label: 'Otro' },
+]
+
+const itemTaxRateOptions: SearchableSelectOption[] = [
+  { value: 15, label: '15%' },
+  { value: 0, label: '0%' },
+]
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -137,16 +200,14 @@ const calculatedBalance = computed(() => {
 
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             <FormField label="Seleccionar Cliente Registrado" required class="md:col-span-2">
-              <Select
+              <SearchableSelect
                 :model-value="form.customer_id ?? ''"
+                :options="customerOptions"
+                :disabled="isReadOnly"
+                placeholder="Seleccionar cliente..."
+                search-placeholder="Buscar cliente..."
                 @update:model-value="onCustomerSelected"
-              >
-                <option value="">Seleccionar cliente...</option>
-                <option v-for="c in customers" :key="c.id" :value="c.id">
-                  {{ c.razon_social || c.nombre_comercial || 'Cliente' }}
-                  {{ c.num_document ? `(${c.num_document})` : '' }}
-                </option>
-              </Select>
+              />
             </FormField>
 
             <FormField label="Nombre Completo del Cliente" required class="md:col-span-2">
@@ -162,40 +223,41 @@ const calculatedBalance = computed(() => {
             </FormField>
 
             <FormField label="Técnico Responsable" class="md:col-span-2">
-              <Select
+              <SearchableSelect
                 :model-value="form.technician_id ?? ''"
+                :options="technicianOptions"
+                :disabled="isReadOnly"
+                placeholder="Por Asignar"
+                search-placeholder="Buscar técnico..."
                 @update:model-value="onTechnicianSelected"
-              >
-                <option value="">Por Asignar</option>
-                <option v-for="e in employees" :key="e.id" :value="e.id">
-                  {{ e.first_name }} {{ e.last_name }}
-                  {{ e.category?.name ? `- ${e.category.name}` : '' }}
-                </option>
-              </Select>
+              />
             </FormField>
 
             <FormField v-if="branches.length > 0" label="Sucursal / Taller">
-              <Select v-model="form.branch_id">
-                <option v-for="b in branches" :key="b.id" :value="b.id">{{ b.name }}</option>
-              </Select>
+              <SearchableSelect
+                v-model="form.branch_id"
+                :options="branchOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
+              />
             </FormField>
 
             <FormField label="Tipo de Servicio" required>
-              <Select v-model="form.service_type">
-                <option value="REPARACION">Reparación</option>
-                <option value="MANTENIMIENTO_PREVENTIVO">Mantenimiento Preventivo</option>
-                <option value="DIAGNOSTICO">Solo Diagnóstico</option>
-                <option value="GARANTIA">Garantía</option>
-              </Select>
+              <SearchableSelect
+                v-model="form.service_type"
+                :options="serviceTypeOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
+              />
             </FormField>
 
             <FormField label="Prioridad">
-              <Select v-model="form.priority">
-                <option value="BAJA">Baja</option>
-                <option value="MEDIA">Media</option>
-                <option value="ALTA">Alta</option>
-                <option value="URGENTE">Urgente</option>
-              </Select>
+              <SearchableSelect
+                v-model="form.priority"
+                :options="priorityOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
+              />
             </FormField>
 
             <FormField label="Fecha Promesa Entrega">
@@ -212,18 +274,12 @@ const calculatedBalance = computed(() => {
 
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <FormField label="Tipo de Equipo" required>
-              <Select v-model="form.equipment_type">
-                <option value="Smartphone">Smartphone / Celular</option>
-                <option value="Laptop">Laptop / Portátil</option>
-                <option value="PC Escritorio">PC de Escritorio / Torre</option>
-                <option value="Tablet">Tablet / iPad</option>
-                <option value="Consola">Consola de Videojuegos</option>
-                <option value="Smartwatch">Smartwatch / Reloj Inteligente</option>
-                <option value="TV / Monitor">TV / Monitor</option>
-                <option value="Impresora">Impresora / Multifunción</option>
-                <option value="Audio / Parlante">Equipo de Audio / Parlante</option>
-                <option value="Otro">Otro Dispositivo</option>
-              </Select>
+              <SearchableSelect
+                v-model="form.equipment_type"
+                :options="equipmentTypeOptions"
+                :searchable="false"
+                :disabled="isReadOnly"
+              />
             </FormField>
 
             <FormField label="Marca" required>
@@ -325,12 +381,12 @@ const calculatedBalance = computed(() => {
                 </tr>
                 <tr v-for="(item, index) in form.items" :key="index">
                   <td class="px-2 py-2">
-                    <Select v-model="item.item_type">
-                      <option value="REPUESTO">Repuesto</option>
-                      <option value="MANO_OBRA">Mano de Obra</option>
-                      <option value="SERVICIO">Servicio</option>
-                      <option value="OTRO">Otro</option>
-                    </Select>
+                    <SearchableSelect
+                      v-model="item.item_type"
+                      :options="itemTypeOptions"
+                      :searchable="false"
+                      :disabled="isReadOnly"
+                    />
                   </td>
                   <td class="px-2 py-2">
                     <Input
@@ -358,10 +414,13 @@ const calculatedBalance = computed(() => {
                     />
                   </td>
                   <td class="px-2 py-2">
-                    <Select v-model.number="item.tax_rate">
-                      <option :value="15">15%</option>
-                      <option :value="0">0%</option>
-                    </Select>
+                    <SearchableSelect
+                      :model-value="item.tax_rate"
+                      :options="itemTaxRateOptions"
+                      :searchable="false"
+                      :disabled="isReadOnly"
+                      @update:model-value="item.tax_rate = Number($event || 0)"
+                    />
                   </td>
                   <td class="px-2 py-2">
                     <Input

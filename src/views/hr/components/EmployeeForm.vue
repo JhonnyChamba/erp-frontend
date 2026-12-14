@@ -19,7 +19,7 @@
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <FormField label="Tipo Identificación" html-for="emp-idtype" required>
-                <Select id="emp-idtype" v-model="localForm.id_type" :options="docTypeOptions" required />
+                <SearchableSelect id="emp-idtype" v-model="localForm.id_type" :options="docTypeOptions" :searchable="false" required />
               </FormField>
 
               <FormField label="Número de Identificación" html-for="emp-idnum" required>
@@ -47,7 +47,7 @@
               </FormField>
 
               <FormField label="Género" html-for="emp-gender">
-                <Select id="emp-gender" v-model="localForm.gender" :options="genderOptions" />
+                <SearchableSelect id="emp-gender" v-model="localForm.gender" :options="genderOptions" :searchable="false" />
               </FormField>
 
               <div class="sm:col-span-2 lg:col-span-4">
@@ -66,11 +66,11 @@
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <FormField label="Cargo / Especialidad" html-for="emp-cat" required>
-                <Select id="emp-cat" v-model="categoryValue" :options="categoryOptions" required />
+                <SearchableSelect id="emp-cat" v-model="categoryValue" :options="categoryOptions" :searchable="false" required />
               </FormField>
 
               <FormField label="Sucursal Asignada" html-for="emp-branch">
-                <Select id="emp-branch" v-model="branchValue" :options="branchOptions" />
+                <SearchableSelect id="emp-branch" v-model="branchValue" :options="branchOptions" :searchable="false" />
               </FormField>
 
               <FormField label="Fecha de Ingreso" html-for="emp-hire" required>
@@ -78,7 +78,7 @@
               </FormField>
 
               <FormField label="Tipo de Contrato" html-for="emp-contract">
-                <Select id="emp-contract" v-model="localForm.contract_type" :options="contractOptions" />
+                <SearchableSelect id="emp-contract" v-model="localForm.contract_type" :options="contractOptions" :searchable="false" />
               </FormField>
 
               <FormField label="Sueldo Base Mensual ($)" html-for="emp-salary">
@@ -86,7 +86,7 @@
               </FormField>
 
               <FormField label="Frecuencia de Pago" html-for="emp-freq">
-                <Select id="emp-freq" v-model="localForm.payment_frequency" :options="frequencyOptions" />
+                <SearchableSelect id="emp-freq" v-model="localForm.payment_frequency" :options="frequencyOptions" :searchable="false" />
               </FormField>
 
               <div class="sm:col-span-2">
@@ -168,7 +168,7 @@
                 <Input id="emp-bank" v-model="localForm.bank_name" placeholder="Banco Pichincha, Guayaquil, Produbanco..." />
               </FormField>
               <FormField label="Tipo de Cuenta" html-for="emp-acc-type">
-                <Select id="emp-acc-type" v-model="localForm.bank_account_type" :options="bankTypeOptions" />
+                <SearchableSelect id="emp-acc-type" v-model="localForm.bank_account_type" :options="bankTypeOptions" :searchable="false" />
               </FormField>
               <FormField label="Número de Cuenta" html-for="emp-acc-num">
                 <Input id="emp-acc-num" v-model="localForm.bank_account_number" mono placeholder="2200123456" />
@@ -207,7 +207,7 @@ import { Briefcase, CalendarCheck, CreditCard, UserCheck } from 'lucide-vue-next
 import Card from '@/components/ui/Card.vue'
 import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
-import Select, { type SelectOption } from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption as SelectOption } from '@/components/ui/SearchableSelect.vue'
 import Switch from '@/components/ui/Switch.vue'
 import FormActions from '@/components/layout/FormActions.vue'
 import FormHeader from '@/components/layout/FormHeader.vue'

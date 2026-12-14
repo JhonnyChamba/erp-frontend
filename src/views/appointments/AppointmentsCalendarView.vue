@@ -34,10 +34,11 @@
         <!-- Filtro de especialistas -->
         <div class="flex flex-wrap items-center gap-2">
           <div class="w-52">
-            <Select
+            <SearchableSelect
               v-model="filterEmployeeValue"
               :options="filterSpecialistOptions"
-              @update:model-value="onFilterEmployee"
+              :searchable="false"
+              @update:model-value="onFilterEmployee(String($event))"
             />
           </div>
           <Button variant="outline" size="sm" :loading="loading" @click="loadAppointments">
@@ -175,7 +176,7 @@ import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Input from '@/components/ui/Input.vue'
-import Select, { type SelectOption } from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption as SelectOption } from '@/components/ui/SearchableSelect.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import AppointmentDetailModal from './components/AppointmentDetailModal.vue'

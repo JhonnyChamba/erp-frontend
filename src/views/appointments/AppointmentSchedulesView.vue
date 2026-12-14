@@ -28,11 +28,12 @@
         </div>
         <div class="md:col-span-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <div class="flex-1 min-w-0">
-            <Select
+            <SearchableSelect
               v-model="selectedEmployeeValue"
               :options="specialistOptions"
               placeholder="-- Seleccione un colaborador --"
-              @update:model-value="onSelectSpecialist"
+              search-placeholder="Buscar colaborador..."
+              @update:model-value="onSelectSpecialist(String($event))"
             />
           </div>
           <Button
@@ -150,7 +151,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
 import Input from '@/components/ui/Input.vue'
-import Select, { type SelectOption } from '@/components/ui/Select.vue'
+import SearchableSelect, { type SearchableSelectOption as SelectOption } from '@/components/ui/SearchableSelect.vue'
 import DataTable, { type DataTableColumn } from '@/components/ui/DataTable.vue'
 
 const scheduleColumns: DataTableColumn[] = [
