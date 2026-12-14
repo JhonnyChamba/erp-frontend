@@ -54,8 +54,17 @@ const resolvedLabel = computed(() => {
     case 'REJECTED':
     case 'RECHAZADA':
     case 'RECHAZADO':
-    case 'DEVUELTA':
       return 'Rechazada'
+    case 'NOT_AUTHORIZED':
+    case 'NO_AUTORIZADA':
+    case 'NO_AUTORIZADO':
+      return 'No Autorizada'
+    case 'RETURNED':
+    case 'DEVUELTA':
+    case 'DEVUELTO':
+      return 'Devuelta'
+    case 'NOT_SENT':
+      return 'Sin Enviar'
     case 'ERROR':
       return 'Error'
     case 'ACTIVO':
@@ -87,7 +96,12 @@ const variantClasses = computed(() => {
     case 'REJECTED':
     case 'RECHAZADA':
     case 'RECHAZADO':
+    case 'NOT_AUTHORIZED':
+    case 'NO_AUTORIZADA':
+    case 'NO_AUTORIZADO':
+    case 'RETURNED':
     case 'DEVUELTA':
+    case 'DEVUELTO':
     case 'ERROR':
     case 'INACTIVO':
     case 'INACTIVE':
