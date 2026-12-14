@@ -42,6 +42,7 @@ import SettingsBranchForm from './SettingsBranchForm.vue'
 import SettingsCompanyForm from './SettingsCompanyForm.vue'
 import SettingsRoleForm from './SettingsRoleForm.vue'
 import SettingsUserForm from './SettingsUserForm.vue'
+import CompanyCleanPanel from './components/CompanyCleanPanel.vue'
 import { getThemeColorHex, getThemeName, type SettingsTab } from './settings.types'
 
 const route = useRoute()
@@ -124,7 +125,9 @@ const availableTabs = computed(() => {
     { id: 'roles', url: '/configuracion?tab=roles' },
     { id: 'branches', url: '/configuracion?tab=branches' },
   ]
-  if (isCurrentUserSuperAdmin.value) return all
+  if (isCurrentUserSuperAdmin.value) {
+    return [...all, { id: 'clean' as SettingsTab, url: '/configuracion?tab=clean' }]
+  }
   const allowed = all.filter((t) => authStore.canAccessUrl(t.url))
   return allowed.length > 0 ? allowed : all
 })
@@ -595,7 +598,25 @@ const branchColumns: DataTableColumn[] = [
       <PageHeader
         title="Configuración de Empresa"
         subtitle="Configuración fiscal, firma electrónica (.p12), usuarios, roles y sucursales"
-      />
+      >
+        <template v-if="isCurrentUserSuperAdmin" #actions>
+          <Button
+            v-if="activeTab !== 'clean'"
+            variant="outline"
+            @click="router.push('/configuracion?tab=clean')"
+          >
+            <Trash2 class="h-4 w-4" />
+            <span>Limpiar Empresa</span>
+          </Button>
+          <Button
+            v-else
+            variant="outline"
+            @click="router.push('/configuracion?tab=companies')"
+          >
+            <span>Volver a Empresa</span>
+          </Button>
+        </template>
+      </PageHeader>
 
       <div
         v-if="errorMsg"
@@ -922,6 +943,20 @@ const branchColumns: DataTableColumn[] = [
             <ActionMenu :items="branchMenuItems(b)" />
           </template>
         </DataTable>
+      </div>
+
+      <!-- TAB: LIMPIAR EMPRESA (SOLO SUPERADMIN) -->
+      <div
+        v-if="activeTab === 'clean' && isCurrentUserSuperAdmin"
+        class="rounded-xl border border-border-subtle bg-surface p-6 space-y-4"
+      >
+        <div>
+          <h2 class="text-base font-bold text-text-primary">Limpiar Empresa ({{ activeCompanyName }})</h2>
+          <p class="text-xs text-text-secondary">
+            Eliminación controlada de datos transaccionales de esta empresa con auditoría permanente.
+          </p>
+        </div>
+        <CompanyCleanPanel :companies="companies" :fixed-company-id="currentCompanyId" />
       </div>
     </template>
 

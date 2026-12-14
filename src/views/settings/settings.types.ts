@@ -1,4 +1,4 @@
-export type SettingsTab = 'companies' | 'users' | 'roles' | 'branches'
+export type SettingsTab = 'companies' | 'users' | 'roles' | 'branches' | 'clean'
 
 export type CompanyFormTab = 'general' | 'fiscal' | 'firma' | 'correo'
 

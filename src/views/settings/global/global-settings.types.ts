@@ -7,6 +7,7 @@ export type GlobalTabId =
   | 'subscriptions'
   | 'taxes'
   | 'document_types'
+  | 'company_clean'
   | 'global_players'
   | 'referee_guilds'
   | 'global_referees'
@@ -67,6 +68,11 @@ export const PLATFORM_TABS: GlobalSidebarItem[] = [
     id: 'document_types',
     label: 'Tipos de Documentos',
     subtitle: 'Tipos de identificación (Cédula, RUC, Pasaporte) y documentos comerciales.',
+  },
+  {
+    id: 'company_clean',
+    label: 'Limpiar Empresa',
+    subtitle: 'Eliminación controlada de datos transaccionales por empresa con auditoría.',
   },
 ]
 

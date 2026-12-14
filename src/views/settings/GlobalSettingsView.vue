@@ -56,6 +56,7 @@ import { toastService as toast } from '@/lib/services/toast'
 import SettingsBranchForm from './SettingsBranchForm.vue'
 import SettingsCompanyForm from './SettingsCompanyForm.vue'
 import GlobalTournamentCatalogs from './components/GlobalTournamentCatalogs.vue'
+import CompanyCleanPanel from './components/CompanyCleanPanel.vue'
 import GlobalCatalogForms, { type GlobalCatalogFormKind } from './global/GlobalCatalogForms.vue'
 import GlobalCompanySubscriptionForm from './global/GlobalCompanySubscriptionForm.vue'
 import GlobalPlanForm from './global/GlobalPlanForm.vue'
@@ -889,6 +890,18 @@ const docTypeCols: DataTableColumn[] = [
           v-else-if="isSportsTab(activeTab)"
           :tab="activeTab"
         />
+
+        <!-- COMPANY CLEAN (SUPERADMIN) -->
+        <div
+          v-else-if="activeTab === 'company_clean'"
+          class="rounded-xl border border-border-subtle bg-surface p-6 space-y-5"
+        >
+          <div>
+            <h2 class="text-lg font-bold text-text-primary">{{ currentSubmoduleMeta.label }}</h2>
+            <p class="text-xs text-text-secondary">{{ currentSubmoduleMeta.subtitle }}</p>
+          </div>
+          <CompanyCleanPanel :companies="companies" />
+        </div>
 
         <!-- PLATFORM TABLES -->
         <div v-else class="rounded-xl border border-border-subtle bg-surface p-6 space-y-5">
