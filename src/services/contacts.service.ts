@@ -11,6 +11,7 @@ export interface CustomerItem {
   telefono: string
   direccion: string
   ciudad?: string
+  category_id?: number | null
   estado: 'activo' | 'inactivo'
   created_at: string
 }
@@ -28,6 +29,7 @@ export interface ProviderItem {
   forma_pago: 'contado' | 'credito_15' | 'credito_30' | 'credito_60' | 'transferencia'
   banco?: string
   num_cuenta?: string
+  category_id?: number | null
   estado: 'activo' | 'inactivo'
   created_at: string
 }
@@ -43,14 +45,29 @@ export interface SellerItem {
   telefono: string
   direccion?: string
   comision_pct: number
+  category_id?: number | null
   estado: 'activo' | 'inactivo'
   created_at: string
 }
 
+export type ContactCategoryType = 'CLIENTE' | 'PROVEEDOR' | 'VENDEDOR'
+
+export interface ContactCategoryItem {
+  id: number
+  company_id: number
+  code: string
+  name: string
+  category_type: ContactCategoryType
+  description?: string
+  status: boolean
+  created_at: string
+}
+
 // Campos que acepta el backend al crear/editar (id, company_id y created_at los gestiona el servidor).
-const CUSTOMER_FIELDS = ['tipo_documento', 'num_document', 'razon_social', 'nombre_comercial', 'email', 'telefono', 'direccion', 'ciudad', 'estado'] as const
-const PROVIDER_FIELDS = ['tipo_documento', 'num_document', 'razon_social', 'nombre_comercial', 'email', 'telefono', 'direccion', 'forma_pago', 'banco', 'num_cuenta', 'estado'] as const
-const SELLER_FIELDS = ['tipo_documento', 'num_document', 'nombres', 'apellidos', 'email', 'telefono', 'direccion', 'comision_pct', 'estado'] as const
+const CUSTOMER_FIELDS = ['tipo_documento', 'num_document', 'razon_social', 'nombre_comercial', 'email', 'telefono', 'direccion', 'ciudad', 'category_id', 'estado'] as const
+const PROVIDER_FIELDS = ['tipo_documento', 'num_document', 'razon_social', 'nombre_comercial', 'email', 'telefono', 'direccion', 'forma_pago', 'banco', 'num_cuenta', 'category_id', 'estado'] as const
+const SELLER_FIELDS = ['tipo_documento', 'num_document', 'nombres', 'apellidos', 'email', 'telefono', 'direccion', 'comision_pct', 'category_id', 'estado'] as const
+const CATEGORY_FIELDS = ['code', 'name', 'category_type', 'description', 'status'] as const
 
 const pick = (data: object, fields: readonly string[]) => {
   const source = data as Record<string, unknown>
@@ -147,3 +164,39 @@ export const consultaDocumentoContacto = (identification: string, companyId?: nu
     `/providers/consulta-documento/${encodeURIComponent(identification.trim())}`,
     withCompany(companyId),
   )
+
+// ==========================================
+// CATEGORÍAS DE CONTACTOS
+// ==========================================
+export const getContactCategories = (
+  type?: ContactCategoryType,
+  companyId?: number,
+): Promise<ContactCategoryItem[]> => {
+  const cfg = withCompany(companyId) as { headers?: Record<string, string>; params?: Record<string, string> }
+  if (type) cfg.params = { type }
+  return request(() => api.get('/contact-categories', cfg))
+}
+
+export const createContactCategory = (
+  data: Partial<Omit<ContactCategoryItem, 'id' | 'company_id' | 'created_at'>>,
+  companyId?: number,
+): Promise<ContactCategoryItem> =>
+  request(() => api.post('/contact-categories', pick(data, CATEGORY_FIELDS), withCompany(companyId)))
+
+export const updateContactCategory = (
+  id: number,
+  data: Partial<ContactCategoryItem>,
+  companyId?: number,
+): Promise<ContactCategoryItem> =>
+  request(() => api.patch(`/contact-categories/${id}`, pick(data, CATEGORY_FIELDS), withCompany(companyId)))
+
+export const toggleContactCategoryStatus = (
+  id: number,
+  companyId?: number,
+): Promise<ContactCategoryItem> =>
+  request(() => api.patch(`/contact-categories/${id}/toggle-status`, {}, withCompany(companyId)))
+
+export const deleteContactCategory = async (id: number, companyId?: number): Promise<boolean> => {
+  await request(() => api.delete(`/contact-categories/${id}`, withCompany(companyId)))
+  return true
+}

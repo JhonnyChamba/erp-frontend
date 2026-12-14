@@ -130,6 +130,10 @@ const routes = [
         redirect: '/contactos?tab=vendedores'
       },
       {
+        path: 'contactos/categorias',
+        redirect: '/contactos?tab=categorias'
+      },
+      {
         path: 'configuracion',
         name: 'configuracion',
         component: () => import('@/views/settings/SettingsView.vue')

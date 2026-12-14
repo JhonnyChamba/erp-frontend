@@ -12,24 +12,31 @@ import { validarCedulaEcuador, validarRucEcuador } from '@/lib/services/ecuador-
 import { toastService } from '@/lib/services/toast'
 import {
   consultaDocumentoContacto,
+  createContactCategory,
   createCustomer,
   createProvider,
   createSeller,
+  deleteContactCategory,
+  getContactCategories,
   getCustomers,
   getProviders,
   getSellers,
+  toggleContactCategoryStatus,
   toggleCustomerStatus,
   toggleProviderStatus,
   toggleSellerStatus,
+  updateContactCategory,
   updateCustomer,
   updateProvider,
   updateSeller,
+  type ContactCategoryItem,
   type CustomerItem,
   type ProviderItem,
   type SellerItem,
 } from '@/services/contacts.service'
 import { getDocumentTypes, type DocumentTypeItem } from '@/services/document-types.service'
 import type {
+  ContactCategoryFormState,
   ContactFilterState,
   ContactTab,
   CustomerFormState,
@@ -48,11 +55,13 @@ const lookingUpDoc = ref(false)
 const customers = ref<CustomerItem[]>([])
 const providers = ref<ProviderItem[]>([])
 const sellers = ref<SellerItem[]>([])
+const categories = ref<ContactCategoryItem[]>([])
 const documentTypes = ref<DocumentTypeItem[]>([])
 
 const draftFilters = ref<ContactFilterState>({
   status: 'todos',
   docType: 'todos',
+  categoryType: 'todos',
   name: '',
   doc: '',
 })
@@ -61,12 +70,17 @@ const appliedFilters = ref<ContactFilterState>({ ...draftFilters.value })
 const showCustomerModal = ref(false)
 const showProviderModal = ref(false)
 const showSellerModal = ref(false)
+const showCategoryModal = ref(false)
 const isEditMode = ref(false)
 const isReadOnly = ref(false)
 const editingId = ref<number | null>(null)
 
 const isFormOpen = computed(
-  () => showCustomerModal.value || showProviderModal.value || showSellerModal.value,
+  () =>
+    showCustomerModal.value ||
+    showProviderModal.value ||
+    showSellerModal.value ||
+    showCategoryModal.value,
 )
 
 const formCustomer = ref<CustomerFormState>({
@@ -78,6 +92,7 @@ const formCustomer = ref<CustomerFormState>({
   telefono: '',
   direccion: '',
   ciudad: '',
+  category_id: null,
   estado: 'activo',
 })
 
@@ -92,6 +107,7 @@ const formProvider = ref<ProviderFormState>({
   forma_pago: 'credito_30',
   banco: '',
   num_cuenta: '',
+  category_id: null,
   estado: 'activo',
 })
 
@@ -104,7 +120,16 @@ const formSeller = ref<SellerFormState>({
   telefono: '',
   direccion: '',
   comision_pct: 5.0,
+  category_id: null,
   estado: 'activo',
+})
+
+const formCategory = ref<ContactCategoryFormState>({
+  code: '',
+  name: '',
+  category_type: 'CLIENTE',
+  description: '',
+  status: true,
 })
 
 const docTypeOptions = computed<DocTypeOption[]>(() => {
@@ -127,13 +152,14 @@ const applyFilters = () => {
   appliedFilters.value = {
     status: draftFilters.value.status,
     docType: draftFilters.value.docType,
+    categoryType: draftFilters.value.categoryType,
     name: draftFilters.value.name.trim().toLowerCase(),
     doc: draftFilters.value.doc.trim().toLowerCase(),
   }
 }
 
 const clearFilters = () => {
-  draftFilters.value = { status: 'todos', docType: 'todos', name: '', doc: '' }
+  draftFilters.value = { status: 'todos', docType: 'todos', categoryType: 'todos', name: '', doc: '' }
   appliedFilters.value = { ...draftFilters.value }
 }
 
@@ -171,10 +197,43 @@ const filteredSellers = computed(() =>
   filterByCommon(sellers.value, (s) => `${s.nombres || ''} ${s.apellidos || ''}`),
 )
 
+const filteredCategories = computed(() => {
+  const f = appliedFilters.value
+  return categories.value.filter((cat) => {
+    if (f.status === 'activo' && !cat.status) return false
+    if (f.status === 'inactivo' && cat.status) return false
+    if (f.categoryType !== 'todos' && cat.category_type !== f.categoryType) return false
+    if (f.name) {
+      const text = `${cat.code} ${cat.name} ${cat.description || ''}`.toLowerCase()
+      if (!text.includes(f.name)) return false
+    }
+    return true
+  })
+})
+
+const customerCategoryOptions = computed(() =>
+  categories.value.filter(
+    (c) => c.category_type === 'CLIENTE' && (c.status || c.id === formCustomer.value.category_id),
+  ),
+)
+
+const providerCategoryOptions = computed(() =>
+  categories.value.filter(
+    (c) => c.category_type === 'PROVEEDOR' && (c.status || c.id === formProvider.value.category_id),
+  ),
+)
+
+const sellerCategoryOptions = computed(() =>
+  categories.value.filter(
+    (c) => c.category_type === 'VENDEDOR' && (c.status || c.id === formSeller.value.category_id),
+  ),
+)
+
 const closeContactForms = () => {
   showCustomerModal.value = false
   showProviderModal.value = false
   showSellerModal.value = false
+  showCategoryModal.value = false
   isEditMode.value = false
   isReadOnly.value = false
   editingId.value = null
@@ -186,7 +245,8 @@ const loadData = async () => {
   try {
     if (activeTab.value === 'clientes') customers.value = await getCustomers(companyId)
     else if (activeTab.value === 'proveedores') providers.value = await getProviders(companyId)
-    else sellers.value = await getSellers(companyId)
+    else if (activeTab.value === 'vendedores') sellers.value = await getSellers(companyId)
+    categories.value = await getContactCategories(undefined, companyId)
   } catch (err: unknown) {
     const apiErr = err as { message?: string }
     toastService.error(apiErr.message || 'Error al cargar los datos', 'Error en Contactos')
@@ -199,7 +259,7 @@ watch(
   () => route.query.tab,
   (newTab) => {
     closeContactForms()
-    if (newTab && ['clientes', 'proveedores', 'vendedores'].includes(String(newTab))) {
+    if (newTab && ['clientes', 'proveedores', 'vendedores', 'categorias'].includes(String(newTab))) {
       activeTab.value = String(newTab) as ContactTab
       void loadData()
     }
@@ -328,6 +388,7 @@ const openCreateCustomer = () => {
     telefono: '',
     direccion: '',
     ciudad: '',
+    category_id: null,
     estado: 'activo',
   }
   showCustomerModal.value = true
@@ -347,6 +408,7 @@ const openEditCustomer = (c: CustomerItem, readOnly = false) => {
     telefono: c.telefono || '',
     direccion: c.direccion || '',
     ciudad: c.ciudad || '',
+    category_id: c.category_id ?? null,
     estado: (c.estado as 'activo' | 'inactivo') || 'activo',
   }
   showCustomerModal.value = true
@@ -365,6 +427,7 @@ const openCreateProvider = () => {
     forma_pago: 'credito_30',
     banco: '',
     num_cuenta: '',
+    category_id: null,
     estado: 'activo',
   }
   showProviderModal.value = true
@@ -386,6 +449,7 @@ const openEditProvider = (p: ProviderItem, readOnly = false) => {
     forma_pago: (p.forma_pago as ProviderFormState['forma_pago']) || 'credito_30',
     banco: p.banco || '',
     num_cuenta: p.num_cuenta || '',
+    category_id: p.category_id ?? null,
     estado: (p.estado as 'activo' | 'inactivo') || 'activo',
   }
   showProviderModal.value = true
@@ -402,6 +466,7 @@ const openCreateSeller = () => {
     telefono: '',
     direccion: '',
     comision_pct: 5.0,
+    category_id: null,
     estado: 'activo',
   }
   showSellerModal.value = true
@@ -421,9 +486,37 @@ const openEditSeller = (s: SellerItem, readOnly = false) => {
     telefono: s.telefono || '',
     direccion: s.direccion || '',
     comision_pct: Number(s.comision_pct || 0),
+    category_id: s.category_id ?? null,
     estado: (s.estado as 'activo' | 'inactivo') || 'activo',
   }
   showSellerModal.value = true
+}
+
+const openCreateCategory = () => {
+  closeContactForms()
+  formCategory.value = {
+    code: '',
+    name: '',
+    category_type: 'CLIENTE',
+    description: '',
+    status: true,
+  }
+  showCategoryModal.value = true
+}
+
+const openEditCategory = (cat: ContactCategoryItem, readOnly = false) => {
+  closeContactForms()
+  isEditMode.value = true
+  isReadOnly.value = readOnly
+  editingId.value = cat.id
+  formCategory.value = {
+    code: cat.code || '',
+    name: cat.name || '',
+    category_type: cat.category_type,
+    description: cat.description || '',
+    status: Boolean(cat.status),
+  }
+  showCategoryModal.value = true
 }
 
 const saveCustomer = async () => {
@@ -574,6 +667,62 @@ const handleToggleSeller = async (s: SellerItem) => {
   }
 }
 
+const saveCategory = async () => {
+  const code = formCategory.value.code.trim().toUpperCase()
+  const name = formCategory.value.name.trim()
+  if (!code || !name) {
+    toastService.error('El código y el nombre de la categoría son obligatorios')
+    return
+  }
+  loading.value = true
+  const companyId = getActiveCompanyId()
+  try {
+    const payload = {
+      code,
+      name,
+      category_type: formCategory.value.category_type,
+      description: formCategory.value.description.trim(),
+      status: isEditMode.value ? formCategory.value.status : true,
+    }
+    if (isEditMode.value && editingId.value) {
+      await updateContactCategory(editingId.value, payload, companyId)
+      toastService.success('Categoría actualizada exitosamente.')
+    } else {
+      await createContactCategory(payload, companyId)
+      toastService.success('Categoría registrada exitosamente.')
+    }
+    closeContactForms()
+    await loadData()
+  } catch (err: unknown) {
+    const apiErr = err as { message?: string }
+    toastService.error(apiErr.message || 'Error al guardar categoría')
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleToggleCategory = async (cat: ContactCategoryItem) => {
+  try {
+    const updated = await toggleContactCategoryStatus(cat.id, getActiveCompanyId())
+    toastService.success(`Categoría "${updated.name}" actualizada.`)
+    await loadData()
+  } catch (err: unknown) {
+    const apiErr = err as { message?: string }
+    toastService.error(apiErr.message || 'Error al cambiar estado')
+  }
+}
+
+const handleDeleteCategory = async (cat: ContactCategoryItem) => {
+  try {
+    await deleteContactCategory(cat.id, getActiveCompanyId())
+    toastService.success(`Categoría "${cat.name}" eliminada.`)
+    await loadData()
+  } catch (err: unknown) {
+    const apiErr = err as { message?: string }
+    toastService.error(apiErr.message || 'Error al eliminar categoría')
+  }
+}
+
 const headerMeta = computed(() => {
   if (activeTab.value === 'proveedores')
     return {
@@ -587,6 +736,12 @@ const headerMeta = computed(() => {
       title: 'Equipo de Vendedores',
       button: 'Nuevo Vendedor',
     }
+  if (activeTab.value === 'categorias')
+    return {
+      badge: 'CONTACTOS • CATEGORÍAS',
+      title: 'Categorías de Contactos',
+      button: 'Nueva Categoría',
+    }
   return {
     badge: 'CONTACTOS • CLIENTES',
     title: 'Directorio de Clientes',
@@ -597,6 +752,7 @@ const headerMeta = computed(() => {
 const handleCreateClick = () => {
   if (activeTab.value === 'proveedores') openCreateProvider()
   else if (activeTab.value === 'vendedores') openCreateSeller()
+  else if (activeTab.value === 'categorias') openCreateCategory()
   else openCreateCustomer()
 }
 
@@ -641,6 +797,8 @@ onUnmounted(() => {
           :customers="filteredCustomers"
           :providers="filteredProviders"
           :sellers="filteredSellers"
+          :categories="filteredCategories"
+          :all-categories="categories"
           @apply-filters="applyFilters"
           @clear-filters="clearFilters"
           @view-customer="openEditCustomer($event, true)"
@@ -652,6 +810,10 @@ onUnmounted(() => {
           @view-seller="openEditSeller($event, true)"
           @edit-seller="openEditSeller($event, false)"
           @toggle-seller="handleToggleSeller"
+          @view-category="openEditCategory($event, true)"
+          @edit-category="openEditCategory($event, false)"
+          @toggle-category="handleToggleCategory"
+          @delete-category="handleDeleteCategory"
         />
       </Card>
     </template>
@@ -661,6 +823,7 @@ onUnmounted(() => {
       :show-customer-modal="showCustomerModal"
       :show-provider-modal="showProviderModal"
       :show-seller-modal="showSellerModal"
+      :show-category-modal="showCategoryModal"
       :is-edit-mode="isEditMode"
       :is-read-only="isReadOnly"
       :loading="loading"
@@ -668,13 +831,18 @@ onUnmounted(() => {
       :form-customer="formCustomer"
       :form-provider="formProvider"
       :form-seller="formSeller"
+      :form-category="formCategory"
       :customer-doc-type-options="docTypeOptions"
       :provider-doc-type-options="providerDocTypeOptions"
       :seller-doc-type-options="providerDocTypeOptions"
+      :customer-categories="customerCategoryOptions"
+      :provider-categories="providerCategoryOptions"
+      :seller-categories="sellerCategoryOptions"
       @close="closeContactForms"
       @save-customer="saveCustomer"
       @save-provider="saveProvider"
       @save-seller="saveSeller"
+      @save-category="saveCategory"
       @lookup-customer="lookupCustomer"
       @lookup-provider="lookupProvider"
       @lookup-seller="lookupSeller"

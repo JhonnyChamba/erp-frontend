@@ -1,8 +1,9 @@
-export type ContactTab = 'clientes' | 'proveedores' | 'vendedores'
+export type ContactTab = 'clientes' | 'proveedores' | 'vendedores' | 'categorias'
 
 export interface ContactFilterState {
   status: 'todos' | 'activo' | 'inactivo'
   docType: string
+  categoryType: 'todos' | 'CLIENTE' | 'PROVEEDOR' | 'VENDEDOR'
   name: string
   doc: string
 }
@@ -21,6 +22,7 @@ export interface CustomerFormState {
   telefono: string
   direccion: string
   ciudad: string
+  category_id: number | null
   estado: 'activo' | 'inactivo'
 }
 
@@ -35,6 +37,7 @@ export interface ProviderFormState {
   forma_pago: 'contado' | 'credito_15' | 'credito_30' | 'credito_60' | 'transferencia'
   banco: string
   num_cuenta: string
+  category_id: number | null
   estado: 'activo' | 'inactivo'
 }
 
@@ -47,7 +50,16 @@ export interface SellerFormState {
   telefono: string
   direccion: string
   comision_pct: number
+  category_id: number | null
   estado: 'activo' | 'inactivo'
+}
+
+export interface ContactCategoryFormState {
+  code: string
+  name: string
+  category_type: 'CLIENTE' | 'PROVEEDOR' | 'VENDEDOR'
+  description: string
+  status: boolean
 }
 
 export function formatPaymentTermLabel(term?: string): string {

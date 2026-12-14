@@ -8,7 +8,9 @@ import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Button from '@/components/ui/Button.vue'
 import { sanitizeEcuadorDocInput } from '@/lib/services/ecuador-id'
+import type { ContactCategoryItem } from '@/services/contacts.service'
 import type {
+  ContactCategoryFormState,
   CustomerFormState,
   DocTypeOption,
   ProviderFormState,
@@ -19,6 +21,7 @@ const props = defineProps<{
   showCustomerModal: boolean
   showProviderModal: boolean
   showSellerModal: boolean
+  showCategoryModal: boolean
   isEditMode: boolean
   isReadOnly: boolean
   loading: boolean
@@ -26,9 +29,13 @@ const props = defineProps<{
   formCustomer: CustomerFormState
   formProvider: ProviderFormState
   formSeller: SellerFormState
+  formCategory: ContactCategoryFormState
   customerDocTypeOptions: DocTypeOption[]
   providerDocTypeOptions: DocTypeOption[]
   sellerDocTypeOptions: DocTypeOption[]
+  customerCategories: ContactCategoryItem[]
+  providerCategories: ContactCategoryItem[]
+  sellerCategories: ContactCategoryItem[]
 }>()
 
 const emit = defineEmits<{
@@ -36,6 +43,7 @@ const emit = defineEmits<{
   (e: 'save-customer'): void
   (e: 'save-provider'): void
   (e: 'save-seller'): void
+  (e: 'save-category'): void
   (e: 'lookup-customer'): void
   (e: 'lookup-provider'): void
   (e: 'lookup-seller'): void
@@ -155,6 +163,18 @@ const onPhoneInput = (targetForm: { telefono: string }, val: string) => {
 
           <FormField label="Ciudad" class="md:col-span-4">
             <Input v-model="props.formCustomer.ciudad" placeholder="Quito" />
+          </FormField>
+
+          <FormField label="Categoría (Opcional)" class="md:col-span-6">
+            <Select
+              :model-value="props.formCustomer.category_id ?? ''"
+              @update:model-value="props.formCustomer.category_id = $event ? Number($event) : null"
+            >
+              <option value="">Sin categoría</option>
+              <option v-for="cat in customerCategories" :key="cat.id" :value="cat.id">
+                {{ cat.name }}
+              </option>
+            </Select>
           </FormField>
 
           <FormField v-if="isEditMode" label="Estado" class="md:col-span-6">
@@ -299,6 +319,18 @@ const onPhoneInput = (targetForm: { telefono: string }, val: string) => {
             />
           </FormField>
 
+          <FormField label="Categoría (Opcional)" class="md:col-span-6">
+            <Select
+              :model-value="props.formProvider.category_id ?? ''"
+              @update:model-value="props.formProvider.category_id = $event ? Number($event) : null"
+            >
+              <option value="">Sin categoría</option>
+              <option v-for="cat in providerCategories" :key="cat.id" :value="cat.id">
+                {{ cat.name }}
+              </option>
+            </Select>
+          </FormField>
+
           <FormField v-if="isEditMode" label="Estado" class="md:col-span-6">
             <Select v-model="props.formProvider.estado">
               <option value="activo">Activo</option>
@@ -423,8 +455,92 @@ const onPhoneInput = (targetForm: { telefono: string }, val: string) => {
             />
           </FormField>
 
+          <FormField label="Categoría (Opcional)" class="md:col-span-6">
+            <Select
+              :model-value="props.formSeller.category_id ?? ''"
+              @update:model-value="props.formSeller.category_id = $event ? Number($event) : null"
+            >
+              <option value="">Sin categoría</option>
+              <option v-for="cat in sellerCategories" :key="cat.id" :value="cat.id">
+                {{ cat.name }}
+              </option>
+            </Select>
+          </FormField>
+
           <FormField v-if="isEditMode" label="Estado" class="md:col-span-6">
             <Select v-model="props.formSeller.estado">
+              <option value="activo">Activo</option>
+              <option value="inactivo">Inactivo</option>
+            </Select>
+          </FormField>
+        </div>
+      </fieldset>
+
+      <FormActions
+        :is-read-only="isReadOnly"
+        :saving="loading"
+        :submit-label="isEditMode ? 'Guardar Cambios' : 'Registrar'"
+        @cancel="emit('close')"
+      />
+    </form>
+  </Card>
+
+  <!-- CATEGORÍA DE CONTACTOS -->
+  <Card v-else-if="showCategoryModal" padding="lg">
+    <FormHeader
+      badge="CONTACTOS • CATEGORÍAS"
+      :title="
+        isReadOnly
+          ? 'Detalle de Categoría'
+          : isEditMode
+            ? 'Editar Categoría'
+            : 'Registrar Nueva Categoría'
+      "
+      :is-read-only="isReadOnly"
+      back-label="Volver al listado"
+      @back="emit('close')"
+    />
+
+    <form class="mt-6 space-y-6" @submit.prevent="emit('save-category')">
+      <fieldset :disabled="isReadOnly" class="m-0 min-w-0 border-0 p-0">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+          <FormField label="Código" required class="md:col-span-4">
+            <Input
+              v-model="props.formCategory.code"
+              class="font-mono uppercase"
+              placeholder="Ej. CAT-VIP"
+              required
+            />
+          </FormField>
+
+          <FormField label="Tipo de Contacto" required class="md:col-span-8">
+            <Select v-model="props.formCategory.category_type" required>
+              <option value="CLIENTE">Cliente</option>
+              <option value="PROVEEDOR">Proveedor</option>
+              <option value="VENDEDOR">Vendedor</option>
+            </Select>
+          </FormField>
+
+          <FormField label="Nombre de la Categoría" required class="md:col-span-12">
+            <Input
+              v-model="props.formCategory.name"
+              placeholder="Ej. Clientes Mayoristas"
+              required
+            />
+          </FormField>
+
+          <FormField label="Descripción (Opcional)" class="md:col-span-12">
+            <Input
+              v-model="props.formCategory.description"
+              placeholder="Breve descripción de uso o criterios..."
+            />
+          </FormField>
+
+          <FormField v-if="isEditMode" label="Estado" class="md:col-span-6">
+            <Select
+              :model-value="props.formCategory.status ? 'activo' : 'inactivo'"
+              @update:model-value="props.formCategory.status = $event === 'activo'"
+            >
               <option value="activo">Activo</option>
               <option value="inactivo">Inactivo</option>
             </Select>

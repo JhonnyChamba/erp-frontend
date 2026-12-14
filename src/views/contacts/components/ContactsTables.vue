@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Eye, Mail, MapPin, Pencil, Phone, RotateCcw, Search } from 'lucide-vue-next'
+import { Eye, Mail, MapPin, Pencil, Phone, RotateCcw, Search, Trash2 } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
@@ -10,7 +10,7 @@ import Pagination from '@/components/ui/Pagination.vue'
 import DataTable, { type DataTableColumn } from '@/components/ui/DataTable.vue'
 import ActionMenu, { type UiActionMenuItem } from '@/components/ui/ActionMenu.vue'
 import { getEcuadorDocTypeLabel } from '@/lib/services/ecuador-id'
-import type { CustomerItem, ProviderItem, SellerItem } from '@/services/contacts.service'
+import type { ContactCategoryItem, CustomerItem, ProviderItem, SellerItem } from '@/services/contacts.service'
 import {
   formatPaymentTermLabel,
   type ContactFilterState,
@@ -26,6 +26,8 @@ const props = defineProps<{
   customers: CustomerItem[]
   providers: ProviderItem[]
   sellers: SellerItem[]
+  categories: ContactCategoryItem[]
+  allCategories: ContactCategoryItem[]
 }>()
 
 const emit = defineEmits<{
@@ -40,6 +42,10 @@ const emit = defineEmits<{
   (e: 'view-seller', item: SellerItem): void
   (e: 'edit-seller', item: SellerItem): void
   (e: 'toggle-seller', item: SellerItem): void
+  (e: 'view-category', item: ContactCategoryItem): void
+  (e: 'edit-category', item: ContactCategoryItem): void
+  (e: 'toggle-category', item: ContactCategoryItem): void
+  (e: 'delete-category', item: ContactCategoryItem): void
 }>()
 
 const getCustomerMenu = (item: CustomerItem): UiActionMenuItem[] => [
@@ -56,6 +62,23 @@ const getSellerMenu = (item: SellerItem): UiActionMenuItem[] => [
   { label: 'Ver Detalle', icon: Eye, onClick: () => emit('view-seller', item) },
   { label: 'Editar Vendedor', icon: Pencil, onClick: () => emit('edit-seller', item) },
 ]
+
+const getCategoryMenu = (item: ContactCategoryItem): UiActionMenuItem[] => [
+  { label: 'Ver Detalle', icon: Eye, onClick: () => emit('view-category', item) },
+  { label: 'Editar Categoría', icon: Pencil, onClick: () => emit('edit-category', item) },
+  { label: 'Eliminar', icon: Trash2, danger: true, onClick: () => emit('delete-category', item) },
+]
+
+const getCategoryName = (categoryId?: number | null): string => {
+  if (!categoryId) return ''
+  return props.allCategories.find((c) => c.id === categoryId)?.name || ''
+}
+
+const getCategoryTypeLabel = (type: ContactCategoryItem['category_type']): string => {
+  if (type === 'CLIENTE') return 'Cliente'
+  if (type === 'PROVEEDOR') return 'Proveedor'
+  return 'Vendedor'
+}
 
 const customerColumns: DataTableColumn[] = [
   { key: 'num_document', label: 'Documento' },
@@ -85,6 +108,15 @@ const sellerColumns: DataTableColumn[] = [
   { key: 'actions', label: 'Acciones', align: 'center' },
 ]
 
+const categoryColumns: DataTableColumn[] = [
+  { key: 'code', label: 'Código' },
+  { key: 'name', label: 'Nombre' },
+  { key: 'category_type', label: 'Tipo' },
+  { key: 'description', label: 'Descripción' },
+  { key: 'status', label: 'Estado', align: 'center' },
+  { key: 'actions', label: 'Acciones', align: 'center' },
+]
+
 const currentPage = ref(1)
 const pageSize = 10
 
@@ -99,9 +131,17 @@ const docTypeFilterOptions = computed(() => [
   ...props.docTypeOptions.map((opt) => ({ value: opt.value, label: opt.label })),
 ])
 
+const categoryTypeFilterOptions = [
+  { value: 'todos', label: 'Tipo: Todos' },
+  { value: 'CLIENTE', label: 'Cliente' },
+  { value: 'PROVEEDOR', label: 'Proveedor' },
+  { value: 'VENDEDOR', label: 'Vendedor' },
+]
+
 const activeTotalItems = computed(() => {
   if (props.activeTab === 'clientes') return props.customers.length
   if (props.activeTab === 'proveedores') return props.providers.length
+  if (props.activeTab === 'categorias') return props.categories.length
   return props.sellers.length
 })
 
@@ -120,8 +160,19 @@ const paginatedSellers = computed(() => {
   return props.sellers.slice(start, start + pageSize)
 })
 
+const paginatedCategories = computed(() => {
+  const start = (currentPage.value - 1) * pageSize
+  return props.categories.slice(start, start + pageSize)
+})
+
 watch(
-  () => [props.activeTab, props.customers.length, props.providers.length, props.sellers.length],
+  () => [
+    props.activeTab,
+    props.customers.length,
+    props.providers.length,
+    props.sellers.length,
+    props.categories.length,
+  ],
   () => {
     currentPage.value = 1
   },
@@ -137,13 +188,17 @@ watch(
         />
         <Input
           v-model="filters.name"
-          placeholder="Buscar por nombre o razón social..."
+          :placeholder="
+            activeTab === 'categorias'
+              ? 'Buscar por código o nombre...'
+              : 'Buscar por nombre o razón social...'
+          "
           class="pl-9"
           @keyup.enter="emit('apply-filters')"
         />
       </div>
 
-      <div class="w-full sm:w-44">
+      <div v-if="activeTab !== 'categorias'" class="w-full sm:w-44">
         <Input
           v-model="filters.doc"
           placeholder="N° Documento / RUC..."
@@ -162,11 +217,21 @@ watch(
         />
       </div>
 
-      <div class="w-full sm:w-48">
+      <div v-if="activeTab !== 'categorias'" class="w-full sm:w-48">
         <SearchableSelect
           v-model="filters.docType"
           :options="docTypeFilterOptions"
           placeholder="Documento..."
+          search-placeholder="Buscar tipo..."
+          @update:model-value="emit('apply-filters')"
+        />
+      </div>
+
+      <div v-else class="w-full sm:w-48">
+        <SearchableSelect
+          v-model="filters.categoryType"
+          :options="categoryTypeFilterOptions"
+          placeholder="Tipo..."
           search-placeholder="Buscar tipo..."
           @update:model-value="emit('apply-filters')"
         />
@@ -207,6 +272,9 @@ watch(
         <div class="font-medium text-[var(--text-primary)]">{{ c.razon_social }}</div>
         <div v-if="c.nombre_comercial" class="text-xs text-[var(--text-secondary)]">
           {{ c.nombre_comercial }}
+        </div>
+        <div v-if="getCategoryName(c.category_id)" class="mt-1">
+          <Badge variant="neutral">{{ getCategoryName(c.category_id) }}</Badge>
         </div>
       </template>
       <template #cell-contacto="{ item: c }">
@@ -264,6 +332,9 @@ watch(
         <div v-if="p.nombre_comercial" class="text-xs text-[var(--text-secondary)]">
           {{ p.nombre_comercial }}
         </div>
+        <div v-if="getCategoryName(p.category_id)" class="mt-1">
+          <Badge variant="neutral">{{ getCategoryName(p.category_id) }}</Badge>
+        </div>
       </template>
       <template #cell-contacto="{ item: p }">
         <div class="text-xs text-[var(--text-secondary)]">
@@ -299,7 +370,7 @@ watch(
 
     <!-- VENDEDORES -->
     <DataTable
-      v-else
+      v-else-if="activeTab === 'vendedores'"
       :columns="sellerColumns"
       :items="paginatedSellers"
       :loading="loading"
@@ -315,7 +386,10 @@ watch(
         </div>
       </template>
       <template #cell-nombres="{ item: s }">
-        <span class="font-medium text-[var(--text-primary)]">{{ s.nombres }} {{ s.apellidos }}</span>
+        <div class="font-medium text-[var(--text-primary)]">{{ s.nombres }} {{ s.apellidos }}</div>
+        <div v-if="getCategoryName(s.category_id)" class="mt-1">
+          <Badge variant="neutral">{{ getCategoryName(s.category_id) }}</Badge>
+        </div>
       </template>
       <template #cell-contacto="{ item: s }">
         <div class="text-xs text-[var(--text-secondary)]">
@@ -346,6 +420,40 @@ watch(
       </template>
       <template #cell-actions="{ item: s }">
         <ActionMenu :items="getSellerMenu(s)" />
+      </template>
+    </DataTable>
+
+    <!-- CATEGORÍAS -->
+    <DataTable
+      v-else
+      :columns="categoryColumns"
+      :items="paginatedCategories"
+      :loading="loading"
+      empty-title="No hay categorías registradas"
+      empty-description="Registra tu primera categoría de contactos con el botón superior."
+    >
+      <template #cell-code="{ item: cat }">
+        <span class="font-mono text-xs font-semibold text-[var(--text-primary)]">
+          {{ cat.code }}
+        </span>
+      </template>
+      <template #cell-name="{ item: cat }">
+        <span class="font-medium text-[var(--text-primary)]">{{ cat.name }}</span>
+      </template>
+      <template #cell-category_type="{ item: cat }">
+        <Badge variant="neutral">{{ getCategoryTypeLabel(cat.category_type) }}</Badge>
+      </template>
+      <template #cell-description="{ item: cat }">
+        <span class="text-xs text-[var(--text-secondary)]">{{ cat.description || '—' }}</span>
+      </template>
+      <template #cell-status="{ item: cat }">
+        <Switch
+          :model-value="cat.status"
+          @update:model-value="emit('toggle-category', cat)"
+        />
+      </template>
+      <template #cell-actions="{ item: cat }">
+        <ActionMenu :items="getCategoryMenu(cat)" />
       </template>
     </DataTable>
       </div>
