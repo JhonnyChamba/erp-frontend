@@ -77,6 +77,12 @@ export const SRI_ERROR_CATALOG: Record<string, SriErrorInfo> = {
     cause: 'El documento contiene caracteres como ampersand (&), comillas, signos menor/mayor (< >) o caracteres extraños en la razón social, dirección u observaciones.',
     solution: 'Edita los datos del cliente u observaciones eliminando símbolos especiales o caracteres tipográficos no compatibles.'
   },
+  '69': {
+    code: '69',
+    title: 'Identificación del Receptor Inválida o No Existe',
+    cause: 'El número de RUC o cédula del cliente/receptor no existe en el catastro del SRI o Registro Civil, está mal digitado, suspendido, o no coincide con el tipo de identificación seleccionado.',
+    solution: '1. Verifica en Contactos > Clientes que el tipo de documento (RUC/Cédula/Pasaporte) y el número sean exactos.\n2. Usa el botón de consulta SRI en la ficha del cliente para validar sus datos.\n3. Guarda los cambios y vuelve a emitir o reenviar el comprobante.'
+  },
   '70': {
     code: '70',
     title: 'Clave de Acceso Inválida',
@@ -127,6 +133,9 @@ export function resolveSriErrorInfo(code?: string | null, message?: string | nul
   }
   if (text.includes('caracter') || text.includes('sintaxis')) {
     return SRI_ERROR_CATALOG['65'] || null
+  }
+  if ((text.includes('identificaci') || text.includes('receptor') || text.includes('comprador')) && text.includes('no existe')) {
+    return SRI_ERROR_CATALOG['69'] || null
   }
 
   return null
