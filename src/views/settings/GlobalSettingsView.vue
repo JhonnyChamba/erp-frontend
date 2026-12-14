@@ -406,11 +406,17 @@ async function handleToggleDocType(dt: DocumentTypeItem) {
   }
 }
 
+function openCompanyBranches(c: CompanyItem) {
+  branchCompanyId.value = c.id
+  switchTab('branches')
+}
+
 // ActionMenus
 function companyMenu(c: CompanyItem): UiActionMenuItem[] {
   return [
     { label: 'Ver Detalle', icon: Eye, onClick: () => openCompany(c, true) },
     { label: 'Editar Empresa', icon: Pencil, onClick: () => openCompany(c, false) },
+    { label: 'Sucursales', icon: Building2, onClick: () => openCompanyBranches(c) },
     { label: 'Gestionar Suscripción', icon: CreditCard, onClick: () => openSubscription(c) },
   ]
 }
