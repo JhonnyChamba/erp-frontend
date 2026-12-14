@@ -508,7 +508,10 @@ const emit = defineEmits<{
     <form class="mt-6 space-y-6" @submit.prevent="emit('save-warehouse')">
       <fieldset :disabled="isReadOnly" class="m-0 min-w-0 border-0 p-0">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <FormField label="Código de Bodega (Autogenerado si se deja vacío)">
+          <FormField
+            label="Código de Bodega (Autogenerado si se deja vacío)"
+            :class="editingWarehouseId || isReadOnly ? '' : 'md:col-span-2'"
+          >
             <Input
               v-model="warehouseForm.code"
               placeholder="Ej: BOD-001"
@@ -516,7 +519,7 @@ const emit = defineEmits<{
             />
           </FormField>
 
-          <FormField label="Estado">
+          <FormField v-if="editingWarehouseId || isReadOnly" label="Estado">
             <Select
               :model-value="warehouseForm.status ? 'true' : 'false'"
               @update:model-value="warehouseForm.status = $event === 'true'"
