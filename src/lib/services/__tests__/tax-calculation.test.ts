@@ -47,10 +47,11 @@ describe('tax-calculation', () => {
   it('calculates dynamic multi-tax invoice lines (ICE -> IVA, IRBPNR independent, invented tax)', () => {
     const iva15: TaxItem = {
       id: 1,
+      company_id: 1,
+      code: 'IVA-15',
       type: 'IVA',
       sri_tax_code: '2',
-      code: '4',
-      name: 'IVA 15%',
+      sri_percentage_code: '4',
       description: 'IVA 15%',
       percentage: 15,
       calculation_method: 'PERCENTAGE',
@@ -63,10 +64,11 @@ describe('tax-calculation', () => {
     }
     const ice10: TaxItem = {
       id: 2,
+      company_id: 1,
+      code: 'ICE-3051',
       type: 'ICE',
       sri_tax_code: '3',
-      code: '3051',
-      name: 'ICE 10%',
+      sri_percentage_code: '3051',
       description: 'ICE Bebidas Azucaradas',
       percentage: 10,
       calculation_method: 'PERCENTAGE',
@@ -79,10 +81,11 @@ describe('tax-calculation', () => {
     }
     const irbpnr: TaxItem = {
       id: 3,
+      company_id: 1,
+      code: 'IRBPNR-5001',
       type: 'IRBPNR',
       sri_tax_code: '5',
-      code: '5001',
-      name: 'IRBPNR',
+      sri_percentage_code: '5001',
       description: 'IRBPNR',
       percentage: 0,
       calculation_method: 'SPECIFIC_PER_UNIT',
@@ -95,10 +98,11 @@ describe('tax-calculation', () => {
     }
     const invented7: TaxItem = {
       id: 99,
+      company_id: 1,
+      code: 'IVA-7',
       type: 'IVA',
       sri_tax_code: '2',
-      code: '99',
-      name: 'IVA 7%',
+      sri_percentage_code: '99',
       description: 'IVA 7%',
       percentage: 7,
       calculation_method: 'PERCENTAGE',

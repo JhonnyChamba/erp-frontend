@@ -44,7 +44,7 @@ export interface DynamicInvoiceLineInput {
 }
 
 export interface DynamicDetailTaxResult {
-  tax_catalog_id: number
+  tax_id: number
   type: string
   description: string
   sri_tax_code: string
@@ -134,11 +134,11 @@ export function calculateDynamicInvoiceLine(
 
     lineTaxTotal += taxValue
     taxes.push({
-      tax_catalog_id: rule.id,
+      tax_id: rule.id,
       type: rule.type,
       description: rule.description,
       sri_tax_code: rule.sri_tax_code,
-      tax_code: rule.code,
+      tax_code: rule.sri_percentage_code,
       tax_rate: taxRate,
       tax_base: roundMoney(baseRaw),
       tax_value: taxValue,

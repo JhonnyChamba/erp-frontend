@@ -106,7 +106,7 @@ const findVatIdByRate = (rate?: number | null): number | null => {
   if (rate === undefined || rate === null) return defaultVatTax.value?.id ?? null
   const num = Number(rate)
   const match = vatTaxes.value.find(
-    (t) => Number(t.percentage) === num && (num !== 0 || t.code === '0'),
+    (t) => Number(t.percentage) === num && (num !== 0 || t.sri_percentage_code === '0'),
   )
   return match?.id ?? defaultVatTax.value?.id ?? null
 }
@@ -379,16 +379,17 @@ const openDetailModal = (inv: InvoiceItem) => {
       const matchedVat = vatEntry
         ? vatTaxes.value.find(
             (vt) =>
-              (vatEntry.tax_catalog_id && vt.id === vatEntry.tax_catalog_id) ||
-              (vt.sri_tax_code === vatEntry.sri_tax_code && vt.code === vatEntry.tax_code),
+              (vatEntry.tax_id && vt.id === vatEntry.tax_id) ||
+              (vt.sri_tax_code === vatEntry.sri_tax_code &&
+                vt.sri_percentage_code === vatEntry.tax_code),
           )
         : undefined
       const extraIds = extraEntries
         .map((et) =>
           taxCatalog.value.find(
             (tc) =>
-              (et.tax_catalog_id && tc.id === et.tax_catalog_id) ||
-              (tc.sri_tax_code === et.sri_tax_code && tc.code === et.tax_code),
+              (et.tax_id && tc.id === et.tax_id) ||
+              (tc.sri_tax_code === et.sri_tax_code && tc.sri_percentage_code === et.tax_code),
           )?.id,
         )
         .filter((id): id is number => Boolean(id))
@@ -502,7 +503,7 @@ const submitInvoice = async () => {
             d.tax_units !== null && d.tax_units !== undefined && Number(d.tax_units) > 0
               ? Number(d.tax_units)
               : undefined,
-          tax_catalog_ids: taxIds,
+          tax_ids: taxIds,
         }
       }),
     }
@@ -778,7 +779,7 @@ const loadData = async () => {
       getInventoryServices(companyId).catch(() => []),
       getInventorySubcontracts(companyId).catch(() => []),
       getDocumentTypes({ active: true }).catch(() => []),
-      getTaxes({ active: true }).catch(() => []),
+      getTaxes({ companyId, active: true }).catch(() => []),
     ])
     invoices.value = Array.isArray(invs) ? invs : []
     customersList.value = Array.isArray(custs) ? custs : []

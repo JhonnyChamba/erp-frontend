@@ -80,10 +80,10 @@ const loadingReorder = ref(false)
 
 // Tax form
 const formTax = ref({
+  code: '',
   type: 'IVA',
   sri_tax_code: '2',
-  code: '',
-  name: '',
+  sri_percentage_code: '',
   description: '',
   percentage: 15,
   calculation_method: 'PERCENTAGE' as 'PERCENTAGE' | 'SPECIFIC_PER_UNIT',
@@ -260,10 +260,10 @@ watch(
     } else if (props.kind === 'tax') {
       if (props.taxItem) {
         formTax.value = {
+          code: props.taxItem.code,
           type: props.taxItem.type || 'IVA',
           sri_tax_code: props.taxItem.sri_tax_code || '2',
-          code: props.taxItem.code,
-          name: props.taxItem.name || props.taxItem.description,
+          sri_percentage_code: props.taxItem.sri_percentage_code || '0',
           description: props.taxItem.description,
           percentage: Number(props.taxItem.percentage ?? 0),
           calculation_method:
@@ -279,10 +279,10 @@ watch(
         }
       } else {
         formTax.value = {
+          code: '',
           type: 'IVA',
           sri_tax_code: '2',
-          code: '',
-          name: '',
+          sri_percentage_code: '',
           description: '',
           percentage: 0,
           calculation_method: 'PERCENTAGE',
@@ -377,10 +377,10 @@ async function handleSubmit() {
       toast.success('Orden de submódulos actualizado.')
     } else if (props.kind === 'tax') {
       const taxPayload = {
+        code: formTax.value.code.trim(),
         type: formTax.value.type.trim().toUpperCase(),
         sri_tax_code: formTax.value.sri_tax_code.trim(),
-        code: formTax.value.code.trim(),
-        name: formTax.value.name.trim() || formTax.value.description.trim(),
+        sri_percentage_code: formTax.value.sri_percentage_code.trim(),
         description: formTax.value.description.trim(),
         percentage: Number(formTax.value.percentage || 0),
         calculation_method: formTax.value.calculation_method,
@@ -543,25 +543,23 @@ async function handleSubmit() {
 
           <!-- TAX -->
           <template v-else-if="kind === 'tax'">
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+              <FormField label="Código Interno" required>
+                <Input v-model="formTax.code" class="font-mono uppercase" placeholder="Ej. IVA-15" required />
+              </FormField>
               <FormField label="Tipo (IVA, ICE, IRBPNR...)" required>
                 <Input v-model="formTax.type" class="uppercase" placeholder="Ej. IVA" required />
               </FormField>
-              <FormField label="Código Impuesto SRI (Tabla 16)" required>
+              <FormField label="Código Impuesto SRI" required>
                 <Input v-model="formTax.sri_tax_code" class="font-mono" placeholder="Ej. 2, 3 o 5" required />
               </FormField>
-              <FormField label="Código Porcentaje / ICE SRI" required>
-                <Input v-model="formTax.code" class="font-mono" placeholder="Ej. 4, 3051, 5001" required />
+              <FormField label="Código % / ICE SRI" required>
+                <Input v-model="formTax.sri_percentage_code" class="font-mono" placeholder="Ej. 4, 3051, 5001" required />
               </FormField>
             </div>
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <FormField label="Nombre" required>
-                <Input v-model="formTax.name" placeholder="Ej. IVA 15%" required />
-              </FormField>
-              <FormField label="Descripción (se muestra en RIDE)" required>
-                <Input v-model="formTax.description" placeholder="Ej. IVA 15%" required />
-              </FormField>
-            </div>
+            <FormField label="Descripción (se muestra en RIDE)" required>
+              <Input v-model="formTax.description" placeholder="Ej. IVA 15%" required />
+            </FormField>
             <div class="grid grid-cols-1 gap-4" :class="isEditing ? 'md:grid-cols-4' : 'md:grid-cols-3'">
               <FormField label="Método de Cálculo" required>
                 <Select v-model="formTax.calculation_method" :options="taxCalculationMethodOptions" />

@@ -2,7 +2,7 @@ import { api } from './axios'
 
 export interface InvoiceTaxEntry {
   id?: number
-  tax_catalog_id?: number | null
+  tax_id?: number | null
   type: string
   description: string
   sri_tax_code: string
@@ -23,7 +23,7 @@ export interface InvoiceDetailItem {
   unit_price: number
   discount?: number
   tax_units?: number | null
-  tax_catalog_ids?: number[]
+  tax_ids?: number[]
   taxes?: InvoiceTaxEntry[]
   subtotal?: number
   total?: number

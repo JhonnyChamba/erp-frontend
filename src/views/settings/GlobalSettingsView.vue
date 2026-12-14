@@ -43,7 +43,13 @@ import {
   type SubModuleItem,
   type UserItem,
 } from '@/services/config.service'
-import { deleteTax, getTaxes, toggleTaxStatus, type TaxItem } from '@/services/taxes.service'
+import {
+  deleteTax,
+  getTaxes,
+  replicateTaxToAllCompanies,
+  toggleTaxStatus,
+  type TaxItem,
+} from '@/services/taxes.service'
 import {
   deleteDocumentType,
   getDocumentTypes,
@@ -529,6 +535,20 @@ function taxMenu(t: TaxItem): UiActionMenuItem[] {
     { label: 'Ver Detalle', icon: Eye, onClick: () => openTax(t, true) },
     { label: 'Editar', icon: Pencil, onClick: () => openTax(t, false) },
     { label: t.status === 'ACTIVO' ? 'Desactivar' : 'Activar', onClick: () => handleToggleTax(t) },
+    {
+      label: 'Replicar a todas las empresas',
+      onClick: async () => {
+        try {
+          const res = await replicateTaxToAllCompanies(t.id)
+          toast.success(res.message)
+        } catch (err: unknown) {
+          toast.error(
+            (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+              'Error al replicar impuesto',
+          )
+        }
+      },
+    },
     { divider: true },
     {
       label: 'Eliminar',
@@ -1202,7 +1222,7 @@ const docTypeCols: DataTableColumn[] = [
               <Badge variant="neutral">{{ t.type }}</Badge>
             </template>
             <template #cell-code="{ item: t }">
-              <span class="font-mono font-semibold text-text-primary">{{ t.sri_tax_code }}-{{ t.code }}</span>
+              <span class="font-mono font-semibold text-text-primary">{{ t.sri_tax_code }}-{{ t.sri_percentage_code }}</span>
             </template>
             <template #cell-percentage="{ item: t }">
               <span class="font-mono text-text-primary">
