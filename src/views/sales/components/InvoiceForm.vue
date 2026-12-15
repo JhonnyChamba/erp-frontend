@@ -349,47 +349,34 @@ const branchEmissionPoints = computed(() => {
           </div>
 
           <FormField label="Cliente" required>
-            <div class="flex items-stretch gap-2">
-              <div class="flex-1">
-                <SearchableSelect
-                  :model-value="selectedCustomerId ?? ''"
-                  :options="customerOptions"
-                  :disabled="isReadOnly"
-                  placeholder="Seleccione cliente..."
-                  search-placeholder="Buscar cliente por nombre, RUC o correo..."
-                  allow-clear
-                  @update:model-value="emit('select-customer', $event)"
+            <SearchableSelect
+              :model-value="selectedCustomerId ?? ''"
+              :options="customerOptions"
+              :disabled="isReadOnly"
+              placeholder="Seleccione cliente..."
+              search-placeholder="Buscar cliente por nombre, RUC o correo..."
+              allow-clear
+              @update:model-value="emit('select-customer', $event)"
+            >
+              <template v-if="!isReadOnly" #header-action="{ close }">
+                <button
+                  type="button"
+                  class="font-semibold text-ds-primary hover:underline cursor-pointer"
+                  @click="close(); emit('open-quick-customer')"
                 >
-                  <template v-if="!isReadOnly" #header-action="{ close }">
-                    <button
-                      type="button"
-                      class="font-semibold text-ds-primary hover:underline cursor-pointer"
-                      @click="close(); emit('open-quick-customer')"
-                    >
-                      + Nuevo Cliente
-                    </button>
-                  </template>
-                  <template v-if="!isReadOnly" #footer="{ close }">
-                    <button
-                      type="button"
-                      class="font-semibold text-ds-primary hover:underline cursor-pointer"
-                      @click="close(); emit('open-quick-customer')"
-                    >
-                      + Crear nuevo cliente
-                    </button>
-                  </template>
-                </SearchableSelect>
-              </div>
-              <Button
-                v-if="!isReadOnly"
-                type="button"
-                variant="outline"
-                title="Registrar nuevo cliente al instante"
-                @click="emit('open-quick-customer')"
-              >
-                Nuevo
-              </Button>
-            </div>
+                  + Nuevo Cliente
+                </button>
+              </template>
+              <template v-if="!isReadOnly" #footer="{ close }">
+                <button
+                  type="button"
+                  class="font-semibold text-ds-primary hover:underline cursor-pointer"
+                  @click="close(); emit('open-quick-customer')"
+                >
+                  + Crear nuevo cliente
+                </button>
+              </template>
+            </SearchableSelect>
           </FormField>
 
           <div v-if="isRegisteredCustomer" class="grid grid-cols-1 gap-3 md:grid-cols-12">
