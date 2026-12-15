@@ -65,6 +65,8 @@ const resolvedLabel = computed(() => {
       return 'Devuelta'
     case 'NOT_SENT':
       return 'Sin Enviar'
+    case 'COMMUNICATION_ERROR':
+      return 'Error de comunicación'
     case 'ERROR':
       return 'Error'
     case 'ACTIVO':
@@ -102,6 +104,7 @@ const variantClasses = computed(() => {
     case 'RETURNED':
     case 'DEVUELTA':
     case 'DEVUELTO':
+    case 'COMMUNICATION_ERROR':
     case 'ERROR':
     case 'INACTIVO':
     case 'INACTIVE':

@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import {
+  AlertTriangle,
   Building2,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CreditCard,
   FileCheck2,
   KeyRound,
+  Layers,
   Mail,
   Search,
   Trash2,
@@ -18,9 +24,13 @@ import Input from '@/components/ui/Input.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import {
   createCompany,
+  getCompanyModules,
   inspectCompanyCert,
   updateCompany,
+  updateCompanyModules,
   type CompanyItem,
+  type ModuleItem,
+  type SubModuleItem,
 } from '@/services/config.service'
 import { uploadCompanyLogo } from '@/services/storage.service'
 import { CampeonatoApi } from '@/services/campeonato.service'
@@ -38,6 +48,8 @@ const props = defineProps<{
   isEditing: boolean
   isReadOnly: boolean
   currentCompanyId: number
+  modules?: ModuleItem[]
+  subModules?: SubModuleItem[]
 }>()
 
 const emit = defineEmits<{
@@ -54,27 +66,175 @@ const logoPreview = ref<string | null>(null)
 const pendingLogoFile = ref<File | null>(null)
 const errorMsg = ref('')
 
-const tabs: { id: CompanyFormTab; label: string; icon: typeof Building2 }[] = [
-  { id: 'general', label: 'Datos Generales', icon: Building2 },
-  { id: 'fiscal', label: 'Fiscal / SRI', icon: FileCheck2 },
-  { id: 'firma', label: 'Firma Electrónica', icon: KeyRound },
-  { id: 'correo', label: 'Correo SMTP', icon: Mail },
-]
+const tabs = computed<{ id: CompanyFormTab; label: string; icon: typeof Building2 }[]>(() => {
+  const base: { id: CompanyFormTab; label: string; icon: typeof Building2 }[] = [
+    { id: 'general', label: 'Datos Generales', icon: Building2 },
+    { id: 'fiscal', label: 'Fiscal / SRI', icon: FileCheck2 },
+    { id: 'firma', label: 'Firma Electrónica', icon: KeyRound },
+    { id: 'correo', label: 'Correo SMTP', icon: Mail },
+  ]
+  if ((props.modules?.length ?? 0) > 0) {
+    base.push({ id: 'suscripcion', label: 'Suscripción', icon: CreditCard })
+  }
+  return base
+})
+
+// Estado de Módulos y Submódulos (Suscripción)
+const subModuleSearch = ref('')
+const expandedSubModules = ref<Record<number, boolean>>({})
+const selectedModuleIds = ref<number[]>([])
+const selectedSubModuleIds = ref<number[]>([])
+const subscriptionDirty = ref(false)
+const loadingSubscription = ref(false)
+
+function getSubModulesForModule(modId: number): SubModuleItem[] {
+  return (props.subModules || []).filter(
+    (sm) =>
+      Number(sm.moduleId) === Number(modId) &&
+      sm.enabled !== false &&
+      !/[?&]tab=(modules|submodules|subscriptions|taxes|document_types)(&|$)/i.test(sm.url_desc || ''),
+  )
+}
+
+const activeCatalogModules = computed(() =>
+  (props.modules || []).filter((m) => m.enabled !== false),
+)
+
+const filteredSubscriptionModules = computed(() => {
+  const q = subModuleSearch.value.trim().toLowerCase()
+  if (!q) return activeCatalogModules.value
+  return activeCatalogModules.value.filter((mod) => {
+    if (String(mod.description || '').toLowerCase().includes(q)) return true
+    return getSubModulesForModule(mod.id).some((sm) =>
+      String(sm.description || '').toLowerCase().includes(q),
+    )
+  })
+})
+
+function isSubscriptionModuleExpanded(modId: number): boolean {
+  if (subModuleSearch.value.trim().length > 0) return true
+  return Boolean(expandedSubModules.value[modId])
+}
+
+function toggleSubscriptionAccordion(modId: number) {
+  expandedSubModules.value = {
+    ...expandedSubModules.value,
+    [modId]: !expandedSubModules.value[modId],
+  }
+}
+
+function getSubscriptionModuleCounts(modId: number): { selected: number; total: number } {
+  const subs = getSubModulesForModule(modId)
+  const selected = subs.filter((sm) => selectedSubModuleIds.value.includes(sm.id)).length
+  return { selected, total: subs.length }
+}
+
+function toggleSubscriptionModule(modId: number) {
+  if (props.isReadOnly) return
+  subscriptionDirty.value = true
+  const idx = selectedModuleIds.value.indexOf(modId)
+  const childIds = getSubModulesForModule(modId).map((sm) => sm.id)
+  if (idx >= 0) {
+    selectedModuleIds.value.splice(idx, 1)
+    selectedSubModuleIds.value = selectedSubModuleIds.value.filter((id) => !childIds.includes(id))
+  } else {
+    selectedModuleIds.value.push(modId)
+    for (const id of childIds) {
+      if (!selectedSubModuleIds.value.includes(id)) selectedSubModuleIds.value.push(id)
+    }
+  }
+}
+
+function toggleSubscriptionSubModule(subMod: SubModuleItem) {
+  if (props.isReadOnly) return
+  subscriptionDirty.value = true
+  const idx = selectedSubModuleIds.value.indexOf(subMod.id)
+  if (idx >= 0) {
+    selectedSubModuleIds.value.splice(idx, 1)
+  } else {
+    selectedSubModuleIds.value.push(subMod.id)
+    if (subMod.moduleId && !selectedModuleIds.value.includes(subMod.moduleId)) {
+      selectedModuleIds.value.push(subMod.moduleId)
+    }
+  }
+}
+
+function toggleAllSubscriptionModules(checked: boolean) {
+  if (props.isReadOnly) return
+  subscriptionDirty.value = true
+  if (checked) {
+    selectedModuleIds.value = activeCatalogModules.value.map((m) => m.id)
+    const subIds: number[] = []
+    for (const m of activeCatalogModules.value) {
+      for (const sm of getSubModulesForModule(m.id)) {
+        subIds.push(sm.id)
+      }
+    }
+    selectedSubModuleIds.value = subIds
+  } else {
+    selectedModuleIds.value = []
+    selectedSubModuleIds.value = []
+  }
+}
+
+async function loadCompanySubscriptionModules(companyId: number) {
+  if ((props.modules?.length ?? 0) === 0) return
+  loadingSubscription.value = true
+  try {
+    const res = await getCompanyModules(companyId)
+    selectedModuleIds.value = Array.isArray(res?.moduleIds) ? res.moduleIds.map(Number) : []
+    selectedSubModuleIds.value = Array.isArray(res?.subModuleIds)
+      ? res.subModuleIds.map(Number)
+      : []
+  } catch {
+    // Silencioso: si no tiene módulos asignados aún, queda vacía
+  } finally {
+    loadingSubscription.value = false
+  }
+}
 
 const headerTitle = computed(() => {
   if (props.isReadOnly) return 'Detalle de Empresa'
   return props.isEditing ? 'Editar Empresa y Configuración SRI' : 'Registrar Nueva Empresa'
 })
 
+const certExpiryAlert = computed(() => {
+  if (!form.value.cert_expires_at || form.value.remove_certificate) return null
+  const exp = new Date(`${String(form.value.cert_expires_at).slice(0, 10)}T23:59:59`)
+  if (Number.isNaN(exp.getTime())) return null
+  const diffDays = Math.ceil((exp.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+  if (diffDays < 0) {
+    return {
+      kind: 'expired' as const,
+      days: diffDays,
+      message: `La firma electrónica caducó el ${form.value.cert_expires_at}. No podrás emitir comprobantes hasta renovarla.`,
+    }
+  }
+  if (diffDays <= 30) {
+    return {
+      kind: 'expiring' as const,
+      days: diffDays,
+      message: `La firma electrónica vence en ${diffDays} día(s) (${form.value.cert_expires_at}). Renuévala pronto para evitar interrupciones.`,
+    }
+  }
+  return null
+})
+
 function populateFromCompany(comp: CompanyItem | null) {
   errorMsg.value = ''
   activeTab.value = 'general'
   pendingLogoFile.value = null
+  subModuleSearch.value = ''
+  expandedSubModules.value = {}
+  selectedModuleIds.value = []
+  selectedSubModuleIds.value = []
+  subscriptionDirty.value = false
   if (!comp) {
     form.value = initialCompanyForm()
     logoPreview.value = null
     return
   }
+  void loadCompanySubscriptionModules(comp.id)
   const f = comp.fiscal || {}
   form.value = {
     ruc: comp.ruc || '',
@@ -89,6 +249,7 @@ function populateFromCompany(comp: CompanyItem | null) {
     tax_regime: f.tax_regime || 'GENERAL',
     sri_environment: f.sri_environment || '1',
     auto_send_sri: Boolean(f.auto_send_sri),
+    auto_send_email: f.auto_send_email !== false,
     default_establishment: f.default_establishment || '001',
     default_emission_point: f.default_emission_point || '001',
     cert_p12_base64: '',
@@ -222,6 +383,7 @@ async function handleSubmit() {
       tax_regime: form.value.tax_regime,
       sri_environment: form.value.sri_environment,
       auto_send_sri: form.value.auto_send_sri,
+      auto_send_email: form.value.auto_send_email,
       default_establishment: form.value.default_establishment.trim() || '001',
       default_emission_point: form.value.default_emission_point.trim() || '001',
       cert_p12_base64: form.value.cert_p12_base64 || undefined,
@@ -251,6 +413,20 @@ async function handleSubmit() {
       if (saved && logoRes?.url) {
         saved.logo_url = logoRes.url
       }
+    }
+
+    const shouldSyncSubscription =
+      Boolean(targetId) &&
+      (props.modules?.length ?? 0) > 0 &&
+      (subscriptionDirty.value ||
+        (!props.isEditing &&
+          (selectedModuleIds.value.length > 0 || selectedSubModuleIds.value.length > 0)))
+
+    if (shouldSyncSubscription && targetId) {
+      await updateCompanyModules(targetId, {
+        moduleIds: selectedModuleIds.value,
+        subModuleIds: selectedSubModuleIds.value,
+      })
     }
 
     toast.success(
@@ -284,6 +460,19 @@ async function handleSubmit() {
         class="mb-4 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
       >
         {{ errorMsg }}
+      </div>
+
+      <div
+        v-if="certExpiryAlert"
+        class="mb-4 flex items-center gap-2.5 rounded-lg border px-4 py-3 text-sm"
+        :class="
+          certExpiryAlert.kind === 'expired'
+            ? 'border-danger/30 bg-danger/10 text-danger'
+            : 'border-warning/30 bg-warning/10 text-warning'
+        "
+      >
+        <AlertTriangle class="h-4 w-4 shrink-0" />
+        <span>{{ certExpiryAlert.message }}</span>
       </div>
 
       <!-- Sub-tabs -->
@@ -533,7 +722,7 @@ async function handleSubmit() {
               </FormField>
             </div>
 
-            <div class="border-t border-border-subtle pt-4">
+            <div class="space-y-3 border-t border-border-subtle pt-4">
               <label class="flex cursor-pointer items-center gap-3 text-sm text-text-primary">
                 <input
                   v-model="form.smtp_secure"
@@ -542,7 +731,138 @@ async function handleSubmit() {
                 />
                 <span>Usar conexión segura (TLS / SSL)</span>
               </label>
+
+              <label class="flex cursor-pointer items-center gap-3 text-sm text-text-primary">
+                <input
+                  v-model="form.auto_send_email"
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-border-subtle text-primary"
+                />
+                <span>Enviar automáticamente el comprobante (RIDE PDF + XML) al correo del comprador cuando se autorice</span>
+              </label>
             </div>
+          </div>
+
+          <!-- TAB: SUSCRIPCIÓN (Módulos y Submódulos) -->
+          <div v-show="activeTab === 'suscripcion'" class="space-y-4">
+            <div>
+              <h3 class="text-base font-semibold text-text-primary">Módulos y Submódulos</h3>
+              <p class="text-xs text-text-secondary">
+                Selecciona los módulos y submódulos autorizados para esta empresa
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="relative min-w-56 flex-1">
+                <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
+                <input
+                  v-model="subModuleSearch"
+                  type="text"
+                  :disabled="false"
+                  placeholder="Filtrar módulos..."
+                  class="h-9.5 w-full rounded-lg border border-border-subtle bg-input pl-9 pr-3 text-sm text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div v-if="!isReadOnly" class="flex items-center gap-2">
+                <Button type="button" variant="outline" size="sm" @click="toggleAllSubscriptionModules(true)">
+                  Marcar todo
+                </Button>
+                <Button type="button" variant="outline" size="sm" @click="toggleAllSubscriptionModules(false)">
+                  Limpiar
+                </Button>
+              </div>
+            </div>
+
+            <div v-if="loadingSubscription" class="py-8 text-center text-sm text-text-secondary">
+              Cargando módulos de la suscripción...
+            </div>
+
+            <div v-else-if="filteredSubscriptionModules.length > 0" class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div
+                v-for="mod in filteredSubscriptionModules"
+                :key="mod.id"
+                class="rounded-xl border border-border-subtle bg-app p-4"
+              >
+                <div
+                  class="flex cursor-pointer items-center justify-between gap-2"
+                  @click="toggleSubscriptionAccordion(mod.id)"
+                >
+                  <div class="flex min-w-0 items-center gap-2">
+                    <Layers class="h-4 w-4 shrink-0 text-text-secondary" />
+                    <span class="truncate text-sm font-semibold text-text-primary">
+                      {{ mod.description }}
+                    </span>
+                  </div>
+
+                  <div class="flex shrink-0 items-center gap-2">
+                    <span class="rounded-md bg-surface px-2 py-0.5 text-xs text-text-secondary">
+                      {{ getSubscriptionModuleCounts(mod.id).selected }}/{{ getSubscriptionModuleCounts(mod.id).total }}
+                    </span>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      :aria-checked="selectedModuleIds.includes(mod.id)"
+                      :disabled="isReadOnly"
+                      class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors"
+                      :class="selectedModuleIds.includes(mod.id) ? 'bg-primary' : 'bg-border-subtle'"
+                      @click.stop="toggleSubscriptionModule(mod.id)"
+                    >
+                      <span
+                        class="inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform"
+                        :class="selectedModuleIds.includes(mod.id) ? 'translate-x-4.5' : 'translate-x-1'"
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      class="rounded p-0.5 text-text-secondary hover:text-text-primary"
+                      @click.stop="toggleSubscriptionAccordion(mod.id)"
+                    >
+                      <ChevronDown v-if="isSubscriptionModuleExpanded(mod.id)" class="h-4 w-4" />
+                      <ChevronRight v-else class="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div v-if="isSubscriptionModuleExpanded(mod.id)" class="mt-3 border-t border-border-subtle pt-2.5">
+                  <div v-if="getSubModulesForModule(mod.id).length > 0" class="space-y-1">
+                    <label
+                      v-for="sm in getSubModulesForModule(mod.id)"
+                      :key="sm.id"
+                      class="flex cursor-pointer items-center gap-2.5 rounded-md px-1.5 py-1.5 text-xs hover:bg-surface"
+                    >
+                      <input
+                        type="checkbox"
+                        class="sr-only"
+                        :checked="selectedSubModuleIds.includes(sm.id)"
+                        :disabled="isReadOnly"
+                        @change="toggleSubscriptionSubModule(sm)"
+                      />
+                      <span
+                        class="flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors"
+                        :class="
+                          selectedSubModuleIds.includes(sm.id)
+                            ? 'border-primary bg-primary text-white'
+                            : 'border-border-subtle bg-surface'
+                        "
+                      >
+                        <Check v-if="selectedSubModuleIds.includes(sm.id)" class="h-3 w-3" />
+                      </span>
+                      <span class="text-text-primary">{{ sm.description }}</span>
+                    </label>
+                  </div>
+                  <p v-else class="text-xs italic text-text-secondary">
+                    Sin submódulos asociados.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <p v-else class="py-8 text-center text-sm text-text-secondary">
+              No se encontraron módulos que coincidan con la búsqueda.
+            </p>
           </div>
         </fieldset>
 

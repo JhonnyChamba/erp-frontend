@@ -9,10 +9,14 @@ export interface CompanyFiscal {
   tax_regime?: string
   sri_environment?: string
   auto_send_sri?: boolean
+  auto_send_email?: boolean
   default_establishment?: string
   default_emission_point?: string
   cert_file_name?: string
   cert_expires_at?: string
+  cert_days_remaining?: number | null
+  cert_expiring_soon?: boolean
+  cert_expired?: boolean
   has_certificate?: boolean
   smtp_host?: string
   smtp_port?: number
@@ -50,6 +54,7 @@ export interface CompanyPayload {
   tax_regime?: string
   sri_environment?: string
   auto_send_sri?: boolean
+  auto_send_email?: boolean
   default_establishment?: string
   default_emission_point?: string
   cert_p12_base64?: string
@@ -114,30 +119,10 @@ export interface RoleItem {
   is_company_admin?: boolean
 }
 
-export interface PlanItem {
-  id: number
-  price: string
-  billing_cycle: string
-  description: string
-  max_users: number
-  max_branches: number
-  enabled?: boolean
-  moduleIds?: number[]
-  subModuleIds?: number[]
-}
-
-export interface SubscriptionItem {
-  id: number
-  begin_date: string
-  end_date: string
-  planId: number
+export interface CompanyModulesItem {
   companyId: number
-  enabled?: boolean
-  deleted?: boolean
-  moduleIds?: number[]
-  subModuleIds?: number[]
-  plan?: PlanItem
-  created_at?: string
+  moduleIds: number[]
+  subModuleIds: number[]
 }
 
 export interface ModuleItem {
@@ -263,79 +248,20 @@ export const updateRole = async (
   return data
 }
 
-// PLANES
-export const getPlans = async (params: { page?: number; limit?: number; search?: string } = {}) => {
-  const queryParams: any = { page: params.page || 1, limit: params.limit || 50 }
-  if (params.search && params.search.trim()) {
-    queryParams.search = params.search.trim()
-  }
-  const { data } = await api.get('/plans', { params: queryParams })
+// MÓDULOS POR EMPRESA (tab_company_module)
+export const getCompanyModules = async (companyId: number): Promise<CompanyModulesItem> => {
+  const { data } = await api.get(`/company/${companyId}/modules`)
   return data
 }
 
-export const createPlan = async (payload: {
-  price: string
-  billing_cycle: string
-  description: string
-  max_users: number
-  max_branches: number
-  moduleIds?: number[]
-  subModuleIds?: number[]
-}) => {
-  const { data } = await api.post('/plans/register', payload)
-  return data
-}
-
-export const updatePlan = async (
-  id: number,
+export const updateCompanyModules = async (
+  companyId: number,
   payload: {
-    price?: string
-    billing_cycle?: string
-    description?: string
-    max_users?: number
-    max_branches?: number
-    enabled?: boolean
-    moduleIds?: number[]
-    subModuleIds?: number[]
+    moduleIds: number[]
+    subModuleIds: number[]
   }
-) => {
-  const { data } = await api.patch(`/plans/${id}`, payload)
-  return data
-}
-
-// SUSCRIPCIONES
-export const getSubscriptions = async (companyId: number, params: { page?: number; limit?: number } = {}) => {
-  const { data } = await api.get('/subscriptions', {
-    params: { companyId, page: params.page || 1, limit: params.limit || 20 },
-  })
-  return data
-}
-
-export const createSubscription = async (payload: {
-  companyId: number
-  planId: number
-  begin_date: string
-  end_date: string
-  moduleIds?: number[]
-  subModuleIds?: number[]
-}) => {
-  const { data } = await api.post('/subscriptions', payload)
-  return data
-}
-
-export const updateSubscription = async (
-  id: number,
-  payload: {
-    companyId: number
-    planId?: number
-    begin_date?: string
-    end_date?: string
-    enabled?: boolean
-    moduleIds?: number[]
-    subModuleIds?: number[]
-  }
-) => {
-  const { data } = await api.patch(`/subscriptions/${id}`, payload)
+): Promise<CompanyModulesItem> => {
+  const { data } = await api.put(`/company/${companyId}/modules`, payload)
   return data
 }
 
@@ -422,6 +348,12 @@ export const createSubModule = async (payload: {
 
 export const updateSubModule = async (id: number, payload: Partial<SubModuleItem>) => {
   const { data } = await api.patch(`/subModule/${id}`, payload)
+  return data
+}
+
+// Guarda el orden de los módulos: la posición de cada id en la lista es su nuevo orden (1..n)
+export const reorderModules = async (ids: number[]) => {
+  const { data } = await api.patch('/module/reorder', { ids })
   return data
 }
 

@@ -147,3 +147,17 @@ export const downloadCreditNoteXml = async (id: number, accessKey?: string | nul
   document.body.removeChild(link)
   window.URL.revokeObjectURL(link.href)
 }
+
+export const getCreditNoteSriLog = async (id: number) => {
+  const res = await api.get(`/sales/credit-notes/${id}/sri-log`)
+  return Array.isArray(res.data) ? res.data : []
+}
+
+export const resendCreditNoteEmail = async (id: number, email?: string) => {
+  const res = await api.post(
+    `/sales/credit-notes/${id}/resend-email`,
+    email ? { email } : {},
+    { loadingMessage: 'Enviando nota de crédito por correo...' } as any,
+  )
+  return res.data as { status: string; recipient: string | null; message: string }
+}

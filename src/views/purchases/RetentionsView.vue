@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Eye, FileCode, Plus, Printer, RefreshCw, Search, Send, XCircle } from 'lucide-vue-next'
+import { Eye, FileCode, Mail, Plus, Printer, RefreshCw, Search, Send, XCircle } from 'lucide-vue-next'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
@@ -13,6 +13,7 @@ import DataTable, { type DataTableColumn } from '@/components/ui/DataTable.vue'
 import ActionMenu, { type UiActionMenuItem } from '@/components/ui/ActionMenu.vue'
 import RetentionForm, { type RetentionFormState } from './components/RetentionForm.vue'
 import RetentionDetail from './components/RetentionDetail.vue'
+import ResendVoucherEmailModal from '@/views/sales/components/ResendVoucherEmailModal.vue'
 import { getActiveCompanyId } from '@/lib/services/company-context'
 import { matchesPeriodFilter, PERIOD_FILTER_OPTIONS } from '@/lib/services/list-filters'
 import { usePagination } from '@/composables/usePagination'
@@ -28,6 +29,7 @@ import {
   cancelRetention,
   checkRetentionSri,
   createRetention,
+  resendRetentionEmail,
   downloadRetentionXml,
   getNextRetentionSequential,
   getRetentionById,
@@ -333,6 +335,37 @@ const handleCancel = async (ret: RetentionItem) => {
   }
 }
 
+const showResendModal = ref(false)
+const resendLoading = ref(false)
+const resendTarget = ref<RetentionItem | null>(null)
+
+function openResendEmailModal(ret: RetentionItem) {
+  resendTarget.value = ret
+  showResendModal.value = true
+}
+
+async function handleResendEmail(email: string) {
+  if (!resendTarget.value) return
+  resendLoading.value = true
+  try {
+    const res = await resendRetentionEmail(resendTarget.value.id, email)
+    if (res.status === 'SENT') {
+      toastService.success(res.message)
+      showResendModal.value = false
+      await loadData()
+    } else if (res.status === 'SKIPPED') {
+      toastService.warning(res.message)
+    } else {
+      toastService.error(res.message)
+    }
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'No se pudo reenviar el correo.')
+  } finally {
+    resendLoading.value = false
+  }
+}
+
 const getMenuItems = (ret: RetentionItem): UiActionMenuItem[] => [
   { label: 'Ver Detalle', icon: Eye, onClick: () => void openDetailView(ret) },
   {
@@ -343,13 +376,21 @@ const getMenuItems = (ret: RetentionItem): UiActionMenuItem[] => [
     onClick: () => void handleSendSri(ret),
   },
   {
-    label: 'Consultar Estado SRI',
+    label: 'Reintentar / consultar autorización',
     icon: RefreshCw,
     visible:
       ret.status !== 'CANCELED' &&
-      (ret.sri_status === 'IN_PROCESS' || ret.sri_status === 'NOT_SENT'),
+      (ret.sri_status === 'IN_PROCESS' ||
+        ret.sri_status === 'NOT_SENT' ||
+        ret.sri_status === 'COMMUNICATION_ERROR'),
     disabled: busyId.value === ret.id,
     onClick: () => void handleCheckSri(ret),
+  },
+  {
+    label: 'Reenviar correo',
+    icon: Mail,
+    visible: ret.sri_status === 'AUTHORIZED' && ret.status !== 'CANCELED',
+    onClick: () => openResendEmailModal(ret),
   },
   { label: 'Imprimir RIDE (A4)', icon: Printer, onClick: () => void handlePrintRide(ret) },
   {
@@ -595,6 +636,16 @@ const retentionColumns: DataTableColumn[] = [
       :retention="selectedRetention"
       @back="backToList"
       @print-ride="handlePrintRide"
+    />
+
+    <ResendVoucherEmailModal
+      :open="showResendModal"
+      :loading="resendLoading"
+      document-label="Retención"
+      :document-number="resendTarget?.retention_number || ''"
+      :initial-email="(resendTarget as any)?.email_recipient || resendTarget?.subject_email || ''"
+      @close="showResendModal = false"
+      @send="handleResendEmail"
     />
   </div>
 </template>

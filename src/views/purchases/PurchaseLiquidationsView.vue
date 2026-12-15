@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Eye, FileCode, Plus, Printer, RefreshCw, Search, Send, XCircle } from 'lucide-vue-next'
+import { Eye, FileCode, Mail, Plus, Printer, RefreshCw, Search, Send, XCircle } from 'lucide-vue-next'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
@@ -14,6 +14,7 @@ import PurchaseLiquidationForm, {
   type PurchaseLiquidationFormState,
 } from './components/PurchaseLiquidationForm.vue'
 import PurchaseLiquidationDetail from './components/PurchaseLiquidationDetail.vue'
+import ResendVoucherEmailModal from '@/views/sales/components/ResendVoucherEmailModal.vue'
 import { getActiveCompanyId } from '@/lib/services/company-context'
 import { matchesPeriodFilter, PERIOD_FILTER_OPTIONS } from '@/lib/services/list-filters'
 import { usePagination } from '@/composables/usePagination'
@@ -28,6 +29,7 @@ import {
   cancelPurchaseLiquidation,
   checkPurchaseLiquidationSri,
   createPurchaseLiquidation,
+  resendPurchaseLiquidationEmail,
   downloadPurchaseLiquidationXml,
   getNextPurchaseLiquidationSequential,
   getPurchaseLiquidationById,
@@ -273,6 +275,37 @@ const handleCancel = async (liq: PurchaseLiquidationItem) => {
   }
 }
 
+const showResendModal = ref(false)
+const resendLoading = ref(false)
+const resendTarget = ref<PurchaseLiquidationItem | null>(null)
+
+function openResendEmailModal(liq: PurchaseLiquidationItem) {
+  resendTarget.value = liq
+  showResendModal.value = true
+}
+
+async function handleResendEmail(email: string) {
+  if (!resendTarget.value) return
+  resendLoading.value = true
+  try {
+    const res = await resendPurchaseLiquidationEmail(resendTarget.value.id, email)
+    if (res.status === 'SENT') {
+      toastService.success(res.message)
+      showResendModal.value = false
+      await loadData()
+    } else if (res.status === 'SKIPPED') {
+      toastService.warning(res.message)
+    } else {
+      toastService.error(res.message)
+    }
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'No se pudo reenviar el correo.')
+  } finally {
+    resendLoading.value = false
+  }
+}
+
 const getMenuItems = (liq: PurchaseLiquidationItem): UiActionMenuItem[] => [
   { label: 'Ver Detalle', icon: Eye, onClick: () => void openDetailView(liq) },
   {
@@ -283,13 +316,21 @@ const getMenuItems = (liq: PurchaseLiquidationItem): UiActionMenuItem[] => [
     onClick: () => void handleSendSri(liq),
   },
   {
-    label: 'Consultar Estado SRI',
+    label: 'Reintentar / consultar autorización',
     icon: RefreshCw,
     visible:
       liq.status !== 'CANCELED' &&
-      (liq.sri_status === 'IN_PROCESS' || liq.sri_status === 'NOT_SENT'),
+      (liq.sri_status === 'IN_PROCESS' ||
+        liq.sri_status === 'NOT_SENT' ||
+        liq.sri_status === 'COMMUNICATION_ERROR'),
     disabled: busyId.value === liq.id,
     onClick: () => void handleCheckSri(liq),
+  },
+  {
+    label: 'Reenviar correo',
+    icon: Mail,
+    visible: liq.sri_status === 'AUTHORIZED' && liq.status !== 'CANCELED',
+    onClick: () => openResendEmailModal(liq),
   },
   { label: 'Imprimir RIDE (A4)', icon: Printer, onClick: () => void handlePrintRide(liq) },
   {
@@ -545,6 +586,16 @@ const liquidationColumns: DataTableColumn[] = [
       :liquidation="selectedLiquidation"
       @back="backToList"
       @print-ride="handlePrintRide"
+    />
+
+    <ResendVoucherEmailModal
+      :open="showResendModal"
+      :loading="resendLoading"
+      document-label="Liquidación de Compra"
+      :document-number="resendTarget?.liquidation_number || ''"
+      :initial-email="(resendTarget as any)?.email_recipient || resendTarget?.provider_email || ''"
+      @close="showResendModal = false"
+      @send="handleResendEmail"
     />
   </div>
 </template>

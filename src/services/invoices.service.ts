@@ -38,7 +38,7 @@ export interface SriMessage {
 
 export interface SriSendResult {
   id: number
-  sri_status: 'RETURNED' | 'IN_PROCESS' | 'AUTHORIZED' | 'NOT_AUTHORIZED'
+  sri_status: 'RETURNED' | 'IN_PROCESS' | 'AUTHORIZED' | 'NOT_AUTHORIZED' | 'COMMUNICATION_ERROR'
   sri_authorization_number: string | null
   sri_authorization_date: string | null
   sri_messages: SriMessage[]
@@ -63,7 +63,7 @@ export interface InvoiceItem {
   payment_method: string
   access_key?: string
   sign_status?: 'NOT_SIGNED' | 'SIGNED'
-  sri_status?: 'NOT_SENT' | 'RETURNED' | 'IN_PROCESS' | 'AUTHORIZED' | 'NOT_AUTHORIZED'
+  sri_status?: 'NOT_SENT' | 'RETURNED' | 'IN_PROCESS' | 'AUTHORIZED' | 'NOT_AUTHORIZED' | 'COMMUNICATION_ERROR'
   sri_authorization_number?: string | null
   sri_authorization_date?: string | null
   sri_sent_at?: string | null
@@ -166,5 +166,43 @@ export const getInvoiceXml = async (id: number, companyId?: number) => {
     params: companyId ? { companyId } : {}
   })
   return data as { file_name: string; xml: string }
+}
+
+export interface SriLogEntry {
+  id: number
+  previous_status: string | null
+  new_status: string
+  sri_message: string | null
+  source: string
+  created_at: string
+}
+
+export interface ResendEmailResponse {
+  status: 'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED'
+  recipient: string | null
+  message: string
+}
+
+export const getInvoiceSriLog = async (id: number, companyId?: number): Promise<SriLogEntry[]> => {
+  const { data } = await api.get(`/sales/invoices/${id}/sri-log`, {
+    params: companyId ? { companyId } : {},
+  })
+  return Array.isArray(data) ? data : []
+}
+
+export const resendInvoiceEmail = async (
+  id: number,
+  email?: string,
+  companyId?: number,
+): Promise<ResendEmailResponse> => {
+  const { data } = await api.post(
+    `/sales/invoices/${id}/resend-email`,
+    email ? { email } : {},
+    {
+      params: companyId ? { companyId } : {},
+      loadingMessage: 'Enviando comprobante por correo...',
+    } as any,
+  )
+  return data
 }
 

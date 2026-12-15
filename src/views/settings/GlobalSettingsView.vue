@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   ArrowUpDown,
   Building2,
-  CreditCard,
   Eye,
   LogOut,
   Menu,
@@ -32,14 +31,12 @@ import {
   getBranches,
   getCompanies,
   getModules,
-  getPlans,
   getSubModules,
   getUsers,
   setMainBranch,
   type BranchItem,
   type CompanyItem,
   type ModuleItem,
-  type PlanItem,
   type SubModuleItem,
   type UserItem,
 } from '@/services/config.service'
@@ -58,8 +55,6 @@ import SettingsCompanyForm from './SettingsCompanyForm.vue'
 import GlobalTournamentCatalogs from './components/GlobalTournamentCatalogs.vue'
 import CompanyCleanPanel from './components/CompanyCleanPanel.vue'
 import GlobalCatalogForms, { type GlobalCatalogFormKind } from './global/GlobalCatalogForms.vue'
-import GlobalCompanySubscriptionForm from './global/GlobalCompanySubscriptionForm.vue'
-import GlobalPlanForm from './global/GlobalPlanForm.vue'
 import GlobalUserForm from './global/GlobalUserForm.vue'
 import {
   isSportsTab,
@@ -83,7 +78,6 @@ const branches = ref<BranchItem[]>([])
 const users = ref<UserItem[]>([])
 const modulesList = ref<ModuleItem[]>([])
 const subModulesList = ref<SubModuleItem[]>([])
-const plans = ref<PlanItem[]>([])
 const taxes = ref<TaxItem[]>([])
 const docTypes = ref<DocumentTypeItem[]>([])
 
@@ -99,10 +93,9 @@ const docTypeSearch = ref('')
 type ActiveFormKind =
   | 'company'
   | 'company-branches'
-  | 'subscription'
   | 'branch'
   | 'user'
-  | 'plan'
+  | 'company-clean'
   | GlobalCatalogFormKind
   | null
 const activeForm = ref<ActiveFormKind>(null)
@@ -112,7 +105,6 @@ const isReadOnly = ref(false)
 const selectedCompany = ref<CompanyItem | null>(null)
 const selectedBranch = ref<BranchItem | null>(null)
 const selectedUser = ref<UserItem | null>(null)
-const selectedPlan = ref<PlanItem | null>(null)
 const selectedModule = ref<ModuleItem | null>(null)
 const selectedSubModule = ref<SubModuleItem | null>(null)
 const selectedTax = ref<TaxItem | null>(null)
@@ -166,13 +158,11 @@ async function loadTabData() {
       ])
       modulesList.value = extractArray<ModuleItem>(mRes)
       subModulesList.value = extractArray<SubModuleItem>(smRes)
-    } else if (activeTab.value === 'subscriptions' || activeTab.value === 'companies') {
-      const [pRes, mRes, smRes] = await Promise.all([
-        getPlans({ page: 1, limit: 100 }),
+    } else if (activeTab.value === 'companies') {
+      const [mRes, smRes] = await Promise.all([
         getModules({ page: 1, limit: 100 }),
         getSubModules({ page: 1, limit: 300 }),
       ])
-      plans.value = extractArray<PlanItem>(pRes)
       modulesList.value = extractArray<ModuleItem>(mRes)
       subModulesList.value = extractArray<SubModuleItem>(smRes)
     } else if (activeTab.value === 'taxes') {
@@ -292,11 +282,6 @@ function openCompany(comp: CompanyItem | null, readonly: boolean) {
   activeForm.value = 'company'
 }
 
-function openSubscription(comp: CompanyItem) {
-  selectedCompany.value = comp
-  activeForm.value = 'subscription'
-}
-
 function openBranch(b: BranchItem | null, readonly: boolean, fromCompanyBranches = false) {
   selectedBranch.value = b
   isEditing.value = Boolean(b)
@@ -310,13 +295,6 @@ function openUser(u: UserItem | null, readonly: boolean) {
   isEditing.value = Boolean(u)
   isReadOnly.value = readonly
   activeForm.value = 'user'
-}
-
-function openPlan(p: PlanItem | null, readonly: boolean) {
-  selectedPlan.value = p
-  isEditing.value = Boolean(p)
-  isReadOnly.value = readonly
-  activeForm.value = 'plan'
 }
 
 function openModule(m: ModuleItem | null, readonly: boolean) {
@@ -333,11 +311,23 @@ function openSubModule(sm: SubModuleItem | null, readonly: boolean) {
   activeForm.value = 'submodule'
 }
 
+function openReorderModules() {
+  selectedModule.value = null
+  isEditing.value = true
+  isReadOnly.value = false
+  activeForm.value = 'reorder-modules'
+}
+
 function openReorderSubModules(m: ModuleItem) {
   selectedModule.value = m
   isEditing.value = true
   isReadOnly.value = false
   activeForm.value = 'reorder-submodules'
+}
+
+function openCompanyClean(c: CompanyItem) {
+  selectedCompany.value = c
+  activeForm.value = 'company-clean'
 }
 
 function openTax(t: TaxItem | null, readonly: boolean) {
@@ -459,7 +449,8 @@ function companyMenu(c: CompanyItem): UiActionMenuItem[] {
     { label: 'Ver Detalle', icon: Eye, onClick: () => openCompany(c, true) },
     { label: 'Editar Empresa', icon: Pencil, onClick: () => openCompany(c, false) },
     { label: 'Sucursales', icon: Building2, onClick: () => openCompanyBranches(c) },
-    { label: 'Gestionar Suscripción', icon: CreditCard, onClick: () => openSubscription(c) },
+    { divider: true },
+    { label: 'Limpiar Empresa', icon: Trash2, danger: true, onClick: () => openCompanyClean(c) },
   ]
 }
 
@@ -515,13 +506,6 @@ function subModuleMenu(sm: SubModuleItem): UiActionMenuItem[] {
         confirmDeleteTarget.value = { kind: 'submodule', id: sm.id, label: sm.description }
       },
     },
-  ]
-}
-
-function planMenu(p: PlanItem): UiActionMenuItem[] {
-  return [
-    { label: 'Ver Detalle', icon: Eye, onClick: () => openPlan(p, true) },
-    { label: 'Editar Plan SaaS', icon: Pencil, onClick: () => openPlan(p, false) },
   ]
 }
 
@@ -601,15 +585,6 @@ const subModuleCols: DataTableColumn[] = [
   { key: 'description', label: 'Descripción' },
   { key: 'moduleId', label: 'Módulo' },
   { key: 'url_desc', label: 'Ruta' },
-  { key: 'enabled', label: 'Estado' },
-  { key: 'actions', label: 'Acciones', align: 'right' },
-]
-
-const planCols: DataTableColumn[] = [
-  { key: 'description', label: 'Nombre del Plan' },
-  { key: 'price', label: 'Precio' },
-  { key: 'limits', label: 'Límites' },
-  { key: 'modules', label: 'Módulos' },
   { key: 'enabled', label: 'Estado' },
   { key: 'actions', label: 'Acciones', align: 'right' },
 ]
@@ -764,18 +739,10 @@ const docTypeCols: DataTableColumn[] = [
           :is-editing="isEditing"
           :is-read-only="isReadOnly"
           :current-company-id="selectedCompany?.id || 1"
-          @back="activeForm = null"
-          @saved="handleFormSaved"
-        />
-
-        <GlobalCompanySubscriptionForm
-          v-else-if="activeForm === 'subscription' && selectedCompany"
-          :company="selectedCompany"
-          :plans="plans"
           :modules="modulesList"
           :sub-modules="subModulesList"
           @back="activeForm = null"
-          @saved="loadTabData"
+          @saved="handleFormSaved"
         />
 
         <div
@@ -853,20 +820,11 @@ const docTypeCols: DataTableColumn[] = [
           @saved="handleFormSaved"
         />
 
-        <GlobalPlanForm
-          v-else-if="activeForm === 'plan'"
-          :plan="selectedPlan"
-          :is-read-only="isReadOnly"
-          :modules="modulesList"
-          :sub-modules="subModulesList"
-          @back="activeForm = null"
-          @saved="handleFormSaved"
-        />
-
         <GlobalCatalogForms
           v-else-if="
             activeForm === 'module' ||
             activeForm === 'submodule' ||
+            activeForm === 'reorder-modules' ||
             activeForm === 'reorder-submodules' ||
             activeForm === 'tax' ||
             activeForm === 'document-type'
@@ -885,23 +843,33 @@ const docTypeCols: DataTableColumn[] = [
           @saved="handleFormSaved"
         />
 
+        <!-- COMPANY CLEAN (desde Acciones de Empresa) -->
+        <div
+          v-else-if="activeForm === 'company-clean' && selectedCompany"
+          class="rounded-xl border border-border-subtle bg-surface p-6 space-y-5"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-text-primary">
+                Limpiar Empresa — {{ selectedCompany.business_name }}
+              </h2>
+              <p class="text-xs text-text-secondary">
+                RUC {{ selectedCompany.ruc }} · Solo se listan las tablas habilitadas en su plan/suscripción.
+              </p>
+            </div>
+            <Button variant="outline" @click="activeForm = null">
+              <ArrowLeft class="h-4 w-4" />
+              <span>Volver a Empresas</span>
+            </Button>
+          </div>
+          <CompanyCleanPanel :companies="companies" :fixed-company-id="selectedCompany.id" />
+        </div>
+
         <!-- SPORTS CATALOGS -->
         <GlobalTournamentCatalogs
           v-else-if="isSportsTab(activeTab)"
           :tab="activeTab"
         />
-
-        <!-- COMPANY CLEAN (SUPERADMIN) -->
-        <div
-          v-else-if="activeTab === 'company_clean'"
-          class="rounded-xl border border-border-subtle bg-surface p-6 space-y-5"
-        >
-          <div>
-            <h2 class="text-lg font-bold text-text-primary">{{ currentSubmoduleMeta.label }}</h2>
-            <p class="text-xs text-text-secondary">{{ currentSubmoduleMeta.subtitle }}</p>
-          </div>
-          <CompanyCleanPanel :companies="companies" />
-        </div>
 
         <!-- PLATFORM TABLES -->
         <div v-else class="rounded-xl border border-border-subtle bg-surface p-6 space-y-5">
@@ -931,26 +899,22 @@ const docTypeCols: DataTableColumn[] = [
               <Plus class="h-4 w-4" />
               <span>Nuevo Usuario</span>
             </Button>
-            <Button
-              v-else-if="activeTab === 'modules'"
-              @click="openModule(null, false)"
-            >
-              <Plus class="h-4 w-4" />
-              <span>Nuevo Módulo</span>
-            </Button>
+            <template v-else-if="activeTab === 'modules'">
+              <Button variant="outline" @click="openReorderModules">
+                <ArrowUpDown class="h-4 w-4" />
+                <span>Actualizar Orden</span>
+              </Button>
+              <Button @click="openModule(null, false)">
+                <Plus class="h-4 w-4" />
+                <span>Nuevo Módulo</span>
+              </Button>
+            </template>
             <Button
               v-else-if="activeTab === 'submodules'"
               @click="openSubModule(null, false)"
             >
               <Plus class="h-4 w-4" />
               <span>Nuevo Submódulo</span>
-            </Button>
-            <Button
-              v-else-if="activeTab === 'subscriptions'"
-              @click="openPlan(null, false)"
-            >
-              <Plus class="h-4 w-4" />
-              <span>Nuevo Plan SaaS</span>
             </Button>
             <Button
               v-else-if="activeTab === 'taxes'"
@@ -1164,42 +1128,6 @@ const docTypeCols: DataTableColumn[] = [
             </template>
             <template #cell-actions="{ item: sm }">
               <ActionMenu :items="subModuleMenu(sm)" />
-            </template>
-          </DataTable>
-
-          <!-- PLANS TABLE -->
-          <DataTable
-            v-else-if="activeTab === 'subscriptions'"
-            :columns="planCols"
-            :items="plans"
-            empty-title="Sin planes"
-            empty-description="No hay planes SaaS registrados."
-          >
-            <template #cell-description="{ item: p }">
-              <span class="font-medium text-text-primary">{{ p.description }}</span>
-            </template>
-            <template #cell-price="{ item: p }">
-              <span class="font-semibold text-text-primary">
-                ${{ p.price }} <span class="text-xs font-normal text-text-secondary">({{ p.billing_cycle }})</span>
-              </span>
-            </template>
-            <template #cell-limits="{ item: p }">
-              <span class="text-xs text-text-secondary">
-                {{ p.max_users }} usuarios · {{ p.max_branches }} sucursales
-              </span>
-            </template>
-            <template #cell-modules="{ item: p }">
-              <span class="text-xs text-text-secondary">
-                {{ (p.moduleIds || []).length }} módulos · {{ (p.subModuleIds || []).length }} submódulos
-              </span>
-            </template>
-            <template #cell-enabled="{ item: p }">
-              <Badge :variant="p.enabled !== false ? 'success' : 'danger'">
-                {{ p.enabled !== false ? 'Activo' : 'Inactivo' }}
-              </Badge>
-            </template>
-            <template #cell-actions="{ item: p }">
-              <ActionMenu :items="planMenu(p)" />
             </template>
           </DataTable>
 

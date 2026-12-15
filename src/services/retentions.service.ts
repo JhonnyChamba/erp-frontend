@@ -134,3 +134,17 @@ export const downloadRetentionXml = async (id: number, accessKey?: string | null
   document.body.removeChild(link)
   window.URL.revokeObjectURL(link.href)
 }
+
+export const getRetentionSriLog = async (id: number) => {
+  const res = await api.get(`/sales/retentions/${id}/sri-log`)
+  return Array.isArray(res.data) ? res.data : []
+}
+
+export const resendRetentionEmail = async (id: number, email?: string) => {
+  const res = await api.post(
+    `/sales/retentions/${id}/resend-email`,
+    email ? { email } : {},
+    { loadingMessage: 'Enviando retención por correo...' } as any,
+  )
+  return res.data as { status: string; recipient: string | null; message: string }
+}

@@ -231,6 +231,8 @@ const extraTaxOptions = computed(() =>
     .map((t) => ({
       value: t.id,
       label: t.verified === false ? `${t.description} (Sin verificar)` : t.description,
+      calculation_method: t.calculation_method,
+      verified: t.verified,
     })),
 )
 
@@ -434,6 +436,7 @@ const itemForm = ref<InventoryItemForm>({
   salePrice: 0,
   vat_tax_id: null,
   extra_tax_ids: [],
+  tax_units_per_unit: 1,
   stockCurrent: 0,
   stockMin: 5,
   location: '',
@@ -462,6 +465,7 @@ const openCreateItem = () => {
     salePrice: 0,
     vat_tax_id: resolveDefaultVatTax(taxesList.value)?.id ?? null,
     extra_tax_ids: [],
+    tax_units_per_unit: 1,
     stockCurrent: 0,
     stockMin: 0,
     location: '',
@@ -493,6 +497,7 @@ const openEditItem = (item: InventoryArticle) => {
     extra_tax_ids: Array.isArray(item.extra_tax_ids ?? item.extraTaxIds)
       ? [...(item.extra_tax_ids ?? item.extraTaxIds ?? [])]
       : [],
+    tax_units_per_unit: Number(item.tax_units_per_unit ?? item.taxUnitsPerUnit ?? 1),
     stockCurrent: Number(item.stockCurrent || 0),
     stockMin: Number(item.stockMin || 0),
     location: '',
@@ -539,6 +544,7 @@ const saveItemForm = async () => {
       sale_price: Number(itemForm.value.salePrice || 0),
       vat_tax_id: itemForm.value.vat_tax_id,
       extra_tax_ids: itemForm.value.extra_tax_ids,
+      tax_units_per_unit: Number(itemForm.value.tax_units_per_unit || 1),
       stockMin: Number(itemForm.value.stockMin || 0),
       stock_min: Number(itemForm.value.stockMin || 0),
       description: itemForm.value.description?.trim() || '',
@@ -584,6 +590,7 @@ const serviceForm = ref<InventoryServiceForm>({
   salePrice: 0,
   vat_tax_id: null,
   extra_tax_ids: [],
+  tax_units_per_unit: 1,
   estimatedDuration: 'Según alcance',
   description: '',
   status: true,
@@ -608,6 +615,7 @@ const openCreateService = () => {
     salePrice: 0,
     vat_tax_id: resolveDefaultVatTax(taxesList.value)?.id ?? null,
     extra_tax_ids: [],
+    tax_units_per_unit: 1,
     estimatedDuration: 'Según alcance',
     description: '',
     status: true,
@@ -636,6 +644,7 @@ const openEditService = (srv: InventoryServiceItem) => {
     extra_tax_ids: Array.isArray(srv.extra_tax_ids ?? srv.extraTaxIds)
       ? [...(srv.extra_tax_ids ?? srv.extraTaxIds ?? [])]
       : [],
+    tax_units_per_unit: Number(srv.tax_units_per_unit ?? srv.taxUnitsPerUnit ?? 1),
     estimatedDuration: srv.estimatedDuration || '',
     description: srv.description || '',
     status: Boolean(srv.status),
@@ -710,6 +719,7 @@ const subcontractForm = ref<InventorySubcontractForm>({
   includesMaterials: false,
   vat_tax_id: null,
   extra_tax_ids: [],
+  tax_units_per_unit: 1,
   description: '',
   status: true,
 })
@@ -736,6 +746,7 @@ const openCreateSubcontract = () => {
     includesMaterials: false,
     vat_tax_id: resolveDefaultVatTax(taxesList.value)?.id ?? null,
     extra_tax_ids: [],
+    tax_units_per_unit: 1,
     description: '',
     status: true,
   }
@@ -763,6 +774,7 @@ const openEditSubcontract = (sub: InventorySubcontractItem) => {
     extra_tax_ids: Array.isArray(sub.extra_tax_ids ?? sub.extraTaxIds)
       ? [...(sub.extra_tax_ids ?? sub.extraTaxIds ?? [])]
       : [],
+    tax_units_per_unit: Number(sub.tax_units_per_unit ?? sub.taxUnitsPerUnit ?? 1),
     description: sub.description || '',
     status: Boolean(sub.status),
   }

@@ -22,18 +22,18 @@ import {
   deleteBranch,
   getBranches,
   getCompanies,
+  getCompanyModules,
   getModules,
   getRoles,
   getSubModules,
-  getSubscriptions,
   getUsers,
   setMainBranch,
   type BranchItem,
   type CompanyItem,
+  type CompanyModulesItem,
   type ModuleItem,
   type RoleItem,
   type SubModuleItem,
-  type SubscriptionItem,
   type UserItem,
 } from '@/services/config.service'
 import { useAuthStore } from '@/stores/auth.store'
@@ -42,7 +42,6 @@ import SettingsBranchForm from './SettingsBranchForm.vue'
 import SettingsCompanyForm from './SettingsCompanyForm.vue'
 import SettingsRoleForm from './SettingsRoleForm.vue'
 import SettingsUserForm from './SettingsUserForm.vue'
-import CompanyCleanPanel from './components/CompanyCleanPanel.vue'
 import { getThemeColorHex, getThemeName, type SettingsTab } from './settings.types'
 
 const route = useRoute()
@@ -60,7 +59,7 @@ const roles = ref<RoleItem[]>([])
 const branches = ref<BranchItem[]>([])
 const modulesList = ref<ModuleItem[]>([])
 const allSubModulesList = ref<SubModuleItem[]>([])
-const subscriptions = ref<SubscriptionItem[]>([])
+const companyModulesData = ref<CompanyModulesItem | null>(null)
 
 // Filters
 const filterUserStatus = ref('todos')
@@ -125,9 +124,7 @@ const availableTabs = computed(() => {
     { id: 'roles', url: '/configuracion?tab=roles' },
     { id: 'branches', url: '/configuracion?tab=branches' },
   ]
-  if (isCurrentUserSuperAdmin.value) {
-    return [...all, { id: 'clean' as SettingsTab, url: '/configuracion?tab=clean' }]
-  }
+  if (isCurrentUserSuperAdmin.value) return all
   const allowed = all.filter((t) => authStore.canAccessUrl(t.url))
   return allowed.length > 0 ? allowed : all
 })
@@ -158,33 +155,15 @@ watch(activeForm, async (open) => {
 })
 
 // Role subscription helpers
-const companyActiveSubscriptions = computed(() => {
-  const now = new Date()
-  return subscriptions.value.filter((s) => {
-    if (s.enabled === false) return false
-    if (!s.end_date) return true
-    const end = new Date(s.end_date)
-    if (Number.isNaN(end.getTime())) return true
-    end.setHours(23, 59, 59, 999)
-    return end >= now
-  })
-})
-
 const companyAccessibleModules = computed(() => {
-  if (companyActiveSubscriptions.value.length === 0) return []
-  const modIds = new Set<number>()
-  for (const s of companyActiveSubscriptions.value) {
-    for (const mId of s.moduleIds || []) modIds.add(Number(mId))
-  }
+  const modIds = new Set<number>((companyModulesData.value?.moduleIds || []).map(Number))
+  if (modIds.size === 0) return []
   return modulesList.value.filter((m) => m.enabled !== false && modIds.has(Number(m.id)))
 })
 
 function getCompanyAccessibleSubModules(modId: number): SubModuleItem[] {
-  if (companyActiveSubscriptions.value.length === 0) return []
-  const subIds = new Set<number>()
-  for (const s of companyActiveSubscriptions.value) {
-    for (const smId of s.subModuleIds || []) subIds.add(Number(smId))
-  }
+  const subIds = new Set<number>((companyModulesData.value?.subModuleIds || []).map(Number))
+  if (subIds.size === 0) return []
   return allSubModulesList.value.filter(
     (sm) => Number(sm.moduleId) === Number(modId) && sm.enabled !== false && subIds.has(Number(sm.id)),
   )
@@ -195,21 +174,15 @@ function getModuleNameById(modId: number): string {
 }
 
 function getRoleSubscribedModuleIds(role: RoleItem): number[] {
-  if (companyActiveSubscriptions.value.length === 0) return []
-  const subscribed = new Set<number>()
-  for (const s of companyActiveSubscriptions.value) {
-    for (const mId of s.moduleIds || []) subscribed.add(Number(mId))
-  }
-  return (role.moduleIds || []).filter((id) => subscribed.has(Number(id)))
+  const allowed = new Set<number>((companyModulesData.value?.moduleIds || []).map(Number))
+  if (allowed.size === 0) return []
+  return (role.moduleIds || []).filter((id) => allowed.has(Number(id)))
 }
 
 function getRoleSubscribedSubModuleCount(role: RoleItem): number {
-  if (companyActiveSubscriptions.value.length === 0) return 0
-  const subscribed = new Set<number>()
-  for (const s of companyActiveSubscriptions.value) {
-    for (const smId of s.subModuleIds || []) subscribed.add(Number(smId))
-  }
-  return (role.subModuleIds || []).filter((id) => subscribed.has(Number(id))).length
+  const allowed = new Set<number>((companyModulesData.value?.subModuleIds || []).map(Number))
+  if (allowed.size === 0) return 0
+  return (role.subModuleIds || []).filter((id) => allowed.has(Number(id))).length
 }
 
 function getCompanyNameById(compId: number): string {
@@ -286,7 +259,7 @@ async function loadData() {
   errorMsg.value = ''
   try {
     const cid = currentCompanyId.value
-    const [compRes, usersRes, rolesRes, branchesRes, modsRes, subModsRes, subsRes] =
+    const [compRes, usersRes, rolesRes, branchesRes, modsRes, subModsRes, compModsRes] =
       await Promise.all([
         getCompanies({ page: 1, limit: 100 }),
         getUsers(cid, { page: 1, limit: 200 }),
@@ -294,7 +267,7 @@ async function loadData() {
         getBranches(cid),
         getModules({ page: 1, limit: 100 }),
         getSubModules({ page: 1, limit: 200 }),
-        getSubscriptions(cid, { page: 1, limit: 100 }),
+        getCompanyModules(cid),
       ])
     companies.value = extractArray<CompanyItem>(compRes)
     users.value = extractArray<UserItem>(usersRes)
@@ -302,7 +275,7 @@ async function loadData() {
     branches.value = extractArray<BranchItem>(branchesRes)
     modulesList.value = extractArray<ModuleItem>(modsRes)
     allSubModulesList.value = extractArray<SubModuleItem>(subModsRes)
-    subscriptions.value = extractArray<SubscriptionItem>(subsRes)
+    companyModulesData.value = compModsRes
   } catch (err: unknown) {
     const msg =
       (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
@@ -598,25 +571,7 @@ const branchColumns: DataTableColumn[] = [
       <PageHeader
         title="Configuración de Empresa"
         subtitle="Configuración fiscal, firma electrónica (.p12), usuarios, roles y sucursales"
-      >
-        <template v-if="isCurrentUserSuperAdmin" #actions>
-          <Button
-            v-if="activeTab !== 'clean'"
-            variant="outline"
-            @click="router.push('/configuracion?tab=clean')"
-          >
-            <Trash2 class="h-4 w-4" />
-            <span>Limpiar Empresa</span>
-          </Button>
-          <Button
-            v-else
-            variant="outline"
-            @click="router.push('/configuracion?tab=companies')"
-          >
-            <span>Volver a Empresa</span>
-          </Button>
-        </template>
-      </PageHeader>
+      />
 
       <div
         v-if="errorMsg"
@@ -943,20 +898,6 @@ const branchColumns: DataTableColumn[] = [
             <ActionMenu :items="branchMenuItems(b)" />
           </template>
         </DataTable>
-      </div>
-
-      <!-- TAB: LIMPIAR EMPRESA (SOLO SUPERADMIN) -->
-      <div
-        v-if="activeTab === 'clean' && isCurrentUserSuperAdmin"
-        class="rounded-xl border border-border-subtle bg-surface p-6 space-y-4"
-      >
-        <div>
-          <h2 class="text-base font-bold text-text-primary">Limpiar Empresa ({{ activeCompanyName }})</h2>
-          <p class="text-xs text-text-secondary">
-            Eliminación controlada de datos transaccionales de esta empresa con auditoría permanente.
-          </p>
-        </div>
-        <CompanyCleanPanel :companies="companies" :fixed-company-id="currentCompanyId" />
       </div>
     </template>
 

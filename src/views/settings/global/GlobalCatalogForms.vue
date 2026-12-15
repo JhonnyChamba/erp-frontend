@@ -10,7 +10,9 @@ import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import {
   createModule,
   createSubModule,
+  getModules,
   getSubModules,
+  reorderModules,
   reorderSubModules,
   updateModule,
   updateSubModule,
@@ -29,6 +31,7 @@ import { SUGGESTED_MODULE_ICONS } from './global-settings.types'
 export type GlobalCatalogFormKind =
   | 'module'
   | 'submodule'
+  | 'reorder-modules'
   | 'reorder-submodules'
   | 'tax'
   | 'document-type'
@@ -73,10 +76,49 @@ const formSubModule = ref({
   enabled: true,
 })
 
-// Reorder submodules
-const reorderList = ref<SubModuleItem[]>([])
+// Reorder modules / submodules
+const reorderList = ref<Array<{ id: number; description: string; code?: string; url_desc?: string }>>([])
 const reorderInitialIds = ref<number[]>([])
 const loadingReorder = ref(false)
+const draggedIndex = ref<number | null>(null)
+const dragOverIndex = ref<number | null>(null)
+
+function onDragStart(idx: number, event: DragEvent) {
+  draggedIndex.value = idx
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', String(idx))
+  }
+}
+
+function onDragOver(idx: number) {
+  if (draggedIndex.value !== null && draggedIndex.value !== idx) {
+    dragOverIndex.value = idx
+  }
+}
+
+function onDragLeave(idx: number) {
+  if (dragOverIndex.value === idx) {
+    dragOverIndex.value = null
+  }
+}
+
+function onDrop(targetIdx: number) {
+  const fromIdx = draggedIndex.value
+  draggedIndex.value = null
+  dragOverIndex.value = null
+  if (fromIdx === null || fromIdx === targetIdx) return
+  const next = [...reorderList.value]
+  const [moved] = next.splice(fromIdx, 1)
+  if (!moved) return
+  next.splice(targetIdx, 0, moved)
+  reorderList.value = next
+}
+
+function onDragEnd() {
+  draggedIndex.value = null
+  dragOverIndex.value = null
+}
 
 // Tax form
 const formTax = ref({
@@ -181,6 +223,11 @@ const headerMeta = computed(() => {
             ? 'Editar Submódulo'
             : 'Crear Nuevo Submódulo',
       }
+    case 'reorder-modules':
+      return {
+        badge: 'MOD-004 • ORDEN DE MENÚ',
+        title: 'Actualizar Orden de Módulos',
+      }
     case 'reorder-submodules':
       return {
         badge: 'MOD-005 • ORDEN DE MENÚ',
@@ -251,6 +298,18 @@ watch(
             props.subModules.filter((s) => Number(s.moduleId) === Number(defaultModId)).length + 1,
           enabled: true,
         }
+      }
+    } else if (props.kind === 'reorder-modules') {
+      loadingReorder.value = true
+      try {
+        const res = await getModules({ page: 1, limit: 500 })
+        const list: ModuleItem[] = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []
+        reorderList.value = list
+        reorderInitialIds.value = list.map((item) => item.id)
+      } catch {
+        toast.error('No se pudieron cargar los módulos.')
+      } finally {
+        loadingReorder.value = false
       }
     } else if (props.kind === 'reorder-submodules' && props.moduleItem) {
       loadingReorder.value = true
@@ -380,6 +439,9 @@ async function handleSubmit() {
         })
         toast.success('Submódulo creado exitosamente.')
       }
+    } else if (props.kind === 'reorder-modules') {
+      await reorderModules(reorderList.value.map((i) => i.id))
+      toast.success('Orden de módulos actualizado.')
     } else if (props.kind === 'reorder-submodules' && props.moduleItem) {
       await reorderSubModules(
         props.moduleItem.id,
@@ -510,25 +572,42 @@ async function handleSubmit() {
             </div>
           </template>
 
-          <!-- REORDER SUBMODULES -->
-          <template v-else-if="kind === 'reorder-submodules'">
+          <!-- REORDER MODULES / SUBMODULES -->
+          <template v-else-if="kind === 'reorder-modules' || kind === 'reorder-submodules'">
             <p class="text-xs text-text-secondary">
-              Usa los botones para ajustar el orden en el que aparecerán los submódulos en el menú.
+              {{
+                kind === 'reorder-modules'
+                  ? 'Arrastra los elementos o usa los botones para ajustar el orden en el que aparecerán los módulos en el menú.'
+                  : 'Arrastra los elementos o usa los botones para ajustar el orden en el que aparecerán los submódulos en el menú.'
+              }}
             </p>
             <div v-if="loadingReorder" class="py-6 text-center text-sm text-text-secondary">
-              Cargando submódulos...
+              {{ kind === 'reorder-modules' ? 'Cargando módulos...' : 'Cargando submódulos...' }}
             </div>
             <div v-else class="space-y-2">
               <div
                 v-for="(item, idx) in reorderList"
                 :key="item.id"
-                class="flex items-center justify-between rounded-lg border border-border-subtle bg-app px-3.5 py-2.5"
+                draggable="true"
+                class="flex cursor-grab active:cursor-grabbing items-center justify-between rounded-lg border px-3.5 py-2.5 transition-colors select-none"
+                :class="[
+                  draggedIndex === idx
+                    ? 'opacity-50 border-primary/50 bg-surface'
+                    : dragOverIndex === idx
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border-subtle bg-app',
+                ]"
+                @dragstart="onDragStart(idx, $event)"
+                @dragover.prevent="onDragOver(idx)"
+                @dragleave="onDragLeave(idx)"
+                @drop.prevent="onDrop(idx)"
+                @dragend="onDragEnd"
               >
                 <div class="flex items-center gap-3">
                   <GripVertical class="h-4 w-4 text-text-secondary" />
                   <span class="font-mono text-xs text-text-secondary">{{ idx + 1 }}.</span>
                   <span class="text-sm font-medium text-text-primary">{{ item.description }}</span>
-                  <span class="font-mono text-xs text-text-secondary">{{ item.url_desc }}</span>
+                  <span class="font-mono text-xs text-text-secondary">{{ item.url_desc || item.code }}</span>
                 </div>
                 <div class="flex items-center gap-1">
                   <Button
@@ -653,9 +732,9 @@ async function handleSubmit() {
         <FormActions
           :is-read-only="isReadOnly"
           :loading="loading"
-          :disabled="kind === 'reorder-submodules' && !reorderHasChanges"
+          :disabled="(kind === 'reorder-modules' || kind === 'reorder-submodules') && !reorderHasChanges"
           :submit-label="
-            kind === 'reorder-submodules'
+            kind === 'reorder-modules' || kind === 'reorder-submodules'
               ? 'Guardar Orden'
               : isEditing
                 ? 'Guardar Cambios'

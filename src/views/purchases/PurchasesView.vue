@@ -129,8 +129,18 @@ const purchaseForm = ref<PurchaseFormState>({
 })
 
 const onProviderSelect = () => {
-  if (!purchaseForm.value.provider_id) return
-  const prov = providersList.value.find((p) => p.id === purchaseForm.value.provider_id)
+  if (!purchaseForm.value.provider_id) {
+    purchaseForm.value.provider_name = ''
+    purchaseForm.value.provider_id_type = '04'
+    purchaseForm.value.provider_id_number = ''
+    purchaseForm.value.provider_email = ''
+    purchaseForm.value.provider_phone = ''
+    purchaseForm.value.provider_address = ''
+    return
+  }
+  const prov = providersList.value.find(
+    (p) => Number(p.id) === Number(purchaseForm.value.provider_id),
+  )
   if (prov) {
     purchaseForm.value.provider_name = prov.razon_social || prov.nombre_comercial || ''
     purchaseForm.value.provider_id_type = prov.tipo_documento || '04'
@@ -168,7 +178,7 @@ const removeItemRow = (index: number) => {
 const onArticleSelect = (index: number) => {
   const row = purchaseForm.value.items[index]
   if (!row || !row.item_id) return
-  const art = articlesList.value.find((a) => a.id === row.item_id)
+  const art = articlesList.value.find((a) => Number(a.id) === Number(row.item_id))
   if (art) {
     row.code = art.code || ''
     row.description = art.name || ''

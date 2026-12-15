@@ -16,6 +16,8 @@ export interface InvoiceDetailRowForm {
   vat_tax_id: number | null
   extra_tax_ids: number[]
   tax_units: number | null
+  tax_units_per_unit: number
+  tax_units_manual?: boolean
 }
 
 export interface InvoiceFormState {
@@ -66,6 +68,8 @@ export function createInvoiceDetailRow(
     vat_tax_id: defaultVatTaxId,
     extra_tax_ids: [],
     tax_units: null,
+    tax_units_per_unit: 1,
+    tax_units_manual: false,
   }
 }
 

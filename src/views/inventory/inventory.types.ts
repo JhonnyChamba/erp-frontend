@@ -10,6 +10,8 @@ export interface TaxOption {
   value: number
   label: string
   sublabel?: string
+  calculation_method?: string
+  verified?: boolean
 }
 
 export interface SelectOptionItem {
@@ -30,6 +32,7 @@ export interface InventoryItemForm {
   salePrice: number
   vat_tax_id: number | null
   extra_tax_ids: number[]
+  tax_units_per_unit: number
   stockCurrent: number
   stockMin: number
   location: string
@@ -47,6 +50,7 @@ export interface InventoryServiceForm {
   salePrice: number
   vat_tax_id: number | null
   extra_tax_ids: number[]
+  tax_units_per_unit: number
   estimatedDuration: string
   description: string
   status: boolean
@@ -65,6 +69,7 @@ export interface InventorySubcontractForm {
   includesMaterials: boolean
   vat_tax_id: number | null
   extra_tax_ids: number[]
+  tax_units_per_unit: number
   description: string
   status: boolean
 }

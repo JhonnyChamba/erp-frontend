@@ -205,7 +205,14 @@ const kardexColumns: DataTableColumn[] = [
       <span class="font-mono text-xs font-semibold text-[var(--text-primary)]">{{ formatMoney(Number(item.salePrice || 0)) }}</span>
     </template>
     <template #cell-taxRate="{ item }">
-      <Badge variant="neutral">{{ item.taxRate != null ? `${Number(item.taxRate)}%` : '—' }}</Badge>
+      <div class="flex flex-wrap justify-center gap-1">
+        <Badge variant="neutral">
+          {{ item.vat_tax?.description || (item.taxRate != null ? `${Number(item.taxRate)}%` : '—') }}
+        </Badge>
+        <Badge v-for="et in (item.extra_taxes || [])" :key="et.id" variant="info">
+          {{ et.description }}
+        </Badge>
+      </div>
     </template>
     <template #cell-stockCurrent="{ item }">
       <Badge :variant="Number(item.stockCurrent || 0) <= Number(item.stockMin || 0) ? 'danger' : 'success'">
@@ -251,7 +258,14 @@ const kardexColumns: DataTableColumn[] = [
       <span class="font-mono text-xs font-semibold text-[var(--text-primary)]">{{ formatMoney(Number(srv.salePrice || 0)) }}</span>
     </template>
     <template #cell-taxRate="{ item: srv }">
-      <Badge variant="neutral">{{ srv.taxRate != null ? `${Number(srv.taxRate)}%` : '—' }}</Badge>
+      <div class="flex flex-wrap justify-center gap-1">
+        <Badge variant="neutral">
+          {{ srv.vat_tax?.description || (srv.taxRate != null ? `${Number(srv.taxRate)}%` : '—') }}
+        </Badge>
+        <Badge v-for="et in (srv.extra_taxes || [])" :key="et.id" variant="info">
+          {{ et.description }}
+        </Badge>
+      </div>
     </template>
     <template #cell-status="{ item: srv }">
       <Switch :model-value="Boolean(srv.status)" @update:model-value="emit('toggle-service', srv)" />
@@ -300,7 +314,14 @@ const kardexColumns: DataTableColumn[] = [
       </Badge>
     </template>
     <template #cell-taxRate="{ item: sub }">
-      <Badge variant="neutral">{{ sub.taxRate != null ? `${Number(sub.taxRate)}%` : '—' }}</Badge>
+      <div class="flex flex-wrap justify-center gap-1">
+        <Badge variant="neutral">
+          {{ sub.vat_tax?.description || (sub.taxRate != null ? `${Number(sub.taxRate)}%` : '—') }}
+        </Badge>
+        <Badge v-for="et in (sub.extra_taxes || [])" :key="et.id" variant="info">
+          {{ et.description }}
+        </Badge>
+      </div>
     </template>
     <template #cell-status="{ item: sub }">
       <Switch :model-value="Boolean(sub.status)" @update:model-value="emit('toggle-subcontract', sub)" />

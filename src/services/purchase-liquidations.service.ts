@@ -144,3 +144,17 @@ export const downloadPurchaseLiquidationXml = async (id: number, accessKey?: str
   document.body.removeChild(link)
   window.URL.revokeObjectURL(link.href)
 }
+
+export const getPurchaseLiquidationSriLog = async (id: number) => {
+  const res = await api.get(`/sales/purchase-liquidations/${id}/sri-log`)
+  return Array.isArray(res.data) ? res.data : []
+}
+
+export const resendPurchaseLiquidationEmail = async (id: number, email?: string) => {
+  const res = await api.post(
+    `/sales/purchase-liquidations/${id}/resend-email`,
+    email ? { email } : {},
+    { loadingMessage: 'Enviando liquidación por correo...' } as any,
+  )
+  return res.data as { status: string; recipient: string | null; message: string }
+}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Eye, FileCode, Plus, RefreshCw, Search, Send } from 'lucide-vue-next'
+import { Eye, FileCode, Mail, Plus, RefreshCw, Search, Send } from 'lucide-vue-next'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
@@ -19,6 +19,7 @@ import CreditNoteForm, {
   type InvoiceSelectOption,
 } from './components/CreditNoteForm.vue'
 import CreditNoteDetail from './components/CreditNoteDetail.vue'
+import ResendVoucherEmailModal from './components/ResendVoucherEmailModal.vue'
 import { api } from '@/services/axios'
 import { getActiveCompanyId } from '@/lib/services/company-context'
 import { matchesPeriodFilter, PERIOD_FILTER_OPTIONS } from '@/lib/services/list-filters'
@@ -33,6 +34,7 @@ import {
   downloadCreditNoteXml,
   getNextCreditNoteSequential,
   listCreditNotes,
+  resendCreditNoteEmail,
   sendCreditNoteSri,
   type CreditNoteItem,
 } from '@/services/credit-notes.service'
@@ -473,6 +475,37 @@ const handleDownloadXml = async (cn: CreditNoteItem) => {
   }
 }
 
+const showResendModal = ref(false)
+const resendLoading = ref(false)
+const resendTarget = ref<CreditNoteItem | null>(null)
+
+function openResendEmailModal(cn: CreditNoteItem) {
+  resendTarget.value = cn
+  showResendModal.value = true
+}
+
+async function handleResendEmail(email: string) {
+  if (!resendTarget.value) return
+  resendLoading.value = true
+  try {
+    const res = await resendCreditNoteEmail(resendTarget.value.id, email)
+    if (res.status === 'SENT') {
+      toastService.success(res.message)
+      showResendModal.value = false
+      await loadData()
+    } else if (res.status === 'SKIPPED') {
+      toastService.warning(res.message)
+    } else {
+      toastService.error(res.message)
+    }
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'No se pudo reenviar el correo.')
+  } finally {
+    resendLoading.value = false
+  }
+}
+
 const getMenuItems = (cn: CreditNoteItem): UiActionMenuItem[] => [
   { label: 'Ver Detalle', icon: Eye, onClick: () => openDetailView(cn) },
   {
@@ -483,11 +516,17 @@ const getMenuItems = (cn: CreditNoteItem): UiActionMenuItem[] => [
     onClick: () => void handleSendSri(cn),
   },
   {
-    label: 'Consultar Estado SRI',
+    label: 'Reintentar / consultar autorización',
     icon: RefreshCw,
-    visible: cn.sri_status === 'IN_PROCESS',
+    visible: cn.sri_status === 'IN_PROCESS' || cn.sri_status === 'COMMUNICATION_ERROR',
     disabled: actionLoadingId.value === cn.id,
     onClick: () => void handleCheckSri(cn),
+  },
+  {
+    label: 'Reenviar correo',
+    icon: Mail,
+    visible: cn.sri_status === 'AUTHORIZED',
+    onClick: () => openResendEmailModal(cn),
   },
   {
     label: 'Descargar XML Firmado',
@@ -778,6 +817,16 @@ const creditNoteColumns: DataTableColumn[] = [
       :document-number="sriModalData.documentNumber"
       :access-key="sriModalData.accessKey"
       :result="sriModalData.result"
+    />
+
+    <ResendVoucherEmailModal
+      :open="showResendModal"
+      :loading="resendLoading"
+      document-label="Nota de Crédito"
+      :document-number="resendTarget?.credit_note_number || ''"
+      :initial-email="(resendTarget as any)?.email_recipient || resendTarget?.customer_email || ''"
+      @close="showResendModal = false"
+      @send="handleResendEmail"
     />
   </div>
 </template>

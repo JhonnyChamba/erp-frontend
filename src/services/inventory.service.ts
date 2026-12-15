@@ -1,4 +1,5 @@
 import { api } from '@/services/axios'
+import type { TaxItem } from '@/services/taxes.service'
 
 export interface InventoryArticle {
   id: number
@@ -15,8 +16,12 @@ export interface InventoryArticle {
   taxRate?: number
   vat_tax_id?: number | null
   vatTaxId?: number | null
+  vat_tax?: TaxItem | null
   extra_tax_ids?: number[]
   extraTaxIds?: number[]
+  extra_taxes?: TaxItem[]
+  tax_units_per_unit?: number
+  taxUnitsPerUnit?: number
   stockCurrent: number
   stockMin: number
   warehouseId?: number | null
@@ -70,8 +75,12 @@ export interface InventoryServiceItem {
   taxRate?: number
   vat_tax_id?: number | null
   vatTaxId?: number | null
+  vat_tax?: TaxItem | null
   extra_tax_ids?: number[]
   extraTaxIds?: number[]
+  extra_taxes?: TaxItem[]
+  tax_units_per_unit?: number
+  taxUnitsPerUnit?: number
   estimatedDuration: string
   description: string
   status: boolean
@@ -92,8 +101,12 @@ export interface InventorySubcontractItem {
   taxRate?: number
   vat_tax_id?: number | null
   vatTaxId?: number | null
+  vat_tax?: TaxItem | null
   extra_tax_ids?: number[]
   extraTaxIds?: number[]
+  extra_taxes?: TaxItem[]
+  tax_units_per_unit?: number
+  taxUnitsPerUnit?: number
   description: string
   status: boolean
 }

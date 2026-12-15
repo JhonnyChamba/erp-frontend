@@ -1,6 +1,6 @@
-export type SettingsTab = 'companies' | 'users' | 'roles' | 'branches' | 'clean'
+export type SettingsTab = 'companies' | 'users' | 'roles' | 'branches'
 
-export type CompanyFormTab = 'general' | 'fiscal' | 'firma' | 'correo'
+export type CompanyFormTab = 'general' | 'fiscal' | 'firma' | 'correo' | 'suscripcion'
 
 export interface CompanyFormState {
   ruc: string
@@ -15,6 +15,7 @@ export interface CompanyFormState {
   tax_regime: string
   sri_environment: string
   auto_send_sri: boolean
+  auto_send_email: boolean
   default_establishment: string
   default_emission_point: string
   cert_p12_base64: string
@@ -114,6 +115,7 @@ export function initialCompanyForm(): CompanyFormState {
     tax_regime: 'GENERAL',
     sri_environment: '1',
     auto_send_sri: false,
+    auto_send_email: true,
     default_establishment: '001',
     default_emission_point: '001',
     cert_p12_base64: '',

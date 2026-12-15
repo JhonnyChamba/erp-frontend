@@ -6,6 +6,7 @@ import {
   Eye,
   FileCode,
   FileX,
+  Mail,
   Plus,
   Printer,
   Receipt,
@@ -27,6 +28,7 @@ import ActionMenu, { type UiActionMenuItem } from '@/components/ui/ActionMenu.vu
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import SriResponseModal from '@/components/common/SriResponseModal.vue'
 import InvoiceForm from './components/InvoiceForm.vue'
+import ResendVoucherEmailModal from './components/ResendVoucherEmailModal.vue'
 import InvoiceQuickCustomerModal, {
   type QuickCustomerFormState,
 } from './components/InvoiceQuickCustomerModal.vue'
@@ -37,6 +39,7 @@ import { matchesPeriodFilter, PERIOD_FILTER_OPTIONS } from '@/lib/services/list-
 import { usePagination } from '@/composables/usePagination'
 import { formatDateShort, formatMoney } from '@/lib/services/formatters'
 import { toastService } from '@/lib/services/toast'
+import { applyCatalogTaxesToInvoiceRow } from '@/lib/services/invoice-line-taxes'
 import { todayLocalISO, toLocalISODate } from '@/utils/local-date'
 import { fetchRideIssuer, printRideDoc } from '@/utils/sri-ride'
 import {
@@ -99,9 +102,6 @@ const docTypes = ref<DocumentTypeItem[]>([])
 const taxCatalog = ref<TaxItem[]>([])
 
 const defaultVatTax = computed(() => resolveDefaultVatTax(taxCatalog.value))
-const activeTaxIdSet = computed(
-  () => new Set(taxCatalog.value.filter((t) => t.status === 'ACTIVO').map((t) => t.id)),
-)
 const applyCatalogTaxes = (
   row: InvoiceDetailRowForm,
   source: {
@@ -109,28 +109,15 @@ const applyCatalogTaxes = (
     vatTaxId?: number | null
     extra_tax_ids?: number[]
     extraTaxIds?: number[]
+    tax_units_per_unit?: number
+    taxUnitsPerUnit?: number
   },
   label: string,
 ) => {
-  const vatId = source.vat_tax_id ?? source.vatTaxId ?? null
-  if (vatId && activeTaxIdSet.value.has(vatId)) {
-    row.vat_tax_id = vatId
-  } else {
-    row.vat_tax_id = null
-    toastService.warning(
-      `El impuesto IVA de "${label}" no está configurado o está inactivo. Selecciona un IVA manualmente.`,
-    )
+  const { warnings } = applyCatalogTaxesToInvoiceRow(row, source, taxCatalog.value, label)
+  for (const w of warnings) {
+    toastService.warning(w)
   }
-  const rawExtras = Array.isArray(source.extra_tax_ids ?? source.extraTaxIds)
-    ? (source.extra_tax_ids ?? source.extraTaxIds ?? [])
-    : []
-  const validExtras = rawExtras.filter((id) => activeTaxIdSet.value.has(id))
-  if (validExtras.length < rawExtras.length) {
-    toastService.warning(
-      `Uno o más impuestos adicionales de "${label}" están inactivos y fueron omitidos.`,
-    )
-  }
-  row.extra_tax_ids = validExtras
 }
 
 const searchInvoice = ref('')
@@ -192,7 +179,40 @@ const invoicePeriodOptions = PERIOD_FILTER_OPTIONS
 
 const isValidInvoice = (inv: InvoiceItem) => inv.status !== 'CANCELED'
 const canCheckSri = (inv: InvoiceItem) =>
-  inv.status !== 'CANCELED' && inv.sri_status === 'IN_PROCESS'
+  inv.status !== 'CANCELED' &&
+  (inv.sri_status === 'IN_PROCESS' || inv.sri_status === 'COMMUNICATION_ERROR')
+
+const showResendModal = ref(false)
+const resendLoading = ref(false)
+const resendTarget = ref<InvoiceItem | null>(null)
+
+function openResendEmailModal(inv: InvoiceItem) {
+  resendTarget.value = inv
+  showResendModal.value = true
+}
+
+async function handleResendEmail(email: string) {
+  if (!resendTarget.value) return
+  resendLoading.value = true
+  try {
+    const { resendInvoiceEmail } = await import('@/services/invoices.service')
+    const res = await resendInvoiceEmail(resendTarget.value.id, email, getActiveCompanyId() || undefined)
+    if (res.status === 'SENT') {
+      toastService.success(res.message)
+      showResendModal.value = false
+      await loadData()
+    } else if (res.status === 'SKIPPED') {
+      toastService.warning(res.message)
+    } else {
+      toastService.error(res.message)
+    }
+  } catch (err: unknown) {
+    const apiErr = err as { response?: { data?: { message?: string } } }
+    toastService.error(apiErr?.response?.data?.message || 'No se pudo reenviar el correo.')
+  } finally {
+    resendLoading.value = false
+  }
+}
 const canIssueCreditNote = (inv: InvoiceItem) =>
   inv.status !== 'CANCELED' && inv.sri_status === 'AUTHORIZED'
 const canCancelInvoice = (inv: InvoiceItem) => inv.status !== 'CANCELED'
@@ -753,16 +773,23 @@ const getMenuItems = (inv: InvoiceItem): UiActionMenuItem[] => [
       (!inv.sri_status ||
         inv.sri_status === 'NOT_SENT' ||
         inv.sri_status === 'RETURNED' ||
-        inv.sri_status === 'NOT_AUTHORIZED'),
+        inv.sri_status === 'NOT_AUTHORIZED' ||
+        inv.sri_status === 'COMMUNICATION_ERROR'),
     disabled: sendingSriInvoiceId.value === inv.id,
     onClick: () => void onSendToSri(inv),
   },
   {
-    label: 'Consultar SRI',
+    label: 'Reintentar / consultar autorización',
     icon: RefreshCw,
     visible: canCheckSri(inv),
     disabled: sendingSriInvoiceId.value === inv.id,
     onClick: () => void onCheckSri(inv),
+  },
+  {
+    label: 'Reenviar correo',
+    icon: Mail,
+    visible: inv.sri_status === 'AUTHORIZED' && inv.status !== 'CANCELED',
+    onClick: () => openResendEmailModal(inv),
   },
   {
     label: 'Descargar XML Firmado',
@@ -1098,6 +1125,16 @@ onUnmounted(() => {
       :loading="canceling"
       @cancel="cancelDialogOpen = false"
       @confirm="confirmCancelInvoice"
+    />
+
+    <ResendVoucherEmailModal
+      :open="showResendModal"
+      :loading="resendLoading"
+      document-label="Factura"
+      :document-number="resendTarget?.invoice_number || ''"
+      :initial-email="(resendTarget as any)?.email_recipient || resendTarget?.customer_email || ''"
+      @close="showResendModal = false"
+      @send="handleResendEmail"
     />
   </div>
 </template>
