@@ -77,19 +77,24 @@ const contactCategoryTypeOptions: SearchableSelectOption[] = [
   { value: 'VENDEDOR', label: 'Vendedor' },
 ]
 
+const formatCategoryOption = (c: ContactCategoryItem): SearchableSelectOption => ({
+  value: c.id,
+  label: c.status ? c.name : `${c.name} (Inactiva)`,
+})
+
 const customerCategoryOptions = computed<SearchableSelectOption[]>(() => [
   { value: '', label: 'Sin categoría' },
-  ...props.customerCategories.map((c) => ({ value: c.id, label: c.name })),
+  ...props.customerCategories.map(formatCategoryOption),
 ])
 
 const providerCategoryOptions = computed<SearchableSelectOption[]>(() => [
   { value: '', label: 'Sin categoría' },
-  ...props.providerCategories.map((c) => ({ value: c.id, label: c.name })),
+  ...props.providerCategories.map(formatCategoryOption),
 ])
 
 const sellerCategoryOptions = computed<SearchableSelectOption[]>(() => [
   { value: '', label: 'Sin categoría' },
-  ...props.sellerCategories.map((c) => ({ value: c.id, label: c.name })),
+  ...props.sellerCategories.map(formatCategoryOption),
 ])
 </script>
 

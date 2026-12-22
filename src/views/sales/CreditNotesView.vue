@@ -21,6 +21,7 @@ import CreditNoteForm, {
 import CreditNoteDetail from './components/CreditNoteDetail.vue'
 import ResendVoucherEmailModal from './components/ResendVoucherEmailModal.vue'
 import { api } from '@/services/axios'
+import { useAuthStore } from '@/stores/auth.store'
 import { getActiveCompanyId } from '@/lib/services/company-context'
 import { matchesPeriodFilter, PERIOD_FILTER_OPTIONS } from '@/lib/services/list-filters'
 import { usePagination } from '@/composables/usePagination'
@@ -506,12 +507,15 @@ async function handleResendEmail(email: string) {
   }
 }
 
+const authStore = useAuthStore()
+const isAutoSendSri = computed(() => Boolean(authStore.accessInfo?.auto_send_sri))
+
 const getMenuItems = (cn: CreditNoteItem): UiActionMenuItem[] => [
   { label: 'Ver Detalle', icon: Eye, onClick: () => openDetailView(cn) },
   {
     label: 'Enviar y Autorizar SRI',
     icon: Send,
-    visible: cn.sri_status !== 'AUTHORIZED' && cn.sri_status !== 'IN_PROCESS',
+    visible: !isAutoSendSri.value && cn.sri_status !== 'AUTHORIZED' && cn.sri_status !== 'IN_PROCESS',
     disabled: actionLoadingId.value === cn.id,
     onClick: () => void handleSendSri(cn),
   },
@@ -783,6 +787,7 @@ const creditNoteColumns: DataTableColumn[] = [
       :is-read-only="isReadOnly"
       :saving="saving"
       :auto-send-sri="autoSendSri"
+      :hide-auto-send-toggle="isAutoSendSri"
       :selected-invoice-id="selectedInvoiceId"
       :has-selected-invoice="Boolean(selectedInvoice)"
       :quick-reason-select="quickReasonSelect"
@@ -805,6 +810,7 @@ const creditNoteColumns: DataTableColumn[] = [
       v-else-if="currentView === 'detail' && selectedDetail"
       :detail="selectedDetail"
       :action-loading-id="actionLoadingId"
+      :hide-send-sri="isAutoSendSri"
       @back="backToList"
       @send-sri="handleSendSri"
       @check-sri="handleCheckSri"

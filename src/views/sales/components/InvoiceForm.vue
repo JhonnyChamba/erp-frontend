@@ -591,6 +591,7 @@ const branchEmissionPoints = computed(() => {
                       :model-value="row.item_id ?? ''"
                       :options="articleSelectOptions"
                       :disabled="isReadOnly"
+                      :required="!row.description"
                       placeholder="-- Seleccionar Artículo --"
                       search-placeholder="Buscar artículo..."
                       @update:model-value="emit('select-article', row, $event)"
@@ -600,6 +601,7 @@ const branchEmissionPoints = computed(() => {
                       :model-value="row.item_id ?? ''"
                       :options="serviceSelectOptions"
                       :disabled="isReadOnly"
+                      :required="!row.description"
                       placeholder="-- Seleccionar Servicio --"
                       search-placeholder="Buscar servicio..."
                       @update:model-value="emit('select-service', row, $event)"
@@ -609,12 +611,18 @@ const branchEmissionPoints = computed(() => {
                       :model-value="row.item_id ?? ''"
                       :options="subcontractSelectOptions"
                       :disabled="isReadOnly"
+                      :required="!row.description"
                       placeholder="-- Seleccionar Subcontrato --"
                       search-placeholder="Buscar subcontrato..."
                       @update:model-value="emit('select-subcontract', row, $event)"
                     />
 
-                    <Input v-model="row.description" placeholder="Descripción *" required />
+                    <Input
+                      v-if="isReadOnly && !row.item_id && row.description"
+                      v-model="row.description"
+                      placeholder="Descripción *"
+                      disabled
+                    />
                     <div
                       v-if="row.item_type === 'ITEM' && getArticleStockInfo(row.item_id)"
                       class="text-[11px] text-[var(--text-secondary)]"

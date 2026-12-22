@@ -69,6 +69,7 @@ const props = defineProps<{
   isReadOnly: boolean
   saving: boolean
   autoSendSri: boolean
+  hideAutoSendToggle?: boolean
   selectedInvoiceId?: number
   hasSelectedInvoice: boolean
   quickReasonSelect: string
@@ -439,7 +440,10 @@ const prorateDiscount = (row: CreditNoteDetailRow) => {
 
         <!-- Sección 4 -->
         <section class="grid grid-cols-1 gap-6 border-t border-[var(--border-subtle)] pt-6 md:grid-cols-12 md:items-start">
-          <div class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4 md:col-span-6">
+          <div
+            v-if="!hideAutoSendToggle"
+            class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4 md:col-span-6"
+          >
             <div class="flex items-center justify-between gap-3">
               <span class="text-sm font-medium text-[var(--text-primary)]">
                 Firmar y Enviar al SRI de inmediato tras registrar
@@ -456,7 +460,7 @@ const prorateDiscount = (row: CreditNoteDetailRow) => {
             </p>
           </div>
 
-          <div class="md:col-span-6">
+          <div :class="hideAutoSendToggle ? 'md:col-span-12' : 'md:col-span-6'">
             <div class="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4 text-sm">
               <div class="flex justify-between">
                 <span class="text-[var(--text-secondary)]">Subtotal Gravado (15%):</span>

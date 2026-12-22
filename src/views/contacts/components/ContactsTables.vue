@@ -69,9 +69,20 @@ const getCategoryMenu = (item: ContactCategoryItem): UiActionMenuItem[] => [
   { label: 'Eliminar', icon: Trash2, danger: true, onClick: () => emit('delete-category', item) },
 ]
 
+const getCategory = (categoryId?: number | null): ContactCategoryItem | undefined => {
+  if (!categoryId) return undefined
+  return props.allCategories.find((c) => c.id === categoryId)
+}
+
 const getCategoryName = (categoryId?: number | null): string => {
-  if (!categoryId) return ''
-  return props.allCategories.find((c) => c.id === categoryId)?.name || ''
+  const cat = getCategory(categoryId)
+  if (!cat) return ''
+  return cat.status ? cat.name : `${cat.name} (Inactiva)`
+}
+
+const isCategoryInactive = (categoryId?: number | null): boolean => {
+  const cat = getCategory(categoryId)
+  return Boolean(cat && !cat.status)
 }
 
 const getCategoryTypeLabel = (type: ContactCategoryItem['category_type']): string => {
@@ -270,7 +281,9 @@ watch(
           {{ c.nombre_comercial }}
         </div>
         <div v-if="getCategoryName(c.category_id)" class="mt-1">
-          <Badge variant="neutral">{{ getCategoryName(c.category_id) }}</Badge>
+          <Badge :variant="isCategoryInactive(c.category_id) ? 'warning' : 'neutral'">
+            {{ getCategoryName(c.category_id) }}
+          </Badge>
         </div>
       </template>
       <template #cell-contacto="{ item: c }">
@@ -329,7 +342,9 @@ watch(
           {{ p.nombre_comercial }}
         </div>
         <div v-if="getCategoryName(p.category_id)" class="mt-1">
-          <Badge variant="neutral">{{ getCategoryName(p.category_id) }}</Badge>
+          <Badge :variant="isCategoryInactive(p.category_id) ? 'warning' : 'neutral'">
+            {{ getCategoryName(p.category_id) }}
+          </Badge>
         </div>
       </template>
       <template #cell-contacto="{ item: p }">
@@ -384,7 +399,9 @@ watch(
       <template #cell-nombres="{ item: s }">
         <div class="font-medium text-[var(--text-primary)]">{{ s.nombres }} {{ s.apellidos }}</div>
         <div v-if="getCategoryName(s.category_id)" class="mt-1">
-          <Badge variant="neutral">{{ getCategoryName(s.category_id) }}</Badge>
+          <Badge :variant="isCategoryInactive(s.category_id) ? 'warning' : 'neutral'">
+            {{ getCategoryName(s.category_id) }}
+          </Badge>
         </div>
       </template>
       <template #cell-contacto="{ item: s }">

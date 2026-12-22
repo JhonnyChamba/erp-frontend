@@ -10,6 +10,7 @@ import type { CreditNoteItem } from '@/services/credit-notes.service'
 defineProps<{
   detail: CreditNoteItem
   actionLoadingId: number | null
+  hideSendSri?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -33,7 +34,7 @@ const emit = defineEmits<{
       <template #actions>
         <div class="flex flex-wrap items-center gap-2">
           <Button
-            v-if="detail.sri_status !== 'AUTHORIZED' && detail.sri_status !== 'IN_PROCESS'"
+            v-if="!hideSendSri && detail.sri_status !== 'AUTHORIZED' && detail.sri_status !== 'IN_PROCESS'"
             type="button"
             variant="primary"
             size="sm"

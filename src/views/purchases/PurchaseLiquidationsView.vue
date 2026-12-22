@@ -16,6 +16,7 @@ import PurchaseLiquidationForm, {
 import PurchaseLiquidationDetail from './components/PurchaseLiquidationDetail.vue'
 import ResendVoucherEmailModal from '@/views/sales/components/ResendVoucherEmailModal.vue'
 import { getActiveCompanyId } from '@/lib/services/company-context'
+import { useAuthStore } from '@/stores/auth.store'
 import { matchesPeriodFilter, PERIOD_FILTER_OPTIONS } from '@/lib/services/list-filters'
 import { usePagination } from '@/composables/usePagination'
 import { formatDateShort, formatMoney } from '@/lib/services/formatters'
@@ -306,12 +307,15 @@ async function handleResendEmail(email: string) {
   }
 }
 
+const authStore = useAuthStore()
+const isAutoSendSri = computed(() => Boolean(authStore.accessInfo?.auto_send_sri))
+
 const getMenuItems = (liq: PurchaseLiquidationItem): UiActionMenuItem[] => [
   { label: 'Ver Detalle', icon: Eye, onClick: () => void openDetailView(liq) },
   {
     label: 'Enviar y Autorizar SRI',
     icon: Send,
-    visible: liq.status !== 'CANCELED' && liq.sri_status !== 'AUTHORIZED',
+    visible: !isAutoSendSri.value && liq.status !== 'CANCELED' && liq.sri_status !== 'AUTHORIZED',
     disabled: busyId.value === liq.id,
     onClick: () => void handleSendSri(liq),
   },

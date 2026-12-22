@@ -47,6 +47,7 @@ export interface UserCompanyAccessInfo {
   subModuleCodes: string[]
   allowedUrls: string[]
   menu: SidebarModuleItem[]
+  auto_send_sri?: boolean
 }
 
 // Carga de permisos en curso (no reactiva). Permite que quien llame a fetchCompanyAccess

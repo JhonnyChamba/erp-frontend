@@ -32,6 +32,8 @@ import {
   type ModuleItem,
   type SubModuleItem,
 } from '@/services/config.service'
+import { useAuthStore } from '@/stores/auth.store'
+import { getActiveCompanyId } from '@/lib/services/company-context'
 import { uploadCompanyLogo } from '@/services/storage.service'
 import { CampeonatoApi } from '@/services/campeonato.service'
 import { toastService as toast } from '@/lib/services/toast'
@@ -427,6 +429,11 @@ async function handleSubmit() {
         moduleIds: selectedModuleIds.value,
         subModuleIds: selectedSubModuleIds.value,
       })
+    }
+
+    if (targetId && targetId === getActiveCompanyId()) {
+      const authStore = useAuthStore()
+      await authStore.fetchCompanyAccess(targetId).catch(() => null)
     }
 
     toast.success(

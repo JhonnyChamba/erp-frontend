@@ -83,6 +83,7 @@ import {
 
 const router = useRouter()
 const authStore = useAuthStore()
+const isAutoSendSri = computed(() => Boolean(authStore.accessInfo?.auto_send_sri))
 
 const loading = ref(false)
 const saving = ref(false)
@@ -760,7 +761,7 @@ const getMenuItems = (inv: InvoiceItem): UiActionMenuItem[] => [
   {
     label: 'Firmar XML',
     icon: Signature,
-    visible: inv.status === 'ISSUED' && inv.sign_status !== 'SIGNED',
+    visible: !isAutoSendSri.value && inv.status === 'ISSUED' && inv.sign_status !== 'SIGNED',
     disabled: signingInvoiceId.value === inv.id,
     onClick: () => void onSignInvoice(inv),
   },
@@ -768,6 +769,7 @@ const getMenuItems = (inv: InvoiceItem): UiActionMenuItem[] => [
     label: 'Enviar al SRI',
     icon: Send,
     visible:
+      !isAutoSendSri.value &&
       inv.sign_status === 'SIGNED' &&
       inv.status !== 'CANCELED' &&
       (!inv.sri_status ||

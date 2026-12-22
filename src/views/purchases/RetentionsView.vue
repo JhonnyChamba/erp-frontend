@@ -15,6 +15,7 @@ import RetentionForm, { type RetentionFormState } from './components/RetentionFo
 import RetentionDetail from './components/RetentionDetail.vue'
 import ResendVoucherEmailModal from '@/views/sales/components/ResendVoucherEmailModal.vue'
 import { getActiveCompanyId } from '@/lib/services/company-context'
+import { useAuthStore } from '@/stores/auth.store'
 import { matchesPeriodFilter, PERIOD_FILTER_OPTIONS } from '@/lib/services/list-filters'
 import { usePagination } from '@/composables/usePagination'
 import { formatDateShort, formatMoney } from '@/lib/services/formatters'
@@ -366,12 +367,15 @@ async function handleResendEmail(email: string) {
   }
 }
 
+const authStore = useAuthStore()
+const isAutoSendSri = computed(() => Boolean(authStore.accessInfo?.auto_send_sri))
+
 const getMenuItems = (ret: RetentionItem): UiActionMenuItem[] => [
   { label: 'Ver Detalle', icon: Eye, onClick: () => void openDetailView(ret) },
   {
     label: 'Enviar y Autorizar SRI',
     icon: Send,
-    visible: ret.status !== 'CANCELED' && ret.sri_status !== 'AUTHORIZED',
+    visible: !isAutoSendSri.value && ret.status !== 'CANCELED' && ret.sri_status !== 'AUTHORIZED',
     disabled: busyId.value === ret.id,
     onClick: () => void handleSendSri(ret),
   },
