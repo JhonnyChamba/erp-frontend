@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { ListChecks, Package, Plus, Printer, Trash2, Users, Wrench, X } from 'lucide-vue-next'
+import { Check, CreditCard, ListChecks, Package, Plus, Printer, Trash2, Users, Wrench, X } from 'lucide-vue-next'
 import Card from '@/components/ui/Card.vue'
 import FormHeader from '@/components/layout/FormHeader.vue'
 import FormActions from '@/components/layout/FormActions.vue'
@@ -515,109 +515,6 @@ const branchEmissionPoints = computed(() => {
           </FormField>
         </section>
 
-        <!-- Formas de pago múltiples y plazo -->
-        <section class="space-y-3 border-t border-[var(--border-subtle)] pt-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 class="text-xs font-semibold uppercase tracking-wider text-ds-text-secondary mb-0">
-                Formas de Pago y Plazo SRI
-              </h4>
-              <p
-                v-if="form.payments.length > 1 && Math.abs(paymentsSum - calculatedTotals.total) > 0.01"
-                class="text-xs text-ds-danger mb-0 mt-0.5"
-              >
-                Suma de pagos ({{ formatMoney(paymentsSum) }}) debe igualar el total ({{ formatMoney(calculatedTotals.total) }}).
-              </p>
-            </div>
-            <Button
-              v-if="!isReadOnly"
-              type="button"
-              variant="outline"
-              size="sm"
-              @click="addPaymentRow"
-            >
-              <Plus class="h-3.5 w-3.5" />
-              Agregar Forma de Pago
-            </Button>
-          </div>
-
-          <div class="space-y-2">
-            <div
-              v-for="(pay, pIdx) in form.payments"
-              :key="pIdx"
-              class="grid grid-cols-1 gap-2 rounded-lg border border-ds-border bg-ds-surface-alt/40 p-2.5 sm:grid-cols-12 sm:items-end"
-            >
-              <div class="sm:col-span-5">
-                <label class="block text-[11px] font-medium text-ds-text-secondary mb-1">
-                  Forma de Pago
-                </label>
-                <SearchableSelect
-                  v-model="pay.formaPago"
-                  :options="paymentMethodOptions"
-                  :searchable="false"
-                  :disabled="isReadOnly"
-                  @update:model-value="onPaymentRowMethodChange(pIdx, $event)"
-                />
-              </div>
-
-              <div class="sm:col-span-3">
-                <label class="block text-[11px] font-medium text-ds-text-secondary mb-1">
-                  Valor ($)
-                </label>
-                <Input
-                  :model-value="form.payments.length === 1 ? Number(calculatedTotals.total.toFixed(2)) : pay.total"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  :disabled="isReadOnly || form.payments.length === 1"
-                  class="text-right font-mono"
-                  @update:model-value="pay.total = Number($event || 0)"
-                />
-              </div>
-
-              <div class="sm:col-span-2">
-                <label class="block text-[11px] font-medium text-ds-text-secondary mb-1">
-                  Plazo
-                </label>
-                <Input
-                  :model-value="pay.plazo ?? 0"
-                  type="number"
-                  min="0"
-                  step="1"
-                  :disabled="isReadOnly"
-                  class="text-right font-mono"
-                  @update:model-value="pay.plazo = Number($event || 0)"
-                />
-              </div>
-
-              <div :class="form.payments.length > 1 && !isReadOnly ? 'sm:col-span-1' : 'sm:col-span-2'">
-                <label class="block text-[11px] font-medium text-ds-text-secondary mb-1">
-                  Unidad
-                </label>
-                <SearchableSelect
-                  :model-value="pay.unidadTiempo || 'dias'"
-                  :options="timeUnitOptions"
-                  :searchable="false"
-                  :disabled="isReadOnly"
-                  @update:model-value="pay.unidadTiempo = String($event || 'dias')"
-                />
-              </div>
-
-              <div v-if="form.payments.length > 1 && !isReadOnly" class="sm:col-span-1 flex justify-end">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Eliminar forma de pago"
-                  @click="removePaymentRow(pIdx)"
-                >
-                  <Trash2 class="h-4 w-4 text-ds-danger" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        </section>
-
         <!-- Detalles -->
         <section class="space-y-4 border-t border-[var(--border-subtle)] pt-6">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -916,109 +813,247 @@ const branchEmissionPoints = computed(() => {
           </div>
         </section>
 
-        <!-- Notas y Totales -->
+        <!-- Formas de Pago, Notas y Totales -->
         <section class="grid grid-cols-1 gap-6 border-t border-[var(--border-subtle)] pt-6 md:grid-cols-12">
-          <div class="md:col-span-7">
-            <FormField label="Notas / Observaciones">
-              <Textarea
-                v-model="form.notes"
-                :rows="3"
-                placeholder="Condiciones de entrega, garantía, etc..."
-              />
-            </FormField>
+          <div class="space-y-4 md:col-span-7">
+            <!-- Formas de pago múltiples y plazo -->
+            <div class="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-xs font-semibold uppercase tracking-wider text-ds-text-secondary mb-0">
+                    Formas de Pago y Plazo SRI
+                  </h4>
+                  <p
+                    v-if="form.payments.length > 1 && Math.abs(paymentsSum - calculatedTotals.total) > 0.01"
+                    class="text-xs text-ds-danger mb-0 mt-0.5"
+                  >
+                    Suma de pagos ({{ formatMoney(paymentsSum) }}) debe igualar el total ({{ formatMoney(calculatedTotals.total) }}).
+                  </p>
+                </div>
+                <Button
+                  v-if="!isReadOnly"
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  @click="addPaymentRow"
+                >
+                  <Plus class="h-3.5 w-3.5" />
+                  Agregar Forma de Pago
+                </Button>
+              </div>
+
+              <div class="space-y-2">
+                <div
+                  v-for="(pay, pIdx) in form.payments"
+                  :key="pIdx"
+                  class="grid grid-cols-1 gap-2 rounded-lg border border-ds-border bg-ds-surface-alt/40 p-2.5 sm:grid-cols-12 sm:items-end"
+                >
+                  <div class="sm:col-span-5">
+                    <label class="block text-[11px] font-medium text-ds-text-secondary mb-1">
+                      Forma de Pago
+                    </label>
+                    <SearchableSelect
+                      v-model="pay.formaPago"
+                      :options="paymentMethodOptions"
+                      :searchable="false"
+                      :disabled="isReadOnly"
+                      @update:model-value="onPaymentRowMethodChange(pIdx, $event)"
+                    />
+                  </div>
+
+                  <div class="sm:col-span-3">
+                    <label class="block text-[11px] font-medium text-ds-text-secondary mb-1">
+                      Valor ($)
+                    </label>
+                    <Input
+                      :model-value="form.payments.length === 1 ? Number(calculatedTotals.total.toFixed(2)) : pay.total"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      :disabled="isReadOnly || form.payments.length === 1"
+                      class="text-right font-mono"
+                      @update:model-value="pay.total = Number($event || 0)"
+                    />
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-medium text-ds-text-secondary mb-1">
+                      Plazo
+                    </label>
+                    <Input
+                      :model-value="pay.plazo ?? 0"
+                      type="number"
+                      min="0"
+                      step="1"
+                      :disabled="isReadOnly"
+                      class="text-right font-mono"
+                      @update:model-value="pay.plazo = Number($event || 0)"
+                    />
+                  </div>
+
+                  <div :class="form.payments.length > 1 && !isReadOnly ? 'sm:col-span-1' : 'sm:col-span-2'">
+                    <label class="block text-[11px] font-medium text-ds-text-secondary mb-1">
+                      Unidad
+                    </label>
+                    <SearchableSelect
+                      :model-value="pay.unidadTiempo || 'dias'"
+                      :options="timeUnitOptions"
+                      :searchable="false"
+                      :disabled="isReadOnly"
+                      @update:model-value="pay.unidadTiempo = String($event || 'dias')"
+                    />
+                  </div>
+
+                  <div v-if="form.payments.length > 1 && !isReadOnly" class="sm:col-span-1 flex justify-end">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label="Eliminar forma de pago"
+                      @click="removePaymentRow(pIdx)"
+                    >
+                      <Trash2 class="h-4 w-4 text-ds-danger" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <FormField label="Notas / Observaciones">
+                <Textarea
+                  v-model="form.notes"
+                  :rows="3"
+                  placeholder="Condiciones de entrega, garantía, observaciones internas..."
+                />
+              </FormField>
+            </div>
           </div>
 
           <div class="md:col-span-5">
-            <div class="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4 text-sm">
-              <div
-                v-for="ht in calculatedTotals.header_taxes"
-                :key="'sub-' + ht.sri_tax_code + '-' + ht.tax_code + '-' + ht.tax_rate"
-                class="flex justify-between"
-              >
-                <span class="text-[var(--text-secondary)]">Subtotal {{ ht.description }}:</span>
-                <span class="font-mono text-[var(--text-primary)]">{{ formatMoney(ht.tax_base) }}</span>
+            <div class="space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-sm shadow-sm">
+              <h4 class="text-sm font-semibold text-[var(--text-primary)] mb-0">
+                Resumen de Factura
+              </h4>
+
+              <div class="space-y-2.5">
+                <div
+                  v-for="ht in calculatedTotals.header_taxes"
+                  :key="'sub-' + ht.sri_tax_code + '-' + ht.tax_code + '-' + ht.tax_rate"
+                  class="flex items-center justify-between"
+                >
+                  <span class="text-[var(--text-secondary)]">Subtotal {{ ht.description }}</span>
+                  <span class="font-mono text-[var(--text-primary)]">{{ formatMoney(ht.tax_base) }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[var(--text-secondary)]">Subtotal sin impuestos</span>
+                  <span class="font-mono text-[var(--text-primary)]">
+                    {{ formatMoney(calculatedTotals.subtotal) }}
+                  </span>
+                </div>
+                <div v-if="calculatedTotals.discount_total > 0" class="flex items-center justify-between">
+                  <span class="text-[var(--text-secondary)]">Descuento</span>
+                  <span class="font-mono text-[var(--color-danger)]">
+                    -{{ formatMoney(calculatedTotals.discount_total) }}
+                  </span>
+                </div>
+                <div
+                  v-for="ht in calculatedTotals.header_taxes"
+                  :key="'tax-' + ht.sri_tax_code + '-' + ht.tax_code + '-' + ht.tax_rate"
+                  class="flex items-center justify-between"
+                >
+                  <span class="text-[var(--text-secondary)]">{{ ht.description }}</span>
+                  <span class="font-mono text-[var(--text-primary)]">{{ formatMoney(ht.tax_value) }}</span>
+                </div>
               </div>
-              <div class="flex justify-between">
-                <span class="text-[var(--text-secondary)]">Subtotal sin impuestos:</span>
-                <span class="font-mono text-[var(--text-primary)]">
-                  {{ formatMoney(calculatedTotals.subtotal) }}
-                </span>
-              </div>
-              <div v-if="calculatedTotals.discount_total > 0" class="flex justify-between">
-                <span class="text-[var(--text-secondary)]">Descuento:</span>
-                <span class="font-mono text-[var(--color-danger)]">
-                  -{{ formatMoney(calculatedTotals.discount_total) }}
-                </span>
-              </div>
-              <div
-                v-for="ht in calculatedTotals.header_taxes"
-                :key="'tax-' + ht.sri_tax_code + '-' + ht.tax_code + '-' + ht.tax_rate"
-                class="flex justify-between"
-              >
-                <span class="text-[var(--text-secondary)]">{{ ht.description }}:</span>
-                <span class="font-mono text-[var(--text-primary)]">{{ formatMoney(ht.tax_value) }}</span>
-              </div>
-              <div class="flex justify-between border-t border-[var(--border-subtle)] pt-2 font-bold">
-                <span class="text-[var(--text-primary)]">VALOR TOTAL:</span>
-                <span class="font-mono text-base text-[var(--text-primary)]">
+
+              <div class="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3.5">
+                <span class="text-base font-bold text-[var(--text-primary)]">VALOR TOTAL</span>
+                <span class="font-mono text-lg font-bold text-[var(--text-primary)]">
                   {{ formatMoney(calculatedTotals.total) }}
                 </span>
               </div>
 
               <div
                 v-if="hasCashPayment"
-                class="mt-3 space-y-2 border-t border-[var(--border-subtle)] pt-3"
+                class="space-y-3 border-t border-[var(--border-subtle)] pt-4"
               >
+                <div class="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                  <CreditCard class="h-4 w-4 text-[var(--text-secondary)]" />
+                  <span>Liquidación y Control de Efectivo</span>
+                </div>
+
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-xs font-semibold text-[var(--text-secondary)]">
-                    Efectivo Recibido ($)
+                  <span class="text-xs font-medium text-[var(--text-secondary)]">
+                    Efectivo Recibido (USD)
                   </span>
-                  <div class="flex flex-wrap gap-1">
-                    <Button
+                  <div class="flex flex-wrap items-center gap-1">
+                    <button
                       type="button"
-                      variant="outline"
-                      size="sm"
+                      class="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-ds-surface-hover hover:text-[var(--text-primary)] cursor-pointer"
                       @click="
                         emit('update:cashReceived', Number(calculatedTotals.total.toFixed(2)))
                       "
                     >
-                      Exacto
-                    </Button>
-                    <Button
+                      Importe Exacto
+                    </button>
+                    <button
                       v-for="amt in [10, 20, 50, 100]"
                       :key="amt"
                       type="button"
-                      variant="outline"
-                      size="sm"
+                      class="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-ds-surface-hover hover:text-[var(--text-primary)] cursor-pointer"
                       @click="emit('update:cashReceived', amt)"
                     >
                       ${{ amt }}
-                    </Button>
+                    </button>
                   </div>
                 </div>
-                <Input
-                  :model-value="cashReceived ?? ''"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  class="text-right font-mono"
-                  placeholder="0.00"
-                  @update:model-value="
-                    emit('update:cashReceived', $event === '' ? null : Number($event))
+
+                <div class="flex h-10 items-center overflow-hidden rounded-lg border border-ds-border bg-ds-input focus-within:border-ds-primary focus-within:ring-2 focus-within:ring-ds-primary/20">
+                  <span class="flex h-full items-center border-r border-ds-border bg-[var(--bg-app)] px-3 text-sm font-semibold text-[var(--text-secondary)]">
+                    $
+                  </span>
+                  <input
+                    :value="cashReceived ?? ''"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    class="h-full w-full bg-transparent px-3 text-right font-mono text-sm font-semibold text-ds-text outline-none"
+                    @input="
+                      emit(
+                        'update:cashReceived',
+                        ($event.target as HTMLInputElement).value === ''
+                          ? null
+                          : Number(($event.target as HTMLInputElement).value),
+                      )
+                    "
+                  />
+                </div>
+
+                <div
+                  class="flex items-center justify-between gap-3 rounded-xl border p-3.5"
+                  :class="
+                    cashMissing > 0
+                      ? 'border-ds-danger/30 bg-ds-danger-soft text-ds-danger'
+                      : 'border-ds-success/30 bg-ds-success-soft text-ds-success'
                   "
-                />
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-semibold text-[var(--text-secondary)]">Cambio / Vuelto:</span>
-                  <Badge v-if="cashMissing > 0" variant="danger">
-                    Faltan {{ formatMoney(cashMissing) }}
-                  </Badge>
-                  <Badge
-                    v-else-if="cashReceived != null && cashReceived >= calculatedTotals.total"
-                    variant="success"
-                  >
-                    {{ formatMoney(cashChange) }}
-                  </Badge>
-                  <span v-else class="font-mono text-[var(--text-secondary)]">$0.00</span>
+                >
+                  <div class="space-y-1">
+                    <div class="text-xs font-semibold">
+                      {{ cashMissing > 0 ? 'Falta por cobrar' : 'Cambio / Vuelto a entregar' }}
+                    </div>
+                    <span
+                      v-if="cashMissing <= 0 && (cashReceived != null || calculatedTotals.total === 0)"
+                      class="inline-flex items-center gap-1 rounded-md bg-ds-success/15 px-2 py-0.5 text-[11px] font-semibold text-ds-success"
+                    >
+                      <Check class="h-3 w-3" />
+                      Pago Completo
+                    </span>
+                  </div>
+                  <span class="font-mono text-lg font-bold">
+                    {{ cashMissing > 0 ? formatMoney(cashMissing) : formatMoney(cashChange) }}
+                  </span>
                 </div>
               </div>
             </div>

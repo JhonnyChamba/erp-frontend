@@ -40,6 +40,11 @@ import { usePagination } from '@/composables/usePagination'
 import { formatDateShort, formatMoney } from '@/lib/services/formatters'
 import { toastService } from '@/lib/services/toast'
 import { applyCatalogTaxesToInvoiceRow } from '@/lib/services/invoice-line-taxes'
+import {
+  extractApiErrorMessage,
+  normalizeInvoicePayments,
+  validateInvoicePaymentsSum,
+} from '@/lib/services/invoice-payments'
 import { calculateDynamicInvoiceLine } from '@/lib/services/tax-calculation'
 import { todayLocalISO, toLocalISODate } from '@/utils/local-date'
 import { fetchRideIssuer, printRideDoc } from '@/utils/sri-ride'
@@ -553,25 +558,15 @@ const submitInvoice = async () => {
         .toFixed(2),
     )
 
-    const normalizedPayments =
-      form.value.payments.length > 0
-        ? form.value.payments.map((p, idx) => ({
-            formaPago: p.formaPago || '01',
-            total:
-              form.value.payments.length === 1 && idx === 0
-                ? invoiceTotal
-                : Number(Number(p.total || 0).toFixed(2)),
-            ...(Number(p.plazo || 0) > 0
-              ? { plazo: Math.round(Number(p.plazo)), unidadTiempo: p.unidadTiempo || 'dias' }
-              : {}),
-          }))
-        : [{ formaPago: form.value.payment_method || '01', total: invoiceTotal }]
+    const normalizedPayments = normalizeInvoicePayments(
+      form.value.payments,
+      invoiceTotal,
+      form.value.payment_method,
+    )
 
-    const paymentsSum = Number(normalizedPayments.reduce((acc, p) => acc + p.total, 0).toFixed(2))
-    if (Math.abs(paymentsSum - invoiceTotal) > 0.01) {
-      toastService.warning(
-        `La suma de las formas de pago ($${paymentsSum.toFixed(2)}) debe coincidir con el total ($${invoiceTotal.toFixed(2)}).`,
-      )
+    const paymentCheck = validateInvoicePaymentsSum(normalizedPayments, invoiceTotal)
+    if (!paymentCheck.valid) {
+      toastService.warning(paymentCheck.message || 'La suma de las formas de pago no coincide con el total.')
       return
     }
 
@@ -636,8 +631,7 @@ const submitInvoice = async () => {
       toastService.success(`Factura ${created.invoice_number} emitida exitosamente.`, 'Emisión Exitosa')
     }
   } catch (err: unknown) {
-    const apiErr = err as { response?: { data?: { message?: string } } }
-    toastService.error(apiErr?.response?.data?.message || 'Error al emitir la factura')
+    toastService.error(extractApiErrorMessage(err, 'Error al emitir la factura'))
   } finally {
     saving.value = false
   }
@@ -650,9 +644,7 @@ const onSignInvoice = async (inv: InvoiceItem) => {
     toastService.success(`Factura ${inv.invoice_number} firmada electrónicamente.`)
     await loadData()
   } catch (err: unknown) {
-    const apiErr = err as { response?: { data?: { message?: string | string[] } } }
-    const m = apiErr?.response?.data?.message
-    toastService.error((Array.isArray(m) ? m.join(', ') : m) || 'No se pudo firmar la factura')
+    toastService.error(extractApiErrorMessage(err, 'No se pudo firmar la factura'))
   } finally {
     signingInvoiceId.value = null
   }
@@ -665,8 +657,7 @@ const onSendToSri = async (inv: InvoiceItem) => {
     await loadData()
     openSriModalForInvoice(inv, result as unknown as Record<string, unknown>)
   } catch (err: unknown) {
-    const apiErr = err as { response?: { data?: { message?: string } } }
-    toastService.error(apiErr?.response?.data?.message || 'Error al enviar al SRI')
+    toastService.error(extractApiErrorMessage(err, 'Error al enviar al SRI'))
   } finally {
     sendingSriInvoiceId.value = null
   }

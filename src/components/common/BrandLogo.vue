@@ -1,39 +1,61 @@
 <template>
   <div class="inline-flex items-center gap-2.5 select-none">
+    <!-- Isotipo monograma "D" con flecha de crecimiento y nodos (Dusk Blue, Ebony, White) -->
     <svg
-      :class="size === 'sm' ? 'w-8 h-8' : 'w-9 h-9'"
+      :class="size === 'sm' ? 'w-8 h-8' : 'w-10 h-10'"
       class="shrink-0"
-      viewBox="0 0 40 40"
+      viewBox="0 0 44 44"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <rect width="40" height="40" rx="10" class="fill-ds-primary-soft" />
+      <!-- Cuerpo de la D (Dusk Blue / Blanco en modo oscuro) -->
       <path
-        d="M11 9H21.5C27.299 9 31 12.9 31 20C31 27.1 27.299 31 21.5 31H11V9Z"
-        class="fill-ds-primary"
+        d="M8 8H21.5C30.6127 8 37 14.2 37 22C37 29.8 30.6127 36 21.5 36H8V8ZM14.5 14.2V29.8H21C26.3 29.8 30.2 26.5 30.2 22C30.2 17.5 26.3 14.2 21 14.2H14.5Z"
+        class="fill-[#384766] dark:fill-white"
+      />
+      <!-- Segmento curvo Ebony -->
+      <path
+        d="M21.5 8C30.6127 8 37 14.2 37 22C37 25.5 35.7 28.8 33.4 31.3L28.7 26.6C29.6 25.3 30.2 23.7 30.2 22C30.2 17.5 26.3 14.2 21 14.2H19.5V8H21.5Z"
+        fill="#60675D"
+      />
+      <!-- Flecha de crecimiento y nodos -->
+      <path
+        d="M6.5 30.5L16.5 21L22.5 25L35 12"
+        class="stroke-[#60675D] dark:stroke-[#9DB0D4]"
+        stroke-width="2.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
       />
       <path
-        d="M11 9H20.5C24.5 9 27.5 11.4 28.8 15.5L17.5 22.5L11 19V9Z"
-        class="fill-ds-primary-hover opacity-90"
+        d="M28.5 11.5H35.5V18.5"
+        class="stroke-[#60675D] dark:stroke-[#9DB0D4]"
+        stroke-width="2.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
       />
-      <path
-        d="M15.5 14.5H20.8C23.5 14.5 25.3 16.6 25.3 20C25.3 23.4 23.5 25.5 20.8 25.5H15.5V14.5Z"
-        class="fill-ds-surface"
+      <circle
+        cx="16.5"
+        cy="21"
+        r="2.7"
+        fill="#384766"
+        class="stroke-white dark:stroke-[#181e29]"
+        stroke-width="1.2"
       />
+      <circle cx="22.5" cy="25" r="2.7" class="fill-[#60675D] dark:fill-[#9DB0D4]" />
     </svg>
 
     <div class="flex flex-col leading-none">
       <span
         :class="[
-          'font-extrabold tracking-tight',
+          'font-extrabold tracking-tight text-[#384766] dark:text-white',
           size === 'sm' ? 'text-lg' : 'text-xl',
         ]"
       >
-        <span class="text-ds-text">Desk</span><span class="text-ds-primary">ounta</span>
+        Deskounta
       </span>
-      <span class="text-[10px] font-bold tracking-[0.16em] text-ds-text-secondary mt-0.5">
-        ENTERPRISE ERP
+      <span class="text-[9px] font-semibold tracking-[0.16em] text-[#60675D] dark:text-[#B4BAB2] mt-0.5 uppercase">
+        SISTEMA ERP EMPRESARIAL
       </span>
     </div>
   </div>

@@ -18,13 +18,13 @@
   --ds-border: #e2e8f0;
   --ds-border-strong: #cbd5e1;
 
-  --ds-text: #0f172a;
-  --ds-text-secondary: #475569;
-  --ds-text-muted: #64748b;
+  --ds-text: #1f242c;
+  --ds-text-secondary: #60675d;
+  --ds-text-muted: #767d73;
 
-  --ds-primary: #2563eb;
-  --ds-primary-hover: #1d4ed8;
-  --ds-primary-soft: rgba(37, 99, 235, 0.10);
+  --ds-primary: #384766;
+  --ds-primary-hover: #2b3750;
+  --ds-primary-soft: rgba(56, 71, 102, 0.12);
 
   --ds-success: #047857;
   --ds-success-soft: rgba(16, 185, 129, 0.14);
@@ -32,8 +32,8 @@
   --ds-warning-soft: rgba(245, 158, 11, 0.16);
   --ds-danger: #b91c1c;
   --ds-danger-soft: rgba(239, 68, 68, 0.14);
-  --ds-info: #0284c7;
-  --ds-info-soft: rgba(14, 165, 233, 0.14);
+  --ds-info: #384766;
+  --ds-info-soft: rgba(56, 71, 102, 0.12);
 
   --bg-app: var(--ds-bg);
   --bg-surface: var(--ds-surface);
@@ -54,22 +54,22 @@
 
 .dark {
   color-scheme: dark;
-  --ds-bg: #090d16;
-  --ds-surface: #111827;
-  --ds-surface-hover: #1e293b;
-  --ds-surface-alt: #1e293b;
-  --ds-input-bg: #0f172a;
+  --ds-bg: #11151d;
+  --ds-surface: #181e29;
+  --ds-surface-hover: #232b3a;
+  --ds-surface-alt: #1f2634;
+  --ds-input-bg: #131822;
 
-  --ds-border: #1e293b;
-  --ds-border-strong: #334155;
+  --ds-border: #2a3342;
+  --ds-border-strong: #3c4759;
 
-  --ds-text: #f8fafc;
-  --ds-text-secondary: #94a3b8;
-  --ds-text-muted: #64748b;
+  --ds-text: #ffffff;
+  --ds-text-secondary: #b4bab2;
+  --ds-text-muted: #848b81;
 
-  --ds-primary: #2563eb;
-  --ds-primary-hover: #1d4ed8;
-  --ds-primary-soft: rgba(37, 99, 235, 0.14);
+  --ds-primary: #526791;
+  --ds-primary-hover: #384766;
+  --ds-primary-soft: rgba(82, 103, 145, 0.20);
 
   --ds-success: #34d399;
   --ds-success-soft: rgba(16, 185, 129, 0.16);
@@ -77,8 +77,8 @@
   --ds-warning-soft: rgba(245, 158, 11, 0.16);
   --ds-danger: #f87171;
   --ds-danger-soft: rgba(239, 68, 68, 0.16);
-  --ds-info: #38bdf8;
-  --ds-info-soft: rgba(56, 189, 248, 0.16);
+  --ds-info: #7c93bf;
+  --ds-info-soft: rgba(82, 103, 145, 0.20);
 
   --shadow-md: 0 14px 30px rgba(0, 0, 0, 0.45);
 }

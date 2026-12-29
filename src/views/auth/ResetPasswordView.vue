@@ -101,6 +101,7 @@ import FormField from '@/components/ui/FormField.vue'
 import Input from '@/components/ui/Input.vue'
 import Button from '@/components/ui/Button.vue'
 import { resetPasswordRequest } from '@/services/auth.service'
+import { validateResetPasswordForm } from '@/lib/services/password-reset-validation'
 
 const route = useRoute()
 const router = useRouter()
@@ -119,16 +120,13 @@ const errorMsg = ref('')
 const handleSubmit = async () => {
   errorMsg.value = ''
   const activeToken = (queryToken.value || token.value).trim()
-  if (!activeToken) {
-    errorMsg.value = 'El enlace o token de recuperación es inválido.'
-    return
-  }
-  if (password.value.length < 8) {
-    errorMsg.value = 'La contraseña debe tener al menos 8 caracteres.'
-    return
-  }
-  if (password.value !== confirmPassword.value) {
-    errorMsg.value = 'Las contraseñas no coinciden.'
+  const validationError = validateResetPasswordForm({
+    token: activeToken,
+    password: password.value,
+    confirmPassword: confirmPassword.value,
+  })
+  if (validationError) {
+    errorMsg.value = validationError
     return
   }
 
