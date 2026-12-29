@@ -296,7 +296,7 @@ export function generateRideA4Html(inv: any, companyData: any): string {
   <style>
     @page { size: A4 portrait; margin: 10mm; }
     * { box-sizing: border-box; }
-    body { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: #111; margin: 0; padding: 0; background: #fff; }
+    body { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: #111; margin: 0; padding: 1px; background: #fff; }
     .header-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
     .box { border: 1.5px solid #222; border-radius: 8px; padding: 10px; background: #fff; }
     .company-title { font-size: 15px; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; }
@@ -307,10 +307,11 @@ export function generateRideA4Html(inv: any, companyData: any): string {
     .access-key { font-family: monospace; font-size: 10.5px; word-break: break-all; text-align: center; margin: 4px 0 8px 0; letter-spacing: 0.5px; }
     .client-box { border: 1.5px solid #222; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
     .client-grid { display: grid; grid-template-columns: 2fr 1fr; row-gap: 4px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 10.5px; }
-    th { background: #f0f0f0; border: 1px solid #333; padding: 5px; font-weight: bold; text-align: center; }
-    td { border: 1px solid #444; padding: 4px 6px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; border-top: 1px solid #333; border-left: 1px solid #333; margin-bottom: 10px; font-size: 10.5px; }
+    th { background: #f0f0f0; border-right: 1px solid #333; border-bottom: 1px solid #333; padding: 5px; font-weight: bold; text-align: center; }
+    td { border-right: 1px solid #444; border-bottom: 1px solid #444; padding: 4px 6px; }
     .bottom-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 12px; margin-top: 10px; }
+    .bottom-grid > div { min-width: 0; }
     .totals-table { width: 100%; font-size: 11px; }
     .totals-table td { padding: 4px 6px; }
     .totals-table tr td:last-child { text-align: right; font-family: monospace; font-size: 11.5px; font-weight: 600; }
@@ -680,7 +681,7 @@ export function generateRetentionRideA4Html(ret: any, companyData: any): string 
   <style>
     @page { size: A4 portrait; margin: 10mm; }
     * { box-sizing: border-box; }
-    body { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: #111; margin: 0; padding: 0; background: #fff; }
+    body { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: #111; margin: 0; padding: 1px; background: #fff; }
     .header-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
     .box { border: 1.5px solid #222; border-radius: 8px; padding: 10px; background: #fff; }
     .company-title { font-size: 15px; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; }
@@ -691,9 +692,9 @@ export function generateRetentionRideA4Html(ret: any, companyData: any): string 
     .access-key { font-family: monospace; font-size: 10.5px; word-break: break-all; text-align: center; margin: 4px 0 8px 0; letter-spacing: 0.5px; }
     .client-box { border: 1.5px solid #222; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
     .client-grid { display: grid; grid-template-columns: 2fr 1fr; row-gap: 4px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 10px; }
-    th { background: #f0f0f0; border: 1px solid #333; padding: 5px; font-weight: bold; text-align: center; }
-    td { border: 1px solid #444; padding: 4px 6px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; border-top: 1px solid #333; border-left: 1px solid #333; margin-bottom: 10px; font-size: 10px; }
+    th { background: #f0f0f0; border-right: 1px solid #333; border-bottom: 1px solid #333; padding: 5px; font-weight: bold; text-align: center; }
+    td { border-right: 1px solid #444; border-bottom: 1px solid #444; padding: 4px 6px; }
     .barcode-container { margin: 6px 0; background: #fff; padding: 4px; }
     @media print { body { margin: 0; } .no-print { display: none !important; } }
   </style>
@@ -841,7 +842,7 @@ export function generatePurchaseLiquidationRideA4Html(liq: any, companyData: any
   <style>
     @page { size: A4 portrait; margin: 10mm; }
     * { box-sizing: border-box; }
-    body { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: #111; margin: 0; padding: 0; background: #fff; }
+    body { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: #111; margin: 0; padding: 1px; background: #fff; }
     .header-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
     .box { border: 1.5px solid #222; border-radius: 8px; padding: 10px; background: #fff; }
     .company-title { font-size: 15px; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; }
@@ -852,10 +853,11 @@ export function generatePurchaseLiquidationRideA4Html(liq: any, companyData: any
     .access-key { font-family: monospace; font-size: 10.5px; word-break: break-all; text-align: center; margin: 4px 0 8px 0; letter-spacing: 0.5px; }
     .client-box { border: 1.5px solid #222; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
     .client-grid { display: grid; grid-template-columns: 2fr 1fr; row-gap: 4px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 10.5px; }
-    th { background: #f0f0f0; border: 1px solid #333; padding: 5px; font-weight: bold; text-align: center; }
-    td { border: 1px solid #444; padding: 4px 6px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; border-top: 1px solid #333; border-left: 1px solid #333; margin-bottom: 10px; font-size: 10.5px; }
+    th { background: #f0f0f0; border-right: 1px solid #333; border-bottom: 1px solid #333; padding: 5px; font-weight: bold; text-align: center; }
+    td { border-right: 1px solid #444; border-bottom: 1px solid #444; padding: 4px 6px; }
     .bottom-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 12px; margin-top: 10px; }
+    .bottom-grid > div { min-width: 0; }
     .totals-table { width: 100%; font-size: 11px; }
     .totals-table td { padding: 4px 6px; }
     .totals-table tr td:last-child { text-align: right; font-family: monospace; font-size: 11.5px; font-weight: 600; }

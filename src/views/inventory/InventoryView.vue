@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeftRight, Plus, Search, SlidersHorizontal } from 'lucide-vue-next'
+import { ArrowLeftRight, Plus, Search, SlidersHorizontal, Upload } from 'lucide-vue-next'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
@@ -12,6 +12,11 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import InventoryTables from './components/InventoryTables.vue'
 import InventoryCatalogForms from './components/InventoryCatalogForms.vue'
 import InventoryMovementForms from './components/InventoryMovementForms.vue'
+import CategoryBulkUploadModal from './components/CategoryBulkUploadModal.vue'
+import WarehouseBulkUploadModal from './components/WarehouseBulkUploadModal.vue'
+import ItemBulkUploadModal from './components/ItemBulkUploadModal.vue'
+import ServiceBulkUploadModal from './components/ServiceBulkUploadModal.vue'
+import SubcontractBulkUploadModal from './components/SubcontractBulkUploadModal.vue'
 import { getActiveCompanyId } from '@/lib/services/company-context'
 import { formatMoney } from '@/lib/services/formatters'
 import { toastService } from '@/lib/services/toast'
@@ -89,6 +94,19 @@ const showAdjustmentModal = ref(false)
 const isReadOnly = ref(false)
 
 const deleteDialogOpen = ref(false)
+const showCategoryBulkModal = ref(false)
+const showWarehouseBulkModal = ref(false)
+const showItemBulkModal = ref(false)
+const showServiceBulkModal = ref(false)
+const showSubcontractBulkModal = ref(false)
+
+const openBulkUploadModal = () => {
+  if (activeTab.value === 'categorias') showCategoryBulkModal.value = true
+  else if (activeTab.value === 'bodegas') showWarehouseBulkModal.value = true
+  else if (activeTab.value === 'articulos') showItemBulkModal.value = true
+  else if (activeTab.value === 'servicios') showServiceBulkModal.value = true
+  else if (activeTab.value === 'subcontratacion') showSubcontractBulkModal.value = true
+}
 const pendingDelete = ref<{ tab: InventoryTab; id: number; name: string; code: string } | null>(null)
 const deleting = ref(false)
 
@@ -1331,10 +1349,20 @@ onUnmounted(() => {
                   Ajuste de Stock
                 </Button>
               </template>
-              <Button v-else type="button" variant="primary" @click="openCreateModal">
-                <Plus class="h-4 w-4" />
-                {{ createButtonLabel }}
-              </Button>
+              <template v-else>
+                <Button
+                  type="button"
+                  variant="outline"
+                  @click="openBulkUploadModal"
+                >
+                  <Upload class="h-4 w-4" />
+                  Carga Masiva
+                </Button>
+                <Button type="button" variant="primary" @click="openCreateModal">
+                  <Plus class="h-4 w-4" />
+                  {{ createButtonLabel }}
+                </Button>
+              </template>
             </template>
           </PageHeader>
         </div>
@@ -1499,6 +1527,47 @@ onUnmounted(() => {
       @close-adjustment="showAdjustmentModal = false"
       @save-adjustment="saveAdjustmentForm"
       @adjustment-product-change="onAdjustmentProductChange"
+    />
+
+    <CategoryBulkUploadModal
+      :open="showCategoryBulkModal"
+      :company-id="getActiveCompanyId()"
+      @close="showCategoryBulkModal = false"
+      @imported="loadAllInventory"
+    />
+
+    <WarehouseBulkUploadModal
+      :open="showWarehouseBulkModal"
+      :company-id="getActiveCompanyId()"
+      @close="showWarehouseBulkModal = false"
+      @imported="loadAllInventory"
+    />
+
+    <ItemBulkUploadModal
+      :open="showItemBulkModal"
+      :company-id="getActiveCompanyId()"
+      :categories="productCategories"
+      :taxes="taxesList"
+      @close="showItemBulkModal = false"
+      @imported="loadAllInventory"
+    />
+
+    <ServiceBulkUploadModal
+      :open="showServiceBulkModal"
+      :company-id="getActiveCompanyId()"
+      :categories="serviceCategories"
+      :taxes="taxesList"
+      @close="showServiceBulkModal = false"
+      @imported="loadAllInventory"
+    />
+
+    <SubcontractBulkUploadModal
+      :open="showSubcontractBulkModal"
+      :company-id="getActiveCompanyId()"
+      :categories="laborCategories"
+      :taxes="taxesList"
+      @close="showSubcontractBulkModal = false"
+      @imported="loadAllInventory"
     />
 
     <ConfirmDialog

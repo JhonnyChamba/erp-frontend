@@ -189,7 +189,10 @@ const kardexColumns: DataTableColumn[] = [
       <div v-if="item.sku" class="font-mono text-[11px] text-[var(--text-secondary)]">SKU: {{ item.sku }}</div>
     </template>
     <template #cell-name="{ item }">
-      <div class="font-medium text-[var(--text-primary)]">{{ item.name }}</div>
+      <div class="flex flex-wrap items-center gap-2 font-medium text-[var(--text-primary)]">
+        <span>{{ item.name }}</span>
+        <Badge v-if="item.is_bulk_import" variant="info">Carga masiva</Badge>
+      </div>
       <div v-if="item.location" class="text-[11px] text-[var(--text-secondary)]">{{ item.location }}</div>
     </template>
     <template #cell-category="{ item }">
@@ -347,7 +350,10 @@ const kardexColumns: DataTableColumn[] = [
       <span class="font-medium text-[var(--text-primary)]">{{ cat.name }}</span>
     </template>
     <template #cell-category_type="{ item: cat }">
-      <Badge variant="neutral">{{ cat.category_type || 'PRODUCT' }}</Badge>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <Badge variant="neutral">{{ cat.category_type || 'PRODUCT' }}</Badge>
+        <Badge v-if="cat.is_bulk_import" variant="info">Carga masiva</Badge>
+      </div>
     </template>
     <template #cell-description="{ item: cat }">
       <span class="text-xs text-[var(--text-secondary)]">{{ cat.description || '—' }}</span>
@@ -376,9 +382,10 @@ const kardexColumns: DataTableColumn[] = [
       <span class="font-mono text-xs font-semibold text-[var(--text-primary)]">{{ wh.code }}</span>
     </template>
     <template #cell-name="{ item: wh }">
-      <div class="flex items-center gap-2 font-medium text-[var(--text-primary)]">
+      <div class="flex flex-wrap items-center gap-2 font-medium text-[var(--text-primary)]">
         <span>{{ wh.name }}</span>
         <Badge v-if="wh.isDefault" variant="primary">Principal</Badge>
+        <Badge v-if="wh.is_bulk_import" variant="info">Carga masiva</Badge>
       </div>
     </template>
     <template #cell-address="{ item: wh }">

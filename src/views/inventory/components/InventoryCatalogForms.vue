@@ -80,7 +80,6 @@ const categoryTypeOptions: SearchableSelectOption[] = [
   { value: 'PRODUCT', label: 'PRODUCT · Artículos y Productos Físicos (Control de Inventario)' },
   { value: 'SERVICE', label: 'SERVICE · Servicios Profesionales y Comerciales' },
   { value: 'LABOR', label: 'LABOR · Mano de Obra y Subcontratación' },
-  { value: 'ALL', label: 'ALL · Universal (Aplica a cualquier concepto)' },
 ]
 
 const warehouseStatusOptions: SearchableSelectOption[] = [

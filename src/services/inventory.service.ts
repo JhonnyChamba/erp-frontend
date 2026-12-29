@@ -29,6 +29,7 @@ export interface InventoryArticle {
   location: string
   description: string
   status: boolean
+  is_bulk_import?: boolean
 }
 
 export interface InventoryCategory {
@@ -42,6 +43,7 @@ export interface InventoryCategory {
   enabled?: boolean
   status?: boolean
   ind_active?: boolean
+  is_bulk_import?: boolean
   created_at?: string
 }
 
@@ -60,6 +62,7 @@ export interface InventoryWarehouse {
   enabled?: boolean
   status?: boolean
   ind_active?: boolean
+  is_bulk_import?: boolean
   created_at?: string
 }
 
@@ -84,6 +87,7 @@ export interface InventoryServiceItem {
   estimatedDuration: string
   description: string
   status: boolean
+  is_bulk_import?: boolean
 }
 
 export interface InventorySubcontractItem {
@@ -109,6 +113,7 @@ export interface InventorySubcontractItem {
   taxUnitsPerUnit?: number
   description: string
   status: boolean
+  is_bulk_import?: boolean
 }
 
 // 1. ÍTEMS / ARTÍCULOS
@@ -121,6 +126,70 @@ export const getInventoryItems = async (companyId?: number): Promise<InventoryAr
 
 export const createInventoryItem = async (payload: Partial<InventoryArticle>): Promise<InventoryArticle> => {
   const { data } = await api.post('/inventory/items', payload)
+  return data
+}
+
+export interface BulkInventoryItemRow {
+  name: string
+  category?: string
+  category_id?: number
+  vat_tax?: string
+  vat_tax_id?: number
+  unit_measure?: string
+  cost_price: number
+  sale_price: number
+  sku?: string
+  stock_min?: number
+  description?: string
+}
+
+export interface BulkInventoryItemError {
+  row: number
+  code: string
+  name: string
+  message: string
+}
+
+export interface BulkInventoryItemResult {
+  createdCount: number
+  skippedCount: number
+  created: InventoryArticle[]
+  errors: BulkInventoryItemError[]
+}
+
+export interface BulkUploadFileMeta {
+  fileName: string
+  mimeType?: string
+  fileBase64: string
+}
+
+export const readFileAsBase64 = (file: File): Promise<BulkUploadFileMeta> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : ''
+      const commaIdx = result.indexOf(',')
+      const fileBase64 = commaIdx >= 0 ? result.slice(commaIdx + 1) : result
+      resolve({
+        fileName: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        fileBase64,
+      })
+    }
+    reader.onerror = () => reject(new Error('No se pudo leer el archivo.'))
+    reader.readAsDataURL(file)
+  })
+
+export const bulkCreateInventoryItems = async (
+  items: BulkInventoryItemRow[],
+  companyId?: number,
+  file?: BulkUploadFileMeta | null,
+): Promise<BulkInventoryItemResult> => {
+  const { data } = await api.post('/inventory/items/bulk', {
+    ...(companyId ? { companyId } : {}),
+    ...(file ? { fileName: file.fileName, mimeType: file.mimeType, fileBase64: file.fileBase64 } : {}),
+    items,
+  })
   return data
 }
 
@@ -149,6 +218,39 @@ export const createInventoryService = async (payload: Partial<InventoryServiceIt
   return data
 }
 
+export interface BulkInventoryServiceRow {
+  code?: string
+  name: string
+  category?: string
+  vat_tax?: string
+  vat_tax_id?: number
+  billing_unit?: string
+  base_cost?: number
+  sale_price: number
+  estimated_duration?: string
+  description?: string
+}
+
+export interface BulkInventoryServiceResult {
+  createdCount: number
+  skippedCount: number
+  created: InventoryServiceItem[]
+  errors: BulkInventoryItemError[]
+}
+
+export const bulkCreateInventoryServices = async (
+  services: BulkInventoryServiceRow[],
+  companyId?: number,
+  file?: BulkUploadFileMeta | null,
+): Promise<BulkInventoryServiceResult> => {
+  const { data } = await api.post('/inventory/services/bulk', {
+    ...(companyId ? { companyId } : {}),
+    ...(file ? { fileName: file.fileName, mimeType: file.mimeType, fileBase64: file.fileBase64 } : {}),
+    services,
+  })
+  return data
+}
+
 export const updateInventoryService = async (id: number, payload: Partial<InventoryServiceItem>): Promise<InventoryServiceItem> => {
   const { data } = await api.patch(`/inventory/services/${id}`, payload)
   return data
@@ -171,6 +273,41 @@ export const getInventorySubcontracts = async (companyId?: number): Promise<Inve
 
 export const createInventorySubcontract = async (payload: Partial<InventorySubcontractItem>): Promise<InventorySubcontractItem> => {
   const { data } = await api.post('/inventory/subcontracts', payload)
+  return data
+}
+
+export interface BulkInventorySubcontractRow {
+  code?: string
+  name: string
+  specialty_area?: string
+  vat_tax?: string
+  vat_tax_id?: number
+  contractor_name?: string
+  contractor_ruc?: string
+  unit_measure?: string
+  unit_cost?: number
+  suggested_price: number
+  includes_materials?: boolean
+  description?: string
+}
+
+export interface BulkInventorySubcontractResult {
+  createdCount: number
+  skippedCount: number
+  created: InventorySubcontractItem[]
+  errors: BulkInventoryItemError[]
+}
+
+export const bulkCreateInventorySubcontracts = async (
+  subcontracts: BulkInventorySubcontractRow[],
+  companyId?: number,
+  file?: BulkUploadFileMeta | null,
+): Promise<BulkInventorySubcontractResult> => {
+  const { data } = await api.post('/inventory/subcontracts/bulk', {
+    ...(companyId ? { companyId } : {}),
+    ...(file ? { fileName: file.fileName, mimeType: file.mimeType, fileBase64: file.fileBase64 } : {}),
+    subcontracts,
+  })
   return data
 }
 
@@ -202,6 +339,40 @@ export const createInventoryCategory = async (payload: Partial<InventoryCategory
   return data
 }
 
+export interface BulkInventoryCategoryRow {
+  code?: string
+  name: string
+  category_type?: string
+  description?: string
+}
+
+export interface BulkInventoryCategoryError {
+  row: number
+  code: string
+  name: string
+  message: string
+}
+
+export interface BulkInventoryCategoryResult {
+  createdCount: number
+  skippedCount: number
+  created: InventoryCategory[]
+  errors: BulkInventoryCategoryError[]
+}
+
+export const bulkCreateInventoryCategories = async (
+  categories: BulkInventoryCategoryRow[],
+  companyId?: number,
+  file?: BulkUploadFileMeta | null,
+): Promise<BulkInventoryCategoryResult> => {
+  const { data } = await api.post('/inventory/categories/bulk', {
+    ...(companyId ? { companyId } : {}),
+    ...(file ? { fileName: file.fileName, mimeType: file.mimeType, fileBase64: file.fileBase64 } : {}),
+    categories,
+  })
+  return data
+}
+
 export const updateInventoryCategory = async (id: number, payload: Partial<InventoryCategory>): Promise<InventoryCategory> => {
   const { data } = await api.patch(`/inventory/categories/${id}`, payload)
   return data
@@ -224,6 +395,40 @@ export const getInventoryWarehouses = async (companyId?: number): Promise<Invent
 
 export const createInventoryWarehouse = async (payload: Partial<InventoryWarehouse>): Promise<InventoryWarehouse> => {
   const { data } = await api.post('/inventory/warehouses', payload)
+  return data
+}
+
+export interface BulkInventoryWarehouseRow {
+  name: string
+  responsible?: string
+  phone?: string
+  address?: string
+}
+
+export interface BulkInventoryWarehouseError {
+  row: number
+  code: string
+  name: string
+  message: string
+}
+
+export interface BulkInventoryWarehouseResult {
+  createdCount: number
+  skippedCount: number
+  created: InventoryWarehouse[]
+  errors: BulkInventoryWarehouseError[]
+}
+
+export const bulkCreateInventoryWarehouses = async (
+  warehouses: BulkInventoryWarehouseRow[],
+  companyId?: number,
+  file?: BulkUploadFileMeta | null,
+): Promise<BulkInventoryWarehouseResult> => {
+  const { data } = await api.post('/inventory/warehouses/bulk', {
+    ...(companyId ? { companyId } : {}),
+    ...(file ? { fileName: file.fileName, mimeType: file.mimeType, fileBase64: file.fileBase64 } : {}),
+    warehouses,
+  })
   return data
 }
 

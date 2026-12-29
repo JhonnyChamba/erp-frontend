@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Plus } from 'lucide-vue-next'
+import { Plus, Upload } from 'lucide-vue-next'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import ContactsTables from './components/ContactsTables.vue'
 import ContactForms from './components/ContactForms.vue'
+import ContactCategoryBulkUploadModal from './components/ContactCategoryBulkUploadModal.vue'
+import CustomerBulkUploadModal from './components/CustomerBulkUploadModal.vue'
+import ProviderBulkUploadModal from './components/ProviderBulkUploadModal.vue'
+import SellerBulkUploadModal from './components/SellerBulkUploadModal.vue'
 import { getActiveCompanyId } from '@/lib/services/company-context'
 import { validarCedulaEcuador, validarRucEcuador } from '@/lib/services/ecuador-id'
 import { toastService } from '@/lib/services/toast'
@@ -51,6 +55,18 @@ const router = useRouter()
 const activeTab = ref<ContactTab>('clientes')
 const loading = ref(false)
 const lookingUpDoc = ref(false)
+
+const showCategoryBulkModal = ref(false)
+const showCustomerBulkModal = ref(false)
+const showProviderBulkModal = ref(false)
+const showSellerBulkModal = ref(false)
+
+const openBulkUploadModal = () => {
+  if (activeTab.value === 'categorias') showCategoryBulkModal.value = true
+  else if (activeTab.value === 'proveedores') showProviderBulkModal.value = true
+  else if (activeTab.value === 'vendedores') showSellerBulkModal.value = true
+  else showCustomerBulkModal.value = true
+}
 
 const customers = ref<CustomerItem[]>([])
 const providers = ref<ProviderItem[]>([])
@@ -781,6 +797,10 @@ onUnmounted(() => {
             subtitle="Gestión centralizada de clientes, proveedores y equipo comercial"
           >
             <template #actions>
+              <Button type="button" variant="outline" @click="openBulkUploadModal">
+                <Upload class="h-4 w-4" />
+                Carga Masiva
+              </Button>
               <Button type="button" variant="primary" @click="handleCreateClick">
                 <Plus class="h-4 w-4" />
                 {{ headerMeta.button }}
@@ -846,6 +866,37 @@ onUnmounted(() => {
       @lookup-customer="lookupCustomer"
       @lookup-provider="lookupProvider"
       @lookup-seller="lookupSeller"
+    />
+
+    <ContactCategoryBulkUploadModal
+      :open="showCategoryBulkModal"
+      :company-id="getActiveCompanyId()"
+      @close="showCategoryBulkModal = false"
+      @imported="loadData"
+    />
+
+    <CustomerBulkUploadModal
+      :open="showCustomerBulkModal"
+      :company-id="getActiveCompanyId()"
+      :categories="customerCategoryOptions"
+      @close="showCustomerBulkModal = false"
+      @imported="loadData"
+    />
+
+    <ProviderBulkUploadModal
+      :open="showProviderBulkModal"
+      :company-id="getActiveCompanyId()"
+      :categories="providerCategoryOptions"
+      @close="showProviderBulkModal = false"
+      @imported="loadData"
+    />
+
+    <SellerBulkUploadModal
+      :open="showSellerBulkModal"
+      :company-id="getActiveCompanyId()"
+      :categories="sellerCategoryOptions"
+      @close="showSellerBulkModal = false"
+      @imported="loadData"
     />
   </div>
 </template>

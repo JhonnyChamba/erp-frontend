@@ -200,3 +200,135 @@ export const deleteContactCategory = async (id: number, companyId?: number): Pro
   await request(() => api.delete(`/contact-categories/${id}`, withCompany(companyId)))
   return true
 }
+
+// ==========================================
+// CARGA MASIVA DE CONTACTOS Y CATEGORÍAS
+// ==========================================
+export interface ContactBulkFileMeta {
+  fileName: string
+  mimeType?: string
+  fileBase64: string
+}
+
+export interface ContactBulkUploadError {
+  row: number
+  code: string
+  name: string
+  message: string
+}
+
+export interface ContactBulkUploadResult<T> {
+  createdCount: number
+  skippedCount: number
+  created: T[]
+  errors: ContactBulkUploadError[]
+}
+
+export interface BulkContactCategoryRow {
+  code?: string
+  name: string
+  category_type: ContactCategoryType
+  description?: string
+}
+
+export interface BulkCustomerRow {
+  tipo_documento: string
+  num_document: string
+  razon_social: string
+  nombre_comercial?: string
+  email?: string
+  telefono?: string
+  direccion?: string
+  ciudad?: string
+  category?: string
+}
+
+export interface BulkProviderRow {
+  tipo_documento: string
+  num_document: string
+  razon_social: string
+  nombre_comercial?: string
+  email?: string
+  telefono?: string
+  direccion?: string
+  forma_pago?: string
+  banco?: string
+  num_cuenta?: string
+  category?: string
+}
+
+export interface BulkSellerRow {
+  tipo_documento: string
+  num_document: string
+  nombres: string
+  apellidos: string
+  email?: string
+  telefono?: string
+  direccion?: string
+  comision_pct?: number
+  category?: string
+}
+
+export const bulkCreateContactCategories = (
+  categories: BulkContactCategoryRow[],
+  companyId?: number,
+  file?: ContactBulkFileMeta | null,
+): Promise<ContactBulkUploadResult<ContactCategoryItem>> =>
+  request(() =>
+    api.post(
+      '/contact-categories/bulk',
+      {
+        ...(file ? { fileName: file.fileName, mimeType: file.mimeType, fileBase64: file.fileBase64 } : {}),
+        categories,
+      },
+      withCompany(companyId),
+    ),
+  )
+
+export const bulkCreateCustomers = (
+  customers: BulkCustomerRow[],
+  companyId?: number,
+  file?: ContactBulkFileMeta | null,
+): Promise<ContactBulkUploadResult<CustomerItem>> =>
+  request(() =>
+    api.post(
+      '/customers/bulk',
+      {
+        ...(file ? { fileName: file.fileName, mimeType: file.mimeType, fileBase64: file.fileBase64 } : {}),
+        customers,
+      },
+      withCompany(companyId),
+    ),
+  )
+
+export const bulkCreateProviders = (
+  providers: BulkProviderRow[],
+  companyId?: number,
+  file?: ContactBulkFileMeta | null,
+): Promise<ContactBulkUploadResult<ProviderItem>> =>
+  request(() =>
+    api.post(
+      '/providers/bulk',
+      {
+        ...(file ? { fileName: file.fileName, mimeType: file.mimeType, fileBase64: file.fileBase64 } : {}),
+        providers,
+      },
+      withCompany(companyId),
+    ),
+  )
+
+export const bulkCreateSellers = (
+  sellers: BulkSellerRow[],
+  companyId?: number,
+  file?: ContactBulkFileMeta | null,
+): Promise<ContactBulkUploadResult<SellerItem>> =>
+  request(() =>
+    api.post(
+      '/sellers/bulk',
+      {
+        ...(file ? { fileName: file.fileName, mimeType: file.mimeType, fileBase64: file.fileBase64 } : {}),
+        sellers,
+      },
+      withCompany(companyId),
+    ),
+  )
