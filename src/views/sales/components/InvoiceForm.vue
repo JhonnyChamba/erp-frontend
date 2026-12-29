@@ -139,11 +139,77 @@ const emissionPointOptions = computed<SearchableSelectOption[]>(() =>
 )
 
 const paymentMethodOptions: SearchableSelectOption[] = [
-  { value: '01', label: '01 - Efectivo' },
-  { value: '20', label: '20 - Transferencia / Cheque' },
+  { value: '01', label: '01 - Sin utilización del sistema financiero (Efectivo)' },
+  { value: '15', label: '15 - Compensación de deudas' },
   { value: '16', label: '16 - Tarjeta de Débito' },
+  { value: '17', label: '17 - Dinero Electrónico' },
+  { value: '18', label: '18 - Tarjeta Prepago' },
   { value: '19', label: '19 - Tarjeta de Crédito' },
+  { value: '20', label: '20 - Otros con utilización del sistema financiero' },
+  { value: '21', label: '21 - Endoso de títulos' },
 ]
+
+const timeUnitOptions: SearchableSelectOption[] = [
+  { value: 'dias', label: 'Días' },
+  { value: 'meses', label: 'Meses' },
+  { value: 'anos', label: 'Años' },
+]
+
+const hasCashPayment = computed(() =>
+  props.form.payments.length > 0
+    ? props.form.payments.some((p) => p.formaPago === '01')
+    : props.form.payment_method === '01',
+)
+
+const paymentsSum = computed(() =>
+  Number(
+    props.form.payments
+      .reduce((acc, p, idx) => {
+        const val =
+          props.form.payments.length === 1 && idx === 0
+            ? Number(calculatedTotals.value.total || 0)
+            : Number(p.total || 0)
+        return acc + val
+      }, 0)
+      .toFixed(2),
+  ),
+)
+
+const addPaymentRow = () => {
+  const currentTotal = Number(calculatedTotals.value.total || 0)
+  if (props.form.payments.length === 1 && Number(props.form.payments[0]?.total || 0) === 0) {
+    props.form.payments[0]!.total = Number(currentTotal.toFixed(2))
+  }
+  const used = props.form.payments.reduce((acc, p) => acc + Number(p.total || 0), 0)
+  const remaining = Math.max(0, Number((currentTotal - used).toFixed(2)))
+  props.form.payments.push({
+    formaPago: '20',
+    total: remaining,
+    plazo: 0,
+    unidadTiempo: 'dias',
+  })
+}
+
+const removePaymentRow = (idx: number) => {
+  if (props.form.payments.length <= 1) return
+  props.form.payments.splice(idx, 1)
+  if (props.form.payments[0]) {
+    props.form.payment_method = props.form.payments[0].formaPago
+  }
+}
+
+const onPrimaryPaymentChange = (val: unknown) => {
+  const code = String(val || '01')
+  if (props.form.payments[0]) {
+    props.form.payments[0].formaPago = code
+  }
+}
+
+const onPaymentRowMethodChange = (idx: number, val: unknown) => {
+  if (idx === 0) {
+    props.form.payment_method = String(val || '01')
+  }
+}
 
 const articleSelectOptions = computed<SearchableSelectOption[]>(() =>
   props.articles.map((a) => ({
@@ -444,8 +510,112 @@ const branchEmissionPoints = computed(() => {
               :options="paymentMethodOptions"
               :searchable="false"
               :disabled="isReadOnly"
+              @update:model-value="onPrimaryPaymentChange"
             />
           </FormField>
+        </section>
+
+        <!-- Formas de pago múltiples y plazo -->
+        <section class="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-ds-text-secondary mb-0">
+                Formas de Pago y Plazo SRI
+              </h4>
+              <p
+                v-if="form.payments.length > 1 && Math.abs(paymentsSum - calculatedTotals.total) > 0.01"
+                class="text-xs text-ds-danger mb-0 mt-0.5"
+              >
+                Suma de pagos ({{ formatMoney(paymentsSum) }}) debe igualar el total ({{ formatMoney(calculatedTotals.total) }}).
+              </p>
+            </div>
+            <Button
+              v-if="!isReadOnly"
+              type="button"
+              variant="outline"
+              size="sm"
+              @click="addPaymentRow"
+            >
+              <Plus class="h-3.5 w-3.5" />
+              Agregar Forma de Pago
+            </Button>
+          </div>
+
+          <div class="space-y-2">
+            <div
+              v-for="(pay, pIdx) in form.payments"
+              :key="pIdx"
+              class="grid grid-cols-1 gap-2 rounded-lg border border-ds-border bg-ds-surface-alt/40 p-2.5 sm:grid-cols-12 sm:items-end"
+            >
+              <div class="sm:col-span-5">
+                <label class="block text-[11px] font-medium text-ds-text-secondary mb-1">
+                  Forma de Pago
+                </label>
+                <SearchableSelect
+                  v-model="pay.formaPago"
+                  :options="paymentMethodOptions"
+                  :searchable="false"
+                  :disabled="isReadOnly"
+                  @update:model-value="onPaymentRowMethodChange(pIdx, $event)"
+                />
+              </div>
+
+              <div class="sm:col-span-3">
+                <label class="block text-[11px] font-medium text-ds-text-secondary mb-1">
+                  Valor ($)
+                </label>
+                <Input
+                  :model-value="form.payments.length === 1 ? Number(calculatedTotals.total.toFixed(2)) : pay.total"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  :disabled="isReadOnly || form.payments.length === 1"
+                  class="text-right font-mono"
+                  @update:model-value="pay.total = Number($event || 0)"
+                />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-medium text-ds-text-secondary mb-1">
+                  Plazo
+                </label>
+                <Input
+                  :model-value="pay.plazo ?? 0"
+                  type="number"
+                  min="0"
+                  step="1"
+                  :disabled="isReadOnly"
+                  class="text-right font-mono"
+                  @update:model-value="pay.plazo = Number($event || 0)"
+                />
+              </div>
+
+              <div :class="form.payments.length > 1 && !isReadOnly ? 'sm:col-span-1' : 'sm:col-span-2'">
+                <label class="block text-[11px] font-medium text-ds-text-secondary mb-1">
+                  Unidad
+                </label>
+                <SearchableSelect
+                  :model-value="pay.unidadTiempo || 'dias'"
+                  :options="timeUnitOptions"
+                  :searchable="false"
+                  :disabled="isReadOnly"
+                  @update:model-value="pay.unidadTiempo = String($event || 'dias')"
+                />
+              </div>
+
+              <div v-if="form.payments.length > 1 && !isReadOnly" class="sm:col-span-1 flex justify-end">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Eliminar forma de pago"
+                  @click="removePaymentRow(pIdx)"
+                >
+                  <Trash2 class="h-4 w-4 text-ds-danger" />
+                </Button>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- Detalles -->
@@ -796,7 +966,7 @@ const branchEmissionPoints = computed(() => {
               </div>
 
               <div
-                v-if="form.payment_method === '01'"
+                v-if="hasCashPayment"
                 class="mt-3 space-y-2 border-t border-[var(--border-subtle)] pt-3"
               >
                 <div class="flex flex-wrap items-center justify-between gap-2">

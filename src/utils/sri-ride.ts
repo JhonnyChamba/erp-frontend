@@ -422,12 +422,21 @@ export function generateRideA4Html(inv: any, companyData: any): string {
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>${esc(PAYMENT_NAMES[inv.payment_method] || inv.payment_method || 'SIN SISTEMA FINANCIERO')}</td>
-              <td style="text-align: right; font-family: monospace;">${formatNum(inv.total)}</td>
-              <td style="text-align: center;">0</td>
-              <td style="text-align: center;">Días</td>
-            </tr>
+            ${('payments' in inv && Array.isArray(inv.payments) && inv.payments.length > 0
+              ? (inv.payments as Array<{ formaPago: string; total: number; plazo?: number; unidadTiempo?: string }>)
+              : [{ formaPago: inv.payment_method || '01', total: inv.total, plazo: 0, unidadTiempo: 'dias' }]
+            )
+              .map((p) => {
+                const unitMap: Record<string, string> = { dias: 'Días', meses: 'Meses', anos: 'Años' }
+                const unitLabel = unitMap[p.unidadTiempo || 'dias'] || 'Días'
+                return `<tr>
+              <td>${esc(PAYMENT_NAMES[p.formaPago] || p.formaPago || 'SIN SISTEMA FINANCIERO')}</td>
+              <td style="text-align: right; font-family: monospace;">${formatNum(p.total)}</td>
+              <td style="text-align: center;">${Number(p.plazo || 0)}</td>
+              <td style="text-align: center;">${esc(unitLabel)}</td>
+            </tr>`
+              })
+              .join('')}
           </tbody>
         </table>
       </div>

@@ -40,6 +40,7 @@ import { usePagination } from '@/composables/usePagination'
 import { formatDateShort, formatMoney } from '@/lib/services/formatters'
 import { toastService } from '@/lib/services/toast'
 import { applyCatalogTaxesToInvoiceRow } from '@/lib/services/invoice-line-taxes'
+import { calculateDynamicInvoiceLine } from '@/lib/services/tax-calculation'
 import { todayLocalISO, toLocalISODate } from '@/utils/local-date'
 import { fetchRideIssuer, printRideDoc } from '@/utils/sri-ride'
 import {
@@ -399,8 +400,25 @@ const openDetailModal = (inv: InvoiceItem) => {
     customer_email?: string
     customer_phone?: string
     payment_method?: string
+    payments?: Array<{ formaPago: string; total: number; plazo?: number; unidadTiempo?: string }>
     notes?: string
   }
+  const initialPayments =
+    Array.isArray(rawInv.payments) && rawInv.payments.length > 0
+      ? rawInv.payments.map((p) => ({
+          formaPago: p.formaPago || '01',
+          total: Number(p.total || 0),
+          plazo: Number(p.plazo || 0),
+          unidadTiempo: p.unidadTiempo || 'dias',
+        }))
+      : [
+          {
+            formaPago: rawInv.payment_method || '01',
+            total: Number(inv.total || 0),
+            plazo: 0,
+            unidadTiempo: 'dias',
+          },
+        ]
   form.value = {
     branchId: inv.branch_id || undefined,
     warehouseId: undefined,
@@ -413,7 +431,8 @@ const openDetailModal = (inv: InvoiceItem) => {
     customer_address: inv.customer_address || '',
     customer_email: rawInv.customer_email || '',
     customer_phone: rawInv.customer_phone || '',
-    payment_method: rawInv.payment_method || '01',
+    payment_method: initialPayments[0]?.formaPago || rawInv.payment_method || '01',
+    payments: initialPayments,
     notes: rawInv.notes || '',
     details: (inv.details || []).map((d) => {
       const lineTaxes = Array.isArray(d.taxes) ? d.taxes : []
@@ -517,6 +536,45 @@ const submitInvoice = async () => {
 
   saving.value = true
   try {
+    const invoiceTotal = Number(
+      detailRows
+        .reduce((acc, r) => {
+          const lineCalc = calculateDynamicInvoiceLine({
+            quantity: Number(r.quantity),
+            unit_price: Number(r.unit_price),
+            discount: Number(r.discount || 0),
+            tax_units: r.tax_units,
+            applied_taxes: [r.vat_tax_id, ...(r.extra_tax_ids || [])]
+              .map((id) => taxCatalog.value.find((t) => t.id === id))
+              .filter((t): t is NonNullable<typeof t> => Boolean(t)),
+          })
+          return acc + lineCalc.total
+        }, 0)
+        .toFixed(2),
+    )
+
+    const normalizedPayments =
+      form.value.payments.length > 0
+        ? form.value.payments.map((p, idx) => ({
+            formaPago: p.formaPago || '01',
+            total:
+              form.value.payments.length === 1 && idx === 0
+                ? invoiceTotal
+                : Number(Number(p.total || 0).toFixed(2)),
+            ...(Number(p.plazo || 0) > 0
+              ? { plazo: Math.round(Number(p.plazo)), unidadTiempo: p.unidadTiempo || 'dias' }
+              : {}),
+          }))
+        : [{ formaPago: form.value.payment_method || '01', total: invoiceTotal }]
+
+    const paymentsSum = Number(normalizedPayments.reduce((acc, p) => acc + p.total, 0).toFixed(2))
+    if (Math.abs(paymentsSum - invoiceTotal) > 0.01) {
+      toastService.warning(
+        `La suma de las formas de pago ($${paymentsSum.toFixed(2)}) debe coincidir con el total ($${invoiceTotal.toFixed(2)}).`,
+      )
+      return
+    }
+
     const payload: CreateInvoicePayload = {
       companyId: getActiveCompanyId(),
       branchId: form.value.branchId,
@@ -530,7 +588,8 @@ const submitInvoice = async () => {
       customer_address: form.value.customer_address,
       customer_email: form.value.customer_email,
       customer_phone: form.value.customer_phone,
-      payment_method: form.value.payment_method,
+      payment_method: normalizedPayments[0]?.formaPago || form.value.payment_method,
+      payments: normalizedPayments,
       notes: form.value.notes,
       details: detailRows.map((d) => {
         const taxIds = [d.vat_tax_id, ...(d.extra_tax_ids || [])].filter(
@@ -555,7 +614,9 @@ const submitInvoice = async () => {
       }),
     }
 
-    const received = form.value.payment_method === '01' ? Number(cashReceived.value || 0) : 0
+    const received = normalizedPayments.some((p) => p.formaPago === '01')
+      ? Number(cashReceived.value || 0)
+      : 0
     const created = await createInvoice(payload)
     lastCashInfo.value =
       received > 0

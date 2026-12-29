@@ -1,4 +1,5 @@
 import { todayLocalISO } from '@/utils/local-date'
+import type { InvoicePaymentItem } from '@/services/invoices.service'
 
 export type InvoiceDetailItemType = 'ITEM' | 'SERVICE' | 'SUBCONTRACT'
 export type InvoiceDetailTab = InvoiceDetailItemType | 'ALL'
@@ -33,6 +34,7 @@ export interface InvoiceFormState {
   customer_email: string
   customer_phone: string
   payment_method: string
+  payments: InvoicePaymentItem[]
   notes: string
   details: InvoiceDetailRowForm[]
 }
@@ -89,6 +91,7 @@ export function createInitialInvoiceForm(
     customer_email: '',
     customer_phone: '',
     payment_method: '01',
+    payments: [{ formaPago: '01', total: 0, plazo: 0, unidadTiempo: 'dias' }],
     notes: '',
     details: [createInvoiceDetailRow('ITEM', defaultVatTaxId)],
   }

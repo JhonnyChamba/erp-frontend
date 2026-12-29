@@ -44,6 +44,13 @@ export interface SriSendResult {
   sri_messages: SriMessage[]
 }
 
+export interface InvoicePaymentItem {
+  formaPago: string
+  total: number
+  plazo?: number
+  unidadTiempo?: string
+}
+
 export interface InvoiceItem {
   id: number
   /** Sucursal con la que se emitió (null en facturas anteriores a las sucursales) */
@@ -61,6 +68,7 @@ export interface InvoiceItem {
   customer_email?: string
   customer_phone?: string
   payment_method: string
+  payments?: InvoicePaymentItem[] | null
   access_key?: string
   sign_status?: 'NOT_SIGNED' | 'SIGNED'
   sri_status?: 'NOT_SENT' | 'RETURNED' | 'IN_PROCESS' | 'AUTHORIZED' | 'NOT_AUTHORIZED' | 'COMMUNICATION_ERROR'
@@ -95,6 +103,7 @@ export interface CreateInvoicePayload {
   customer_email?: string
   customer_phone?: string
   payment_method?: string
+  payments?: InvoicePaymentItem[]
   notes?: string
   details: {
     item_type?: string
