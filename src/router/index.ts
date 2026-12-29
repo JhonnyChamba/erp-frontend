@@ -11,6 +11,18 @@ const routes = [
     meta: { public: true }
   },
   {
+    path: '/forgot-password',
+    name: 'forgot-password',
+    component: () => import('@/views/auth/ForgotPasswordView.vue'),
+    meta: { public: true }
+  },
+  {
+    path: '/reset-password',
+    name: 'reset-password',
+    component: () => import('@/views/auth/ResetPasswordView.vue'),
+    meta: { public: true }
+  },
+  {
     path: '/companies',
     name: 'companies',
     component: () => import('@/views/company/ListCompanyView.vue'),
@@ -205,10 +217,22 @@ const routes = [
   }
 ]
 
+const initialLocation =
+  typeof window !== 'undefined'
+    ? `${window.location.pathname}${window.location.search}`
+    : '/'
+
 const router = createRouter({
   history: createMemoryHistory(),
   routes
 })
+
+if (
+  typeof window !== 'undefined' &&
+  (window.location.pathname === '/reset-password' || window.location.pathname === '/forgot-password')
+) {
+  void router.replace(initialLocation)
+}
 
 router.afterEach((to, from) => {
   if (typeof window !== 'undefined') {

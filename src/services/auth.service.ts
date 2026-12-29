@@ -1,9 +1,10 @@
 import { api } from './axios'
 
 export const loginRequest = async (email: string, password: string) => {
-  const response = await api.post('/auth/login', { email, password }, {
+  const config: Record<string, unknown> = {
     loadingMessage: 'Iniciando sesión...',
-  } as any)
+  }
+  const response = await api.post('/auth/login', { email, password }, config)
   return response.data
 }
 
@@ -38,5 +39,18 @@ export const userCompanyRequest = async (params: { page: number, limit: number }
 
 export const listBranchesRequest = async (params: { companyId: number, page: number, limit: number, onlyEnabled?: boolean }) => {
   const { data } = await api.get('/branchCompany', { params })
+  return data
+}
+
+export const forgotPasswordRequest = async (email: string): Promise<{ message: string }> => {
+  const { data } = await api.post('/auth/forgot-password', { email })
+  return data
+}
+
+export const resetPasswordRequest = async (
+  token: string,
+  password: string,
+): Promise<{ message: string }> => {
+  const { data } = await api.post('/auth/reset-password', { token, password })
   return data
 }

@@ -143,13 +143,12 @@
         </form>
 
         <div class="mt-5 text-center">
-          <button
-            type="button"
-            class="text-xs text-ds-text-secondary hover:text-ds-text bg-transparent border-0 cursor-pointer transition-colors"
-            @click="onForgotPassword"
+          <router-link
+            to="/forgot-password"
+            class="text-xs font-medium text-ds-primary hover:underline no-underline transition-colors"
           >
-            ¿Olvidaste tu contraseña? Contacta al administrador del sistema.
-          </button>
+            ¿Olvidaste tu contraseña? Recupérala aquí
+          </router-link>
         </div>
       </section>
     </div>
@@ -217,13 +216,6 @@ onMounted(() => {
     }, 8000)
   }
 })
-
-const onForgotPassword = () => {
-  toastService.info(
-    'Comunícate con el administrador del sistema para restablecer tus credenciales de acceso.',
-    'Recuperación de acceso',
-  )
-}
 
 const login = async () => {
   if (!email.value || !password.value) {
