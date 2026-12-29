@@ -1,8 +1,12 @@
 <template>
-  <Modal
-    :open="open"
+  <BulkUploadPage
+    v-if="open"
+    badge="CONTACTOS • CARGA MASIVA"
     title="Carga Masiva de Proveedores"
-    size="xl"
+    module="CONTACTS"
+    entity-type="PROVIDERS"
+    :company-id="companyId"
+    :refresh-key="historyRefreshKey"
     @close="emit('close')"
   >
     <div class="space-y-4">
@@ -11,21 +15,7 @@
       >
         <div class="space-y-1 text-xs text-ds-text-secondary">
           <p class="font-semibold text-ds-text mb-0">
-            Sube un archivo Excel (.xlsx) / CSV o pega filas directamente desde Excel
-          </p>
-          <p class="mb-0">
-            Columnas:
-            <code class="px-1 py-0.5 rounded bg-ds-surface border border-ds-border">Tipo Documento *</code>,
-            <code class="px-1 py-0.5 rounded bg-ds-surface border border-ds-border">Numero Documento *</code>,
-            <code class="px-1 py-0.5 rounded bg-ds-surface border border-ds-border">Razon Social *</code>,
-            <code class="px-1 py-0.5 rounded bg-ds-surface border border-ds-border">Nombre Comercial</code>,
-            <code class="px-1 py-0.5 rounded bg-ds-surface border border-ds-border">Correo</code>,
-            <code class="px-1 py-0.5 rounded bg-ds-surface border border-ds-border">Telefono</code>,
-            <code class="px-1 py-0.5 rounded bg-ds-surface border border-ds-border">Direccion</code>,
-            <code class="px-1 py-0.5 rounded bg-ds-surface border border-ds-border">Forma Pago</code>,
-            <code class="px-1 py-0.5 rounded bg-ds-surface border border-ds-border">Banco</code>,
-            <code class="px-1 py-0.5 rounded bg-ds-surface border border-ds-border">Numero Cuenta</code> y
-            <code class="px-1 py-0.5 rounded bg-ds-surface border border-ds-border">Categoria</code>.
+            Sube un archivo Excel (.xlsx) o CSV
           </p>
         </div>
 
@@ -61,19 +51,6 @@
         >
           Quitar archivo
         </button>
-      </div>
-
-      <div>
-        <label class="block text-xs font-medium text-ds-text-secondary mb-1.5">
-          O pega aquí los datos (separados por tabulación desde Excel, coma o punto y coma)
-        </label>
-        <textarea
-          v-model="rawText"
-          rows="4"
-          placeholder="Tipo Documento *,Numero Documento *,Razon Social *,Nombre Comercial,Correo,Telefono,Direccion,Forma Pago,Banco,Numero Cuenta,Categoria"
-          class="w-full rounded-lg border border-ds-border bg-ds-input px-3 py-2 text-xs font-mono text-ds-text placeholder:text-ds-text-muted focus:outline-none focus:border-ds-primary focus:ring-2 focus:ring-ds-primary/20"
-          @input="clearUploadedFile"
-        />
       </div>
 
       <div v-if="parsedRows.length > 0" class="space-y-2">
@@ -150,14 +127,14 @@
         Importar {{ validRows.length }} Proveedor(es)
       </Button>
     </template>
-  </Modal>
+  </BulkUploadPage>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import ExcelJS from 'exceljs'
 import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Upload } from 'lucide-vue-next'
-import Modal from '@/components/ui/Modal.vue'
+import BulkUploadPage from '@/components/ui/BulkUploadPage.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import { toastService } from '@/lib/services/toast'
@@ -186,6 +163,7 @@ const uploadedMatrix = ref<string[][] | null>(null)
 const uploadedFileName = ref('')
 const uploadedFileMeta = ref<BulkUploadFileMeta | null>(null)
 const importing = ref(false)
+const historyRefreshKey = ref(0)
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const importResult = ref<ContactBulkUploadResult<ProviderItem> | null>(null)
 
@@ -515,6 +493,7 @@ const handleImport = async () => {
       uploadedFileMeta.value,
     )
     importResult.value = res
+    historyRefreshKey.value += 1
     if (res.createdCount > 0) {
       toastService.success(`Se importaron ${res.createdCount} proveedor(es) correctamente.`)
       emit('imported')

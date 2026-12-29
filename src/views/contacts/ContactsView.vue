@@ -96,7 +96,11 @@ const isFormOpen = computed(
     showCustomerModal.value ||
     showProviderModal.value ||
     showSellerModal.value ||
-    showCategoryModal.value,
+    showCategoryModal.value ||
+    showCategoryBulkModal.value ||
+    showCustomerBulkModal.value ||
+    showProviderBulkModal.value ||
+    showSellerBulkModal.value,
 )
 
 const formCustomer = ref<CustomerFormState>({
@@ -250,6 +254,10 @@ const closeContactForms = () => {
   showProviderModal.value = false
   showSellerModal.value = false
   showCategoryModal.value = false
+  showCategoryBulkModal.value = false
+  showCustomerBulkModal.value = false
+  showProviderBulkModal.value = false
+  showSellerBulkModal.value = false
   isEditMode.value = false
   isReadOnly.value = false
   editingId.value = null
@@ -839,7 +847,7 @@ onUnmounted(() => {
     </template>
 
     <ContactForms
-      v-else
+      v-else-if="showCustomerModal || showProviderModal || showSellerModal || showCategoryModal"
       :show-customer-modal="showCustomerModal"
       :show-provider-modal="showProviderModal"
       :show-seller-modal="showSellerModal"
@@ -868,35 +876,37 @@ onUnmounted(() => {
       @lookup-seller="lookupSeller"
     />
 
-    <ContactCategoryBulkUploadModal
-      :open="showCategoryBulkModal"
-      :company-id="getActiveCompanyId()"
-      @close="showCategoryBulkModal = false"
-      @imported="loadData"
-    />
+    <template v-else>
+      <ContactCategoryBulkUploadModal
+        :open="showCategoryBulkModal"
+        :company-id="getActiveCompanyId()"
+        @close="showCategoryBulkModal = false"
+        @imported="loadData"
+      />
 
-    <CustomerBulkUploadModal
-      :open="showCustomerBulkModal"
-      :company-id="getActiveCompanyId()"
-      :categories="customerCategoryOptions"
-      @close="showCustomerBulkModal = false"
-      @imported="loadData"
-    />
+      <CustomerBulkUploadModal
+        :open="showCustomerBulkModal"
+        :company-id="getActiveCompanyId()"
+        :categories="customerCategoryOptions"
+        @close="showCustomerBulkModal = false"
+        @imported="loadData"
+      />
 
-    <ProviderBulkUploadModal
-      :open="showProviderBulkModal"
-      :company-id="getActiveCompanyId()"
-      :categories="providerCategoryOptions"
-      @close="showProviderBulkModal = false"
-      @imported="loadData"
-    />
+      <ProviderBulkUploadModal
+        :open="showProviderBulkModal"
+        :company-id="getActiveCompanyId()"
+        :categories="providerCategoryOptions"
+        @close="showProviderBulkModal = false"
+        @imported="loadData"
+      />
 
-    <SellerBulkUploadModal
-      :open="showSellerBulkModal"
-      :company-id="getActiveCompanyId()"
-      :categories="sellerCategoryOptions"
-      @close="showSellerBulkModal = false"
-      @imported="loadData"
-    />
+      <SellerBulkUploadModal
+        :open="showSellerBulkModal"
+        :company-id="getActiveCompanyId()"
+        :categories="sellerCategoryOptions"
+        @close="showSellerBulkModal = false"
+        @imported="loadData"
+      />
+    </template>
   </div>
 </template>

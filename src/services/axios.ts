@@ -114,9 +114,9 @@ api.interceptors.response.use(
           toast.warning('Tu sesión ha expirado (15 horas). Por favor, inicia sesión nuevamente.')
         } catch (_) {}
 
-        if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+        if (typeof window !== 'undefined') {
           setTimeout(() => {
-            window.location.href = '/login'
+            window.location.href = '/'
           }, 350)
         }
       }

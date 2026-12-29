@@ -137,6 +137,11 @@ const closeAllInventoryModals = () => {
   showWarehouseModal.value = false
   showTransferModal.value = false
   showAdjustmentModal.value = false
+  showCategoryBulkModal.value = false
+  showWarehouseBulkModal.value = false
+  showItemBulkModal.value = false
+  showServiceBulkModal.value = false
+  showSubcontractBulkModal.value = false
 }
 
 const isFormOpen = computed(
@@ -147,7 +152,12 @@ const isFormOpen = computed(
     showCategoryModal.value ||
     showWarehouseModal.value ||
     showTransferModal.value ||
-    showAdjustmentModal.value,
+    showAdjustmentModal.value ||
+    showCategoryBulkModal.value ||
+    showWarehouseBulkModal.value ||
+    showItemBulkModal.value ||
+    showServiceBulkModal.value ||
+    showSubcontractBulkModal.value,
 )
 
 watch(isFormOpen, async (open) => {
@@ -1514,7 +1524,7 @@ onUnmounted(() => {
     />
 
     <InventoryMovementForms
-      v-else
+      v-else-if="showTransferModal || showAdjustmentModal"
       :show-transfer-modal="showTransferModal"
       :show-adjustment-modal="showAdjustmentModal"
       :saving="saving"
@@ -1529,46 +1539,48 @@ onUnmounted(() => {
       @adjustment-product-change="onAdjustmentProductChange"
     />
 
-    <CategoryBulkUploadModal
-      :open="showCategoryBulkModal"
-      :company-id="getActiveCompanyId()"
-      @close="showCategoryBulkModal = false"
-      @imported="loadAllInventory"
-    />
+    <template v-else>
+      <CategoryBulkUploadModal
+        :open="showCategoryBulkModal"
+        :company-id="getActiveCompanyId()"
+        @close="showCategoryBulkModal = false"
+        @imported="loadAllInventory"
+      />
 
-    <WarehouseBulkUploadModal
-      :open="showWarehouseBulkModal"
-      :company-id="getActiveCompanyId()"
-      @close="showWarehouseBulkModal = false"
-      @imported="loadAllInventory"
-    />
+      <WarehouseBulkUploadModal
+        :open="showWarehouseBulkModal"
+        :company-id="getActiveCompanyId()"
+        @close="showWarehouseBulkModal = false"
+        @imported="loadAllInventory"
+      />
 
-    <ItemBulkUploadModal
-      :open="showItemBulkModal"
-      :company-id="getActiveCompanyId()"
-      :categories="productCategories"
-      :taxes="taxesList"
-      @close="showItemBulkModal = false"
-      @imported="loadAllInventory"
-    />
+      <ItemBulkUploadModal
+        :open="showItemBulkModal"
+        :company-id="getActiveCompanyId()"
+        :categories="productCategories"
+        :taxes="taxesList"
+        @close="showItemBulkModal = false"
+        @imported="loadAllInventory"
+      />
 
-    <ServiceBulkUploadModal
-      :open="showServiceBulkModal"
-      :company-id="getActiveCompanyId()"
-      :categories="serviceCategories"
-      :taxes="taxesList"
-      @close="showServiceBulkModal = false"
-      @imported="loadAllInventory"
-    />
+      <ServiceBulkUploadModal
+        :open="showServiceBulkModal"
+        :company-id="getActiveCompanyId()"
+        :categories="serviceCategories"
+        :taxes="taxesList"
+        @close="showServiceBulkModal = false"
+        @imported="loadAllInventory"
+      />
 
-    <SubcontractBulkUploadModal
-      :open="showSubcontractBulkModal"
-      :company-id="getActiveCompanyId()"
-      :categories="laborCategories"
-      :taxes="taxesList"
-      @close="showSubcontractBulkModal = false"
-      @imported="loadAllInventory"
-    />
+      <SubcontractBulkUploadModal
+        :open="showSubcontractBulkModal"
+        :company-id="getActiveCompanyId()"
+        :categories="laborCategories"
+        :taxes="taxesList"
+        @close="showSubcontractBulkModal = false"
+        @imported="loadAllInventory"
+      />
+    </template>
 
     <ConfirmDialog
       :open="deleteDialogOpen"

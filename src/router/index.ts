@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import MainLayout from '@/layouts/MainLayout.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { toast } from '@/utils/toastr'
@@ -206,12 +206,15 @@ const routes = [
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createMemoryHistory(),
   routes
 })
 
 router.afterEach((to, from) => {
   if (typeof window !== 'undefined') {
+    if (window.location.pathname !== '/' || window.location.search || window.location.hash) {
+      window.history.replaceState(null, '', '/')
+    }
     if (to.path === from.path && (to.query.mode === 'view' || from.query.mode === 'view')) {
       return
     }
