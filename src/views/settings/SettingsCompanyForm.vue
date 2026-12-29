@@ -248,6 +248,7 @@ function populateFromCompany(comp: CompanyItem | null) {
     email: f.email || '',
     obligated_accounting: Boolean(f.obligated_accounting),
     special_taxpayer: f.special_taxpayer || '',
+    retention_agent: f.retention_agent || '',
     tax_regime: f.tax_regime || 'GENERAL',
     sri_environment: f.sri_environment || '1',
     auto_send_sri: Boolean(f.auto_send_sri),
@@ -382,6 +383,7 @@ async function handleSubmit() {
       email: form.value.email.trim() || undefined,
       obligated_accounting: form.value.obligated_accounting,
       special_taxpayer: form.value.special_taxpayer.trim() || undefined,
+      retention_agent: form.value.retention_agent.trim() || undefined,
       tax_regime: form.value.tax_regime,
       sri_environment: form.value.sri_environment,
       auto_send_sri: form.value.auto_send_sri,
@@ -595,7 +597,7 @@ async function handleSubmit() {
 
           <!-- TAB: FISCAL / SRI -->
           <div v-show="activeTab === 'fiscal'" class="space-y-6">
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
               <FormField label="Ambiente SRI">
                 <SearchableSelect v-model="form.sri_environment" :options="SRI_ENVIRONMENT_OPTIONS" :searchable="false" />
               </FormField>
@@ -604,6 +606,9 @@ async function handleSubmit() {
               </FormField>
               <FormField label="Contribuyente Especial (Resolución)">
                 <Input v-model="form.special_taxpayer" placeholder="Ej. 5368 (opcional)" />
+              </FormField>
+              <FormField label="Agente de Retención (Resolución SRI)">
+                <Input v-model="form.retention_agent" maxlength="20" placeholder="Ej. 1 (opcional)" />
               </FormField>
             </div>
 

@@ -6,6 +6,7 @@ export interface CompanyFiscal {
   email?: string
   obligated_accounting?: boolean
   special_taxpayer?: string
+  retention_agent?: string
   tax_regime?: string
   sri_environment?: string
   auto_send_sri?: boolean
@@ -51,6 +52,7 @@ export interface CompanyPayload {
   email?: string
   obligated_accounting?: boolean
   special_taxpayer?: string
+  retention_agent?: string
   tax_regime?: string
   sri_environment?: string
   auto_send_sri?: boolean

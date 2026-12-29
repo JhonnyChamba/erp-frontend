@@ -12,6 +12,7 @@ export interface CompanyFormState {
   email: string
   obligated_accounting: boolean
   special_taxpayer: string
+  retention_agent: string
   tax_regime: string
   sri_environment: string
   auto_send_sri: boolean
@@ -112,6 +113,7 @@ export function initialCompanyForm(): CompanyFormState {
     email: '',
     obligated_accounting: false,
     special_taxpayer: '',
+    retention_agent: '',
     tax_regime: 'GENERAL',
     sri_environment: '1',
     auto_send_sri: false,
