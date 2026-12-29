@@ -19,15 +19,23 @@
         >
           <slot name="mobile-card" :item="item" :index="rowIndex">
             <div class="flex items-start justify-between gap-3 border-b border-ds-border pb-3">
-              <div v-if="primaryColumn" class="min-w-0 flex-1 text-sm font-semibold text-ds-text">
-                <slot
-                  :name="`cell-${primaryColumn.key}`"
-                  :item="item"
-                  :index="rowIndex"
-                  :value="item[primaryColumn.key]"
+              <div v-if="primaryColumn" class="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold text-ds-text">
+                <span
+                  v-if="showRowNumber"
+                  class="shrink-0 rounded bg-ds-surface-alt px-1.5 py-0.5 font-mono text-[11px] font-medium text-ds-text-muted"
                 >
-                  {{ item[primaryColumn.key] ?? '-' }}
-                </slot>
+                  #{{ startIndex + rowIndex + 1 }}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <slot
+                    :name="`cell-${primaryColumn.key}`"
+                    :item="item"
+                    :index="rowIndex"
+                    :value="item[primaryColumn.key]"
+                  >
+                    {{ item[primaryColumn.key] ?? '-' }}
+                  </slot>
+                </div>
               </div>
               <div v-if="actionColumn" class="shrink-0">
                 <slot
@@ -69,6 +77,12 @@
           <thead>
             <tr class="border-b border-ds-border bg-ds-surface-alt text-xs font-semibold uppercase tracking-wider text-ds-text-secondary">
               <th
+                v-if="showRowNumber"
+                class="w-14 px-3.5 py-2.5 text-center whitespace-nowrap"
+              >
+                Nº
+              </th>
+              <th
                 v-for="col in columns"
                 :key="col.key"
                 :style="col.width ? { width: col.width } : undefined"
@@ -88,6 +102,12 @@
               :key="getRowKey(item, rowIndex)"
               class="transition-colors hover:bg-ds-surface-hover/60"
             >
+              <td
+                v-if="showRowNumber"
+                class="px-3.5 py-3 text-center align-middle font-mono text-xs text-ds-text-muted"
+              >
+                {{ startIndex + rowIndex + 1 }}
+              </td>
               <td
                 v-for="col in columns"
                 :key="col.key"
@@ -131,6 +151,8 @@ interface Props {
   items: T[]
   rowKey?: string
   loading?: boolean
+  showRowNumber?: boolean
+  startIndex?: number
   emptyTitle?: string
   emptyDescription?: string
 }
@@ -138,6 +160,8 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   rowKey: 'id',
   loading: false,
+  showRowNumber: true,
+  startIndex: 0,
   emptyTitle: 'No hay registros',
   emptyDescription: 'No se encontraron datos para mostrar.',
 })

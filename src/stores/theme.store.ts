@@ -75,15 +75,18 @@ export const useThemeStore = defineStore('theme', () => {
   }
 
   const initTheme = () => {
-    let savedMode = (localStorage.getItem('app-theme') as ThemeMode) || 'dark'
-    let savedColor = (localStorage.getItem('userTheme') as ThemeColor) || 'Blue_Theme'
+    const storedMode = localStorage.getItem('app-theme') as ThemeMode | null
+    const storedColor = localStorage.getItem('userTheme') as ThemeColor | null
+
+    let savedMode: ThemeMode = storedMode || 'dark'
+    let savedColor: ThemeColor = storedColor || 'Blue_Theme'
 
     const token = localStorage.getItem('token')
-    if (token) {
+    if (token && (!storedMode || !storedColor)) {
       try {
         const payload: any = jwtDecode(token)
-        if (payload?.theme_mode) savedMode = payload.theme_mode as ThemeMode
-        if (payload?.theme_color) savedColor = payload.theme_color as ThemeColor
+        if (!storedMode && payload?.theme_mode) savedMode = payload.theme_mode as ThemeMode
+        if (!storedColor && payload?.theme_color) savedColor = payload.theme_color as ThemeColor
       } catch {}
     }
 

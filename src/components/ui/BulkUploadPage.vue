@@ -14,15 +14,20 @@
       </div>
 
       <div
-        v-if="$slots.footer"
-        class="mt-6 flex flex-wrap items-center justify-end gap-2 border-t border-ds-border pt-4"
+        v-if="$slots.footer || $slots['footer-left']"
+        class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-ds-border pt-4"
       >
-        <slot name="footer" />
+        <div class="text-xs text-ds-text-muted">
+          <slot name="footer-left" />
+        </div>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <slot name="footer" />
+        </div>
       </div>
     </Card>
 
-    <Card>
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <Card padding="none" class="overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ds-border px-5 py-4 sm:px-6">
         <div>
           <h3 class="text-base font-semibold text-ds-text mb-0">
             Historial de Cargas Realizadas
@@ -37,78 +42,66 @@
         </Button>
       </div>
 
-      <div v-if="loadingHistory && items.length === 0" class="py-8 text-center text-xs text-ds-text-muted">
-        Cargando historial...
-      </div>
-
-      <div
-        v-else-if="items.length === 0"
-        class="rounded-xl border border-dashed border-ds-border py-8 text-center text-xs text-ds-text-muted"
+      <DataTable
+        :columns="historyColumns"
+        :items="items"
+        :loading="loadingHistory"
+        empty-title="Sin cargas registradas"
+        empty-description="Aún no hay cargas masivas registradas en esta sección."
       >
-        Aún no hay cargas masivas registradas en esta sección.
-      </div>
+        <template #cell-createdAt="{ item }">
+          <span class="whitespace-nowrap text-xs text-ds-text-secondary">
+            {{ formatDate(item.createdAt) }}
+          </span>
+        </template>
 
-      <div v-else class="overflow-x-auto rounded-lg border border-ds-border">
-        <table class="w-full text-xs">
-          <thead class="bg-ds-surface-alt">
-            <tr class="text-left text-ds-text-secondary border-b border-ds-border">
-              <th class="px-3 py-2.5 font-semibold">Fecha</th>
-              <th class="px-3 py-2.5 font-semibold">Usuario</th>
-              <th class="px-3 py-2.5 font-semibold">Archivo</th>
-              <th class="px-3 py-2.5 font-semibold">Filas</th>
-              <th class="px-3 py-2.5 font-semibold">Resultado</th>
-              <th class="px-3 py-2.5 font-semibold text-right">Descarga</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-ds-border">
-            <tr v-for="item in items" :key="item.id" class="hover:bg-ds-surface-hover/50">
-              <td class="px-3 py-2.5 whitespace-nowrap text-ds-text-secondary">
-                {{ formatDate(item.createdAt) }}
-              </td>
-              <td class="px-3 py-2.5 text-ds-text">
-                {{ item.createdUserName || (item.createdBy ? `Usuario #${item.createdBy}` : '—') }}
-              </td>
-              <td class="px-3 py-2.5">
-                <div v-if="item.fileName" class="flex items-center gap-1.5 text-ds-text">
-                  <FileSpreadsheet class="h-3.5 w-3.5 shrink-0 text-ds-primary" />
-                  <span class="font-medium truncate max-w-[220px]" :title="item.fileName">
-                    {{ item.fileName }}
-                  </span>
-                  <span class="text-ds-text-muted">({{ formatBytes(item.fileSize) }})</span>
-                </div>
-                <span v-else class="text-ds-text-muted">Pegado directo (sin archivo)</span>
-              </td>
-              <td class="px-3 py-2.5 font-mono text-ds-text">
-                {{ item.totalRows }}
-              </td>
-              <td class="px-3 py-2.5">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <Badge variant="success">{{ item.createdCount }} creada(s)</Badge>
-                  <Badge v-if="item.skippedCount > 0" variant="warning">
-                    {{ item.skippedCount }} omitida(s)
-                  </Badge>
-                </div>
-              </td>
-              <td class="px-3 py-2.5 text-right">
-                <Button
-                  v-if="item.fileName && item.fileSize > 0"
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  :loading="downloadingId === item.id"
-                  @click="handleDownload(item)"
-                >
-                  <Download class="h-3.5 w-3.5" />
-                  Descargar
-                </Button>
-                <span v-else class="text-ds-text-muted">—</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <template #cell-createdUserName="{ item }">
+          <span class="text-xs text-ds-text">
+            {{ item.createdUserName || (item.createdBy ? `Usuario #${item.createdBy}` : '—') }}
+          </span>
+        </template>
 
-      <div v-if="total > limit" class="mt-4">
+        <template #cell-fileName="{ item }">
+          <div v-if="item.fileName" class="flex items-center gap-1.5 text-xs text-ds-text">
+            <FileSpreadsheet class="h-3.5 w-3.5 shrink-0 text-ds-primary" />
+            <span class="font-medium truncate max-w-[220px]" :title="item.fileName">
+              {{ item.fileName }}
+            </span>
+            <span class="text-ds-text-muted">({{ formatBytes(item.fileSize) }})</span>
+          </div>
+          <span v-else class="text-xs text-ds-text-muted">Sin archivo</span>
+        </template>
+
+        <template #cell-totalRows="{ item }">
+          <span class="font-mono text-xs text-ds-text">{{ item.totalRows }}</span>
+        </template>
+
+        <template #cell-resultado="{ item }">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <Badge variant="success">{{ item.createdCount }} creada(s)</Badge>
+            <Badge v-if="item.skippedCount > 0" variant="warning">
+              {{ item.skippedCount }} omitida(s)
+            </Badge>
+          </div>
+        </template>
+
+        <template #cell-actions="{ item }">
+          <Button
+            v-if="item.fileName && item.fileSize > 0"
+            type="button"
+            variant="outline"
+            size="sm"
+            :loading="downloadingId === item.id"
+            @click="handleDownload(item)"
+          >
+            <Download class="h-3.5 w-3.5" />
+            Descargar
+          </Button>
+          <span v-else class="text-xs text-ds-text-muted">—</span>
+        </template>
+      </DataTable>
+
+      <div v-if="total > limit" class="border-t border-ds-border px-5 py-3 sm:px-6">
         <Pagination
           :page="page"
           :total-items="total"
@@ -127,6 +120,7 @@ import Card from '@/components/ui/Card.vue'
 import FormHeader from '@/components/layout/FormHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
+import DataTable, { type DataTableColumn } from '@/components/ui/DataTable.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import { toastService } from '@/lib/services/toast'
 import {
@@ -155,6 +149,15 @@ const page = ref(1)
 const limit = 10
 const loadingHistory = ref(false)
 const downloadingId = ref<number | null>(null)
+
+const historyColumns: DataTableColumn[] = [
+  { key: 'fileName', label: 'Archivo' },
+  { key: 'createdAt', label: 'Fecha' },
+  { key: 'createdUserName', label: 'Usuario' },
+  { key: 'totalRows', label: 'Filas', align: 'center' },
+  { key: 'resultado', label: 'Resultado' },
+  { key: 'actions', label: 'Descarga', align: 'right' },
+]
 
 const loadHistory = async () => {
   loadingHistory.value = true

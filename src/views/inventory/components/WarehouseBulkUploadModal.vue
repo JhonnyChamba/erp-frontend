@@ -10,51 +10,11 @@
     @close="emit('close')"
   >
     <div class="space-y-4">
-      <div
-        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ds-border bg-ds-surface-alt/50 p-4"
-      >
-        <div class="space-y-1 text-xs text-ds-text-secondary">
-          <p class="font-semibold text-ds-text mb-0">
-            Sube un archivo Excel (.xlsx) o CSV
-          </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" size="sm" @click="downloadTemplate">
-            <Download class="h-3.5 w-3.5" />
-            Descargar Plantilla (.xlsx)
-          </Button>
-          <label class="inline-block">
-            <input
-              ref="fileInputRef"
-              type="file"
-              accept=".xlsx,.xls,.csv,.txt"
-              class="hidden"
-              @change="onFileChange"
-            />
-            <span
-              class="inline-flex items-center gap-1.5 rounded-lg bg-ds-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-ds-primary-hover cursor-pointer transition-colors"
-            >
-              <FileSpreadsheet class="h-3.5 w-3.5" />
-              Seleccionar Archivo
-            </span>
-          </label>
-        </div>
-      </div>
-
-      <div
-        v-if="uploadedFileName"
-        class="flex items-center justify-between rounded-lg border border-ds-border bg-ds-surface-alt/50 px-3 py-2 text-xs"
-      >
-        <span class="font-medium text-ds-text">Archivo cargado: {{ uploadedFileName }}</span>
-        <button
-          type="button"
-          class="text-ds-danger hover:underline cursor-pointer"
-          @click="clearUploadedFile"
-        >
-          Quitar archivo
-        </button>
-      </div>
+      <BulkUploadDropzone
+        :file-name="uploadedFileName"
+        @file-selected="handleFileSelected"
+        @download-template="downloadTemplate"
+      />
 
       <div v-if="parsedRows.length > 0" class="space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -117,10 +77,21 @@
       </div>
     </div>
 
+    <template #footer-left>
+      <div v-if="uploadedFileName" class="flex items-center gap-2">
+        <span class="font-medium text-ds-text">Archivo: {{ uploadedFileName }}</span>
+        <button
+          type="button"
+          class="text-ds-danger hover:underline cursor-pointer"
+          @click="clearUploadedFile"
+        >
+          Quitar
+        </button>
+      </div>
+      <span v-else>Ningún archivo seleccionado aún.</span>
+    </template>
+
     <template #footer>
-      <Button type="button" variant="outline" :disabled="importing" @click="emit('close')">
-        Cerrar
-      </Button>
       <Button
         type="button"
         variant="primary"
@@ -131,6 +102,9 @@
         <Upload class="h-4 w-4" />
         Importar {{ validRows.length }} Bodega(s)
       </Button>
+      <Button type="button" variant="outline" :disabled="importing" @click="emit('close')">
+        Cerrar
+      </Button>
     </template>
   </BulkUploadPage>
 </template>
@@ -138,8 +112,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import ExcelJS from 'exceljs'
-import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Upload } from 'lucide-vue-next'
+import { AlertCircle, CheckCircle2, Upload } from 'lucide-vue-next'
 import BulkUploadPage from '@/components/ui/BulkUploadPage.vue'
+import BulkUploadDropzone from '@/components/ui/BulkUploadDropzone.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import { toastService } from '@/lib/services/toast'
@@ -183,7 +158,6 @@ const clearUploadedFile = () => {
   uploadedMatrix.value = null
   uploadedFileName.value = ''
   uploadedFileMeta.value = null
-  if (fileInputRef.value) fileInputRef.value.value = ''
 }
 
 watch(
@@ -292,10 +266,7 @@ const validRows = computed<BulkInventoryWarehouseRow[]>(() =>
 
 const invalidCount = computed(() => parsedRows.value.filter((r) => Boolean(r.error)).length)
 
-const onFileChange = async (event: Event) => {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
+const handleFileSelected = async (file: File) => {
   if (file.size > 2 * 1024 * 1024) {
     toastService.error('El archivo supera el límite de 2 MB.')
     return

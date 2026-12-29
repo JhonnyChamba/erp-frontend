@@ -2,7 +2,7 @@
   <header class="w-full sticky top-0 z-30 bg-ds-surface border-b border-ds-border">
     <div class="px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <!-- Izquierda: Logo / Toggle + Contexto Empresa + Módulos horizontales -->
-      <div class="flex items-center gap-3 min-w-0">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
         <router-link
           v-if="topNavMode"
           to="/dashboard"
@@ -27,16 +27,16 @@
         <div
           ref="contextRef"
           :class="[
-            'relative hidden md:inline-flex items-center rounded-lg border border-ds-border bg-ds-bg text-xs min-w-0',
-            topNavMode ? 'max-w-[360px]' : 'max-w-[540px] xl:max-w-[780px]',
+            'relative inline-flex items-center rounded-lg border border-ds-border bg-ds-bg text-xs min-w-0 max-w-full',
+            topNavMode ? 'md:max-w-[360px]' : 'md:max-w-[540px] xl:max-w-[780px]',
           ]"
         >
           <!-- Botón Empresa -->
           <button
             type="button"
             :class="[
-              'inline-flex items-center gap-2 px-3 py-1.5 min-w-0 rounded-l-lg transition-colors',
-              !hasMultipleBranches ? 'rounded-r-lg' : '',
+              'inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 min-w-0 rounded-l-lg transition-colors',
+              !hasMultipleBranches ? 'rounded-r-lg' : 'rounded-r-lg md:rounded-r-none',
               authStore.canSwitchCompany
                 ? 'cursor-pointer hover:bg-ds-surface-hover'
                 : 'cursor-default',
@@ -46,7 +46,7 @@
           >
             <Building2 class="h-4 w-4 text-ds-primary shrink-0" />
             <span class="font-semibold text-ds-text truncate">{{ companyLabel }}</span>
-            <Badge :variant="isProduction ? 'success' : 'warning'" class="shrink-0">
+            <Badge :variant="isProduction ? 'success' : 'warning'" class="hidden sm:inline-flex shrink-0">
               {{ isProduction ? 'PRODUCCIÓN' : 'PRUEBAS' }}
             </Badge>
             <ChevronDown
@@ -57,10 +57,10 @@
 
           <!-- Botón Sucursal (solo si tiene más de 1 sucursal; siempre clickable) -->
           <template v-if="hasMultipleBranches">
-            <span class="h-4 w-px bg-ds-border-strong shrink-0" aria-hidden="true" />
+            <span class="hidden md:inline-block h-4 w-px bg-ds-border-strong shrink-0" aria-hidden="true" />
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-r-lg text-ds-text-secondary hover:bg-ds-surface-hover hover:text-ds-text cursor-pointer transition-colors shrink-0"
+              class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-r-lg text-ds-text-secondary hover:bg-ds-surface-hover hover:text-ds-text cursor-pointer transition-colors shrink-0"
               title="Clic para cambiar de sucursal"
               @click="toggleBranchMenu"
             >
@@ -198,25 +198,6 @@
               <p class="text-[11px] text-ds-text-secondary mb-0">{{ activeRoleLabel }}</p>
             </div>
 
-            <div class="md:hidden px-2.5 py-2 border-b border-ds-border mb-1 space-y-1">
-              <p class="text-[11px] text-ds-text-muted mb-0">Empresa activa</p>
-              <p class="text-xs font-semibold text-ds-text mb-0 truncate">{{ companyLabel }}</p>
-              <p v-if="hasMultipleBranches" class="text-[11px] text-ds-text-secondary mb-0">
-                {{ branchLabel }}
-              </p>
-              <Button
-                v-if="authStore.canSwitchCompany"
-                variant="outline"
-                size="sm"
-                block
-                class="mt-1"
-                @click="changeCompany"
-              >
-                <Building2 class="h-3.5 w-3.5" />
-                <span>Cambiar Empresa</span>
-              </Button>
-            </div>
-
             <router-link
               v-if="isSuperAdmin"
               to="/configuracion-global"
@@ -254,7 +235,6 @@ import { resolveAvatarUrl, handleAvatarError } from '@/utils/avatar'
 import { toastService } from '@/lib/services/toast'
 import { resolveModuleIcon, type NavModule } from '@/lib/services/navigation'
 import Badge from '@/components/ui/Badge.vue'
-import Button from '@/components/ui/Button.vue'
 import BrandLogo from '@/components/common/BrandLogo.vue'
 
 interface StoredCompany {
